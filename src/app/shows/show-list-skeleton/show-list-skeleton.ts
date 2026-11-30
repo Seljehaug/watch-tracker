@@ -37,7 +37,7 @@ import { Component } from '@angular/core';
 
     // Where the stepper goes, as big as its pill.
     .skeleton-progress {
-      width: card.$stepper-width;
+      min-width: card.$stepper-width;
       height: var(--touch-target);
     }
   `,
@@ -51,7 +51,9 @@ import { Component } from '@angular/core';
               <div class="skeleton-line skeleton-title"></div>
               <div class="skeleton-line skeleton-details"></div>
             </div>
-            <div class="skeleton-line skeleton-progress"></div>
+            <div class="quiet-row">
+              <div class="skeleton-line skeleton-progress"></div>
+            </div>
           </div>
         </div>
       }

@@ -7,7 +7,7 @@
 $title-line-height: 1.25;
 $details-line-height: 1.5;
 
-// The stepper's value has one width in every state, so + stays put (D148).
+// The stepper's value is at least this wide, so + stays put when it changes (D148).
 $stepper-value-width: 5.25rem;
 $stepper-width: 2 * sizes.$touch-target + $stepper-value-width;
 
@@ -18,14 +18,17 @@ $info-min-height: 2 * sizes.$spacing-1 // padding above and below
   + 2 * sizes.$spacing-half // the gaps under them
   + sizes.$touch-target; // the stepper
 
-// The poster's width follows the card's (D150), but stays wide enough beside the stepper on the
-// narrowest card, and no wider than a whole 2:3 poster as tall as the card.
+// The text column at its narrowest: the pill and its padding.
+$info-min-width: $stepper-width + 2 * sizes.$spacing-1;
+
+// The poster's width follows the card's (D150), up to a whole 2:3 poster as tall as the card,
+// and narrows to leave room for the pill (D164).
 $thumbnail-min-width: 5rem;
 $thumbnail-max-width: math.div($info-min-height * 2, 3);
 
-// The container queries' limits, inside the card's border. Below this width the stepper doesn't
-// fit beside the narrowest poster, so the poster goes.
-$without-thumbnail-below: $thumbnail-min-width + 2 * sizes.$spacing-1 + $stepper-width;
+// The container queries' limits, inside the card's border. Below this width the poster would be
+// narrower than 4rem, so it goes.
+$without-thumbnail-below: 4rem + $info-min-width;
 
 // From this width the stepper goes to the right of the title, which keeps $title-min-width
 // beside it (D151): the widest poster, the padding, the gap and the stepper.
@@ -43,7 +46,7 @@ $stepper-on-right-from: $thumbnail-max-width + 3 * sizes.$spacing-1 + $stepper-w
 
   .show-thumbnail {
     flex: none;
-    width: clamp($thumbnail-min-width, 28%, $thumbnail-max-width);
+    width: min(clamp($thumbnail-min-width, 28%, $thumbnail-max-width), 100% - $info-min-width);
     display: flex;
     justify-content: center;
     align-items: center;
@@ -58,18 +61,28 @@ $stepper-on-right-from: $thumbnail-max-width + 3 * sizes.$spacing-1 + $stepper-w
     min-width: 0;
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
     gap: var(--spacing-half);
     padding: var(--spacing-1);
     min-height: $info-min-height;
   }
 
-  // Grows, so a one-line title leaves its spare room above the stepper.
   .show-heading {
-    flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: var(--spacing-half);
+  }
+
+  // The stepper's row, out to the card's edges and up to the meta line: negative margins, and the
+  // same padding to keep the stepper in place.
+  .quiet-row {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    margin: calc(-1 * var(--spacing-half)) calc(-1 * var(--spacing-1)) calc(-1 * var(--spacing-1));
+    padding: var(--spacing-half) var(--spacing-1) var(--spacing-1);
   }
 
   @container (width < #{$without-thumbnail-below}) {
@@ -85,6 +98,19 @@ $stepper-on-right-from: $thumbnail-max-width + 3 * sizes.$spacing-1 + $stepper-w
       flex-direction: row;
       align-items: center;
       gap: var(--spacing-1);
+    }
+
+    .show-heading {
+      flex: 1;
+    }
+
+    // The stepper's column, from the card's top to its bottom.
+    .quiet-row {
+      flex: none;
+      align-self: stretch;
+      justify-content: center;
+      margin-block-start: calc(-1 * var(--spacing-1));
+      padding-block-start: var(--spacing-1);
     }
   }
 }

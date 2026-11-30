@@ -121,7 +121,7 @@ need no contrast of their own (WCAG 1.4.11).
 | `--border-radius`                                              | `0.5rem` (8px)                | Everything rounded. Pill tabs use `border-radius: 999px` in the component |
 | `--icon-size-small` / `--icon-size-medium` / `--icon-size-big` | `1rem` / `1.25rem` / `1.5rem` | Icons (16 / 20 / 24px), see "Icons"                                       |
 | `--logo-size`                                                  | `1.75rem` (28px)              | The logo in the header, see "App header"                                  |
-| `--touch-target`                                               | `2.75rem` (44px)              | Minimum height of anything interactive                                    |
+| `--touch-target`                                               | `3rem` (48px)                 | Minimum height of anything interactive (D162)                             |
 | `--container-max-width`                                        | `1280px`                      | Content width on desktop, centred (D28, D130)                             |
 | `--container-inner-centered-max-width`                         | `35rem`                       | The narrow column: the add and edit page, login, account (D39, D130)      |
 
@@ -224,17 +224,25 @@ link stays in the `<h2>`, so its name is the title – never a link wrapped arou
 would contain the buttons. Keyboard focus on the link draws the focus ring around the whole card,
 not the title; the stepper's buttons keep their own ring.
 
+**The quiet row (D161):** on a card with a stepper, everything under the meta line – from the
+poster's edge out to the card's right edge and down to its bottom – sits above the link as well,
+and a tap there does nothing. A tap that misses − or + then costs a second tap, not a trip to the
+show and back. On the wide card it is the stepper's column, from the card's top to its bottom.
+Finished and Dropped cards have no buttons, so the whole card opens the show.
+
 1. **Poster** – fills the card's left edge, top to bottom (D148, D149). Its width follows the
    card's (D150): 28% of it, at least 5rem, and at most a whole 2:3 poster at the card's height –
-   80px on the narrowest cards (288px, a 320px phone or four desktop columns), 102px on a 412px
-   phone. Wider would crop the poster's top and bottom, where its title usually is. Its left
-   corners get the card's radius less the border, so they don't poke out over it.
+   but never wider than leaves room for the stepper's pill beside it, so it gives way on the
+   narrowest cards (D164): 74px on a 288px card (a 320px phone or four desktop columns), 83px at
+   300px, 105px on a 412px phone. Wider would crop the poster's top and bottom, where its title
+   usually is. Its left corners get the card's radius less the border, so they don't poke out
+   over it.
    `--color-placeholder` with the show's initials in muted until TMDB posters arrive in M3
    (D115); an `<img>` then fills it – `NgOptimizedImage` in `fill` mode, `alt=""` – cropped at
    the sides with `object-fit: cover` on narrower cards. Not a background image, which can't load
    lazily, take `srcset` or tell when it fails (D149). Decorative, so `aria-hidden`.
-   - **Too narrow:** the card is a container, and when it is too narrow for the stepper beside
-     the poster, the poster goes (a container query on the card). With the default text size it
+   - **Too narrow:** the card is a container, and when the poster would be narrower than 4rem
+     beside the pill, it goes (a container query on the card, D164). With the default text size it
      stays down to a 320px phone; zoom or a larger text size make the card narrower in CSS
      pixels, and then the title and the stepper matter more than a sliver of picture.
 2. **Text column** (`min-width: 0`, ellipsis on overflow) – the title and the meta line at the
@@ -244,20 +252,21 @@ not the title; the stepper's buttons keep their own ring.
      whole title. Every card has room for the second line (D149). The heading lets screen-reader
      users jump from show to show; it is styled as above, not as a page heading.
    - Meta line – `Service · relative time`, small and muted.
-   - Progress – shown **once** (D35), at the bottom of the column, starting at the text's edge so
-     it lines up with the title: inside the stepper (see next), or as plain text in the same
-     place, as tall as the stepper, on cards without one. Tabular, regular weight in the text
-     colour, so the title stays the strongest element on the card.
+   - Progress – shown **once** (D35), at the bottom of the column: in the middle of the
+     stepper's pill, which spans the column (see next, D163), or, on cards without one, as plain
+     text at the text's edge, lined up with the title and as tall as the stepper. Tabular,
+     regular weight in the text colour, so the title stays the strongest element on the card.
      - No visible label ("Last watched", "Ended at"): every card in a list would repeat it, and
        the page title / tab already says what the number means.
      - Screen readers still need the label, and `S02 E05` read aloud is unclear: put the full
        meaning in visually hidden text ("Last watched: season 2, episode 5") and hide the visible
        value with `aria-hidden="true"`. This needs a global `.visually-hidden` utility class.
 3. **Wide card** (D151) – once the title and the meta line keep 10rem beside the stepper and the
-   widest poster (about 30rem), the stepper, or the plain text, moves to the right of them, and
+   widest poster (about 31rem), the stepper, or the plain text, moves to the right of them, and
    all three are centred in the card's height, so the card isn't empty beside a stepper at its
-   left. Only a single column gets that wide, in a window of about 510–620px; two to four columns
-   give cards of 288–440px. A container query on the card, like the one that drops the poster.
+   left. The pill has its own width there, not the column's (D163). Only a single column gets
+   that wide, in a window of about 530–620px; two to four columns give cards of 288–440px. A
+   container query on the card, like the one that drops the poster.
    The card's sizes, its layout and both limits are in `src/app/shows/_show-card-sizes.scss`,
    shared with the placeholder cards (D152, D153).
 
@@ -277,6 +286,12 @@ The one-tap action from D12, as a small stepper (D114): − · the progress · +
 can only mean "next" – a plus standing alone means "add", as in Search (D100) – and it is the same
 control as the show page's steppers, only quieter.
 
+**Across the text column (D163):** below the wide card the pill fills the text column – − at its
+left end, + at its right end, the value in the middle. + lands where a right thumb reaches it
+(86% across a 412px screen), far from −, and still between − and the number. With − and + side
+by side at the right and the value apart, they read as a volume control; with the pill at its own
+width on the right, it looked shifted. On the wide card the pill has its own width.
+
 **Quiet, because every card repeats it.** One pill with no border: `--color-text-soft` behind, −
 in `--color-text-muted`, + in `--color-accent` (the only colour on the card), the value in the
 text colour. The card has no text field, so the 3:1 border rule for form controls (§1.1) doesn't
@@ -284,10 +299,11 @@ apply: the icons identify the buttons, and they keep 3:1. It is quiet in colour,
 
 **Touch area:** each button is as big as its touch area, at least `--touch-target` square, so the
 pill is `--touch-target` high (D148): what you see is what you can tap. An invisible area around a
-smaller button was too easy to miss on the phone, and a miss lands on the card's link and opens
-the show. The value between the buttons has one width in every state – "Not started" (small,
-muted) as well as `S02 E05` – so + doesn't move after the first tap on a new show. The pill is
-about 172px wide; the poster gives way before the pill does (see "Show card").
+smaller button was too easy to miss on the phone, and a miss landed on the card's link and opened
+the show (the quiet row now catches it, D161). The value between the buttons has at least one width
+in every state – "Not started" (small, muted) as well as `S02 E05` – so + doesn't move on the wide
+card after the first tap on a new show, and the pill is at least 180px wide; the poster gives way to
+it (see "Show card", D164). The value is centred between the buttons, "Not started" too.
 
 **Keyboard and screen readers:** both buttons are in the Tab order – unlike `NumberStepper`, the
 card has no input to take the arrow keys. Each needs a full `aria-label`, as the icons say nothing
@@ -471,12 +487,12 @@ input sets the global `.label-secondary` class, which other places can reuse.
 
 Inside a `<fieldset>` with `<legend>` "Last watched episode (optional)", two steppers side by side
 (Season, Episode). Each: `−` button · number input · `+` button in one 50px box; buttons are
-44px wide with `aria-label` "Decrease season" etc. Built with the component's host as the box
-(border, surface background, radius) and the input and buttons unstyled inside it, so flex shares
-out the width and two steppers fit side by side at 320px; the focus ring and the error border are
-drawn on the host when the input has them. Buttons get `--color-text-soft` on hover and are muted
-while `aria-disabled`. Empty means "not started". No preview under it
-(D46): the mockup's "Shown as S02 E07" line is dropped.
+`--touch-target` wide (48px, D162) with `aria-label` "Decrease season" etc. Built with the
+component's host as the box (border, surface background, radius) and the input and buttons unstyled
+inside it, so flex shares out the width and two steppers fit side by side at 320px; the focus ring
+and the error border are drawn on the host when the input has them. Buttons get `--color-text-soft`
+on hover and are muted while `aria-disabled`. Empty means "not started". No preview under it (D46):
+the mockup's "Shown as S02 E07" line is dropped.
 
 Keyboard and ARIA (D43): the input is `type="text"` with `inputmode="numeric"` and
 `role="spinbutton"`, and it is the only tab stop – the buttons have `tabindex="-1"`, as ARIA 1.2
@@ -564,7 +580,8 @@ Only for the first load (D112, D124). The title stays; the count under it comes 
 when it does – as "Searching…" holds the count's place on Search. Below it four placeholder cards
 in the list's grid, shaped like the show card: the card's frame and height, the poster at the
 edge as wide as the card's, a bar each where the title and the meta line go – as tall as the
-text, where the text sits – and a pill where the stepper goes, all in `--color-placeholder`.
+text, where the text sits – and a pill where the stepper goes, across the text column as the
+stepper is (D163), all in `--color-placeholder`.
 The cards are `aria-hidden`; "Loading…" is what screen readers get (D113). Library uses them too.
 No pulse yet; one would stand still under `prefers-reduced-motion`.
 **Error:** laid out as the empty state, with the `alert-circle` icon, "Couldn't load your shows",

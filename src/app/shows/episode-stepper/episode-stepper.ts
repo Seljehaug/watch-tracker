@@ -19,12 +19,8 @@ import {SvgIcon} from '../../shared/svg-icon/svg-icon';
     @use '../show-card-sizes' as card;
 
     :host {
-      // Above the title link, which is stretched over the whole card.
-      position: relative;
-      z-index: 1;
       display: flex;
       align-items: center;
-      width: fit-content;
       border-radius: 999px;
       background: var(--color-text-soft);
     }
@@ -58,9 +54,10 @@ import {SvgIcon} from '../../shared/svg-icon/svg-icon';
       color: var(--color-accent);
     }
 
-    // One width in every state, so + stays put when "Not started" becomes "S01 E01", and wide
-    // enough to keep the buttons' focus rings off the text. A rare wider value grows it.
+    // Fills the room between − and +. Its least width keeps + in place when the value changes,
+    // and the focus rings off the text.
     .progress-text {
+      flex-grow: 1;
       min-width: card.$stepper-value-width;
       text-align: center;
       font-variant-numeric: tabular-nums;

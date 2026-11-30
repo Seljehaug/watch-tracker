@@ -47,6 +47,13 @@ import {ProgressPipe, toSpokenSeasonAndEpisode} from '../progress-pipe';
       }
     }
 
+    // Above the card's link, so a tap that misses − or + does nothing (D161).
+    .quiet-row {
+      position: relative;
+      z-index: 1;
+      cursor: default;
+    }
+
     // As tall as the stepper, so the value sits at the same height on every card.
     .progress {
       display: flex;
@@ -132,7 +139,9 @@ import {ProgressPipe, toSpokenSeasonAndEpisode} from '../progress-pipe';
         </div>
 
         @if (showEpisodeStepper()) {
-          <app-episode-stepper [show]="show()" (stepped)="stepped.emit($event)"/>
+          <div class="quiet-row">
+            <app-episode-stepper [show]="show()" (stepped)="stepped.emit($event)"/>
+          </div>
         } @else {
           <p class="progress">
             <span class="visually-hidden">{{ lastWatchedSpoken() }}</span>

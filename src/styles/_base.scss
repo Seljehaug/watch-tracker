@@ -103,7 +103,7 @@ form {
   gap: var(--spacing-2);
 }
 
-input, select, textarea, button {
+input, select, textarea, button, .button {
   min-height: var(--touch-target);
   min-width: var(--touch-target);
   border-radius: var(--border-radius);
