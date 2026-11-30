@@ -122,8 +122,8 @@ public static class ShowEndpoints
         });
     }
 
-    // S01E01 becomes not started, otherwise the episode before in the same season. The status
-    // stays. False when nothing changed.
+    // The episode before in the same season. S01E01 becomes not started with status of Want to watch.
+    // False when nothing changed.
     private static bool StepToPreviousEpisode(Show show)
     {
         // E01 of a later season would need the earlier season's length, which isn't known.
@@ -139,6 +139,7 @@ public static class ShowEndpoints
         {
             show.LastWatchedSeason = null;
             show.LastWatchedEpisode = null;
+            show.Status = ShowStatuses.WantToWatch;
         }
         else
         {

@@ -377,14 +377,14 @@ public class ShowEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(ShowModel.MapFrom(otherUsersShow), ShowModel.MapFrom(await FindShowAsync(otherUsersShow.Id)));
     }
 
-    // D146: back one episode in the same season, and from S01E01 to not started. − undoes a tap,
-    // so the status stays, unlike +.
+    // D146: back one episode in the same season with the status kept, and from S01E01 to not
+    // started and Want to watch, undoing + on a show it started (D160).
     [Theory]
-    [InlineData("watching", 2, 5, 2, 4)]
-    [InlineData("watching", 1, 1, null, null)]
-    [InlineData("want-to-watch", 1, 3, 1, 2)]
-    public async Task PreviousEpisode_GoesBackOneEpisode_AndKeepsTheStatus(
-        string status, int season, int episode, int? previousSeason, int? previousEpisode)
+    [InlineData("watching", 2, 5, 2, 4, "watching")]
+    [InlineData("watching", 1, 1, null, null, "want-to-watch")]
+    [InlineData("want-to-watch", 1, 3, 1, 2, "want-to-watch")]
+    public async Task PreviousEpisode_GoesBackOneEpisode(
+        string status, int season, int episode, int? previousSeason, int? previousEpisode, string previousStatus)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var user = await factory.CreateUserAsync();
@@ -408,7 +408,7 @@ public class ShowEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
             {
               "id": {{show.Id}},
               "title": "Severance",
-              "status": "{{status}}",
+              "status": "{{previousStatus}}",
               {{lastWatched}}
               "addedAt": "2026-10-01T18:00:00+00:00",
               "updatedAt": {{updatedAt.ToJsonString()}}

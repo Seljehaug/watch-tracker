@@ -301,8 +301,9 @@ fainter, which is allowed, as an inactive control has no contrast requirement.
 
 - + is D34: not started → S01 E01, else episode + 1 in the same season, and a _Want to watch_
   show becomes Watching. It sets "updated" to now.
-- − goes back one episode and sets "updated" to now. From S01 E01 it goes to Not started, and the
-  status stays – Watching with no progress also comes from Search (D100). It is disabled on Not
+- − goes back one episode and sets "updated" to now. From S01 E01 it goes to Not started and the
+  show becomes _Want to watch_, the reverse of + (D160), so + and then − on Library's Want to
+  watch leaves the show where it was; otherwise the status stays. It is disabled on Not
   started and on E01 of a later season, since the earlier season's length is unknown; stepping
   back across a season is done on the show page. − is a command to the server (D146), sent
   through the same queue as +, so quick taps can't overtake each other.

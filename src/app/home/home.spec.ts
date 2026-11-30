@@ -90,12 +90,13 @@ describe('Home', () => {
     fixture.detectChanges();
   }
 
-  // Older is at S01 E01, so − takes it back to Not started.
+  // Older is at S01 E01, so − takes it back to Not started, and the server makes it Want to
+  // watch (D160).
   function markPreviousEpisodeOfOlder(): void {
     minusOf('Older')?.click();
     httpTesting
       .expectOne({ method: 'POST', url: '/api/shows/1/previous-episode' })
-      .flush({ ...older, lastWatched: undefined });
+      .flush({ ...older, status: 'want-to-watch', lastWatched: undefined });
     fixture.detectChanges();
   }
 
@@ -166,6 +167,17 @@ describe('Home', () => {
     expect(plusOf('Older')?.getAttribute('aria-label')).toBe(
       'Mark season 1, episode 3 of Older as watched',
     );
+  });
+
+  // D160: the card stays until Home opens again, and the count follows the store.
+  it('keeps a card that − made Want to watch, and leaves it out of the count', () => {
+    render([older, newer]);
+
+    markPreviousEpisodeOfOlder();
+
+    expect(titles()).toEqual(['Newer', 'Older']);
+    const description = (fixture.nativeElement as HTMLElement).querySelector('app-page-header p');
+    expect(description?.textContent?.trim()).toBe('1 show in progress');
   });
 
   // Focus stays on the button, so the new progress is heard only from the live region.

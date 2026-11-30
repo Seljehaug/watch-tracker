@@ -1,10 +1,11 @@
-import {Component, computed, inject, input} from '@angular/core';
+import {Component, computed, inject, input, linkedSignal} from '@angular/core';
 import {LibraryStatus} from '../shows/show-status';
-import {ShowStore} from '../shows/show-store';
+import {InitialLoadState, ShowStore} from '../shows/show-store';
 import {PageHeader} from '../shared/page-header/page-header';
 import {ShowList} from '../shows/show-list/show-list';
 import {ShowListSkeleton} from '../shows/show-list-skeleton/show-list-skeleton';
 import {ShowListLoadError} from '../shows/show-list-load-error/show-list-load-error';
+import {EpisodeStepRequest, ShowId} from '../shows/tracked-show';
 
 @Component({
   imports: [
@@ -22,11 +23,11 @@ import {ShowListLoadError} from '../shows/show-list-load-error/show-list-load-er
       <app-show-list-skeleton />
     } @else if (displayLoadingError()) {
       <app-show-list-load-error />
-    } @else if (showsWithStatus().length === 0) {
+    } @else if (shows().length === 0) {
       <p class="text-muted spacing-top-1">Nothing here yet.</p>
     }
     @else {
-      <app-show-list [shows]="showsWithStatus()"></app-show-list>
+      <app-show-list [shows]="shows()" (episodeStepped)="episodeStepped($event)"></app-show-list>
     }
   `,
 })
@@ -56,4 +57,36 @@ export class Library {
         return `${shows} dropped`;
     }
   });
+
+  // The tab's order the first time the list is loaded, null until then, and kept after that.
+  private readonly openedOrder = linkedSignal<InitialLoadState, ShowId[] | null>({
+    source: this.showStore.initialLoad,
+    computation: (initialLoadState, previous) => {
+      if (previous?.value) return previous.value;
+      if (initialLoadState === 'succeeded') return this.showsWithStatus().map(show => show.id);
+      return null;
+    }
+  });
+
+  // Looked up among all the shows, so a card whose status changes stays until the tab opens again.
+  // A deleted show leaves.
+  protected readonly shows = computed(() => {
+    const openedOrder = this.openedOrder();
+
+    if (openedOrder === null) return [];
+
+    const known = new Set(openedOrder);
+
+    const allShowsById = new Map(this.showStore.shows().map((show) => [show.id, show]));
+
+    // Given the tab's status after it opened, so they are the newest
+    const added = this.showsWithStatus().filter(show => !known.has(show.id));
+    const kept = openedOrder.map((id) => allShowsById.get(id)).filter((show) => show !== undefined);
+
+    return [...added, ...kept];
+  });
+
+  protected episodeStepped(stepRequest: EpisodeStepRequest): void {
+    this.showStore.stepEpisode(stepRequest);
+  }
 }

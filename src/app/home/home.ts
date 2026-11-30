@@ -109,7 +109,7 @@ export class Home {
     const known = new Set(openedOrder);
 
     const current = this.showStore.watching();
-    const showsById = new Map(current.map((show) => [show.id, show]));
+    const showsById = new Map(this.showStore.shows().map((show) => [show.id, show]));
 
     // Started after the page opened, so they are the newest
     const added = current.filter((show) => !known.has(show.id));
@@ -121,7 +121,7 @@ export class Home {
   protected readonly watchingText = computed(() => {
     if (this.displayLoading()) return 'Loading…';
     if (this.showStore.initialLoad() !== 'succeeded') return undefined;
-    const count = this.watching().length;
+    const count = this.showStore.watching().length;
     return `${count} ${count === 1 ? 'show' : 'shows'} in progress`;
   });
 
