@@ -585,7 +585,7 @@ the form's or the dialog's buttons – so nothing on screen moves, and is scroll
 The page sets the space above it. Field errors stay as they are, under their field (D41). Each
 message is a line of its own, with `--spacing-half` between the lines and `--spacing-1` between
 the icon and the text (D126). Built as `AlertError`, in the editor, the delete dialog, on
-Watching, on the login page and on the account page.
+Watching and Library (in `ShowListMessages`, D157), on the login page and on the account page.
 
 **Floating, for an action on a list** (D121): when the action that failed has no fixed place –
 "Couldn't mark the next episode of Severance as watched." from a card's + on Watching, or

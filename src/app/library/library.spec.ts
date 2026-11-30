@@ -60,10 +60,8 @@ describe('Library', () => {
     }
   });
 
-  // D156: + makes the show Watching (D34), and its card stays until the tab opens again.
-  it('keeps a card that + made Watching, and leaves it out of the count', () => {
-    render([pachinko, andor]);
-
+  // + on Pachinko's card, which the server answers by starting it (D34).
+  function startPachinko(): void {
     page().querySelector<HTMLButtonElement>('button[aria-label^="Start Pachinko:"]')?.click();
     httpTesting.expectOne({ method: 'POST', url: '/api/shows/1/next-episode' }).flush({
       ...pachinko,
@@ -72,9 +70,27 @@ describe('Library', () => {
       updatedAt: '2026-11-03T12:00:00+00:00',
     });
     fixture.detectChanges();
+  }
+
+  // D156: the card stays until the tab opens again.
+  it('keeps a card that + made Watching, and leaves it out of the count', () => {
+    render([pachinko, andor]);
+
+    startPachinko();
 
     expect(titles()).toEqual(['Andor', 'Pachinko']);
     expect(description()).toBe('1 show to watch');
+  });
+
+  // The texts are tested in ShowListMessages' spec; this one tells that Library places it.
+  it('reads out the progress the server answers to a step', () => {
+    render([pachinko, andor]);
+
+    startPachinko();
+
+    expect(page().querySelector('[aria-live="polite"]')?.textContent?.trim()).toBe(
+      'Pachinko: last watched season 1, episode 1',
+    );
   });
 
   it("puts a show that gets the tab's status after it opened first, and no other", () => {

@@ -188,17 +188,8 @@ goal (D63): it should take as little time from Angular as possible.
   and after a failed load there is none. The title and the count are a `PageHeader`, the empty
   state a `ShowListEmpty` with the link projected – Home imports `RouterLink`
   and `SvgIcon` for it, since projected content is compiled in the template that writes it.
-  A failed refresh (`ShowStore.refreshHasFailed`) and a failed step
-  (`ShowStore.failedEpisodeStep`) are lines in one `dismissible` `AlertError` with
-  `AlertFloating`, fixed at the bottom of the window (D121, D126, D127) – each a `<p>` in its own
-  `@if`, its text from a `computed`: "Couldn't refresh your shows.", and the step's line, a whole
-  sentence per direction (D147) – "Couldn't mark the next episode of Severance as watched." or
-  "Couldn't mark the last episode of Severance as not watched." – leaving the title out when the
-  show is gone. "Dismiss" clears both failures
-  in the store and moves focus to the `<h1>` with `preventScroll`. Last in the template, outside
-  the `@if`s so it is in the DOM before its text changes, a `.visually-hidden`
-  `<p aria-live="polite">` reads out the store's `lastSteppedShow` – "Severance: last watched
-  season 2, episode 6" or "Severance: not started" – from a `computed` (D154).
+  Last in the template, outside the `@if`s, `ShowListMessages` (D157) holds the floating alert
+  and the live region for a step.
 - `Library` (`src/app/library/`, `app-library`, D99): one status tab, its `status` a required
   `LibraryStatus` input from the route's `data`. `showsWithStatus` is the store's list for it.
   The list is frozen when the tab opens, as on Home (D156): `openedOrder` a `linkedSignal` on
@@ -209,7 +200,7 @@ goal (D63): it should take as little time from Angular as possible.
   `episodeStepped` goes to `ShowStore.stepEpisode`. The `PageHeader` says "Library" with a
   subtitle from `showsWithStatus` – "6 shows to watch", "1 show finished", "3 shows dropped",
   its end from a `switch` on the status – "Loading…" while it loads and none after a failure.
-  No tabs, alert or live region yet.
+  Last in the template, outside the `@if`s, `ShowListMessages` (D157). No tabs yet.
 - `PageHeader` (`src/app/shared/page-header/`): the page's `<h1 tabindex="-1">` from the
   required `heading` input and an optional muted `<p>` from `description`. The status tabs will
   be projected into it.
@@ -224,6 +215,19 @@ goal (D63): it should take as little time from Angular as possible.
   connection and try again." and an outlined "Try again", which calls `ShowStore.load()` and
   moves focus to `main h1` through `DOCUMENT`, as `App` finds the page's heading – the button
   goes away while the list loads. No inputs; it reads the store itself. Its host is a block.
+- `ShowListMessages` (`src/app/shows/show-list-messages/`, `app-show-list-messages`, D157): the
+  store's news about a list, on Home and Library, last in each page's template outside its
+  `@if`s. A failed refresh (`ShowStore.refreshHasFailed`) and a failed step
+  (`ShowStore.failedEpisodeStep`) are lines in one `dismissible` `AlertError` with
+  `AlertFloating`, fixed at the bottom of the window (D121, D126, D127) – each a `<p>` in its own
+  `@if`, its text from a `computed`: "Couldn't refresh your shows.", and the step's line, a whole
+  sentence per direction (D147) – "Couldn't mark the next episode of Severance as watched." or
+  "Couldn't mark the last episode of Severance as not watched." – leaving the title out when the
+  show is gone. "Dismiss" clears both failures in the store and moves focus to `main h1` with
+  `preventScroll`, through `DOCUMENT`. After the alert, outside its `@if` so it is in the DOM
+  before its text changes, a `.visually-hidden` `<p aria-live="polite">` reads out the store's
+  `lastSteppedShow` – "Severance: last watched season 2, episode 6" or "Severance: not started" –
+  from a `computed` (D154). No inputs.
 - `PageNotFound` (`src/app/page-not-found/`, `app-page-not-found`, DESIGN.md "Not-found page"):
   the `page-not-found` icon in the same kind of tile, `<h1 tabindex="-1">Page not found</h1>`, a
   muted line and a "Go to the home page" button link to `/`, centred both ways – its `:host` has
@@ -366,7 +370,8 @@ goal (D63): it should take as little time from Angular as possible.
   the page decides what that means (D121). The page decides when it shows and where, and the space above it – a
   `margin: 0 auto` on the host overrode `.spacing-top-1`, since `:host` weighs as much as a class
   and the component's styles come after `styles.css` (D118). Used by the editor, the delete
-  dialog, Home (floating, D121, D126), the login page (D129) and the account page (D139).
+  dialog, `ShowListMessages` on Home and Library (floating, D121, D126, D157), the login page
+  (D129) and the account page (D139).
 - `AlertFloating` (`[appAlertFloating]`, `src/app/shared/alert-floating/`, D127): an attribute
   directive that floats an alert. It gives its element the global `.alert-floating` through
   `host` and observes it with a `ResizeObserver`, writing the border-box height to
@@ -998,7 +1003,11 @@ Goal: something actually useful – a list of my shows with progress, entered by
      Home, a card that − made Want to watch stays and leaves the count, and − answers with Want
      to watch in the spec.
   4. The floating alert and the live region as one component, which Home and Library both
-     place (D157). Tests: Home's tests for them move to the component's spec.
+     place (D157). Tests: Home's tests for them move to the component's spec. _Done
+     2026-11-30:_ `ShowListMessages`, written by Claude on request – the developer asked about
+     the name, as most of it is about failures; "messages" covers the read-out answer too. Tests
+     moved to its spec, driving the store directly, with one test on each page that it is
+     placed (the answer to a + is read out).
   5. `StatusTabs` (`app-status-tabs`, `shows/`, DESIGN.md "Status tabs on Library"):
      `<nav aria-label="Show status">` with three `RouterLink`s and their counts,
      `routerLinkActive` with `ariaCurrentWhenActive="page"`, at least `--touch-target` high,
@@ -1838,7 +1847,7 @@ reversed, mark it as superseded instead of deleting it.
 | D154 | 2026-11-27 | The live region for the card's steps (D114) is Home's, fed by the store, asked for by the developer after Claude's proposal. `ShowStore` keeps the show as the server answered the last step, `lastSteppedShow` (read-only outside, `null` until then), set in the queue's `next`; the next tap and a logout set it back to `null`, and a fetch never touches it. Home makes the text in a `computed` from that answer – "Severance: last watched season 2, episode 6", or "Severance: not started" – and shows it in a `.visually-hidden` `<p aria-live="polite">` last in its template, outside the `@if`s. The card and the list stay presentational (D147). | Only the queue's `next` knows that the answer to a press has come. The stepper sees only a new `show` input, and every fetch gives every card a new object: a "pressed" flag in the stepper would read a fetch out after a failed press, and the old value when a fetch on its way came first. The mirror of `failedEpisodeStep` (D121): state in the store, the text in the page that calls it. From the answer, not the show looked up in the list, so a fetch that brings progress changed elsewhere doesn't change the text and isn't read out. In the DOM from the page's first render, since a region inserted with its text is often not read; coming back to Home inserts it with the old text, which isn't read either. Set back to `null` on a tap, so an answer with the same text as the last one – a stale list – is still read, as `NumberStepper` empties its region on a key. Forgotten at a logout, as the next login may be someone else's. A region in the stepper, with "an answer came" passed down through Home, `ShowList` and `ShowCard`, would be a lot of plumbing for one text. Accepted: Library needs its own region, as it needs its own alert. |
 | D155 | 2026-11-27 | The order on Library's tabs: newest `updatedAt` first on all three, as on Watching, chosen by the developer. The store keeps each status's list sorted, as it does `watching`; freezing it is the page's job (D36). | One rule for every list, and one sort in the store. On Finished and Dropped the last update is about when the show was finished or dropped. `addedAt` would match Want to watch's meta line ("Added 2 weeks ago"), but a show moved back to Want to watch would land where it was first added. Alphabetical is easy to search, but Search answers "do I already have X?" (M3). |
 | D156 | 2026-11-27 | A Library tab keeps the cards it had when it was opened (D36), also when a show's status changes, chosen by the developer. A + on a Want to watch card makes the show Watching (D34), and its card stays on the tab, with its new progress, until the tab is opened again. Each tab freezes its own list when it opens; the page looks the frozen ids up among all the shows, not the tab's list, so only a deleted show leaves, and a show that gets the tab's status later comes first, as on Home (D111). The counts on the tabs and under the title follow the store. | A card leaving the tab would move the cards below it up under the thumb, and a quick second tap would start the next show instead of marking S01 E02 of the same one – the reason for D36. Accepted: right after a +, the count is one lower than the cards shown, until the tab is opened again. |
-| D157 | 2026-11-27 | The floating alert (D121, D126) and the live region for a step (D154) are one component in `shows/`, placed by both Home and Library, chosen by the developer (amends D154's "Library needs its own region"). It reads `ShowStore` itself and has no inputs; "Dismiss" clears both failures and moves focus to `main h1` with `preventScroll`, as `App` finds the page's heading. The card and the list stay presentational (D147). | Two pages with the same three `computed`s and the same markup would drift apart, as the card's copied layout did (D153). The state is already in the store, so the component needs nothing from the page but a place. |
+| D157 | 2026-11-27 | The floating alert (D121, D126) and the live region for a step (D154) are one component in `shows/`, placed by both Home and Library, chosen by the developer (amends D154's "Library needs its own region"). **Built 2026-11-30 as `ShowListMessages`.** It reads `ShowStore` itself and has no inputs; "Dismiss" clears both failures and moves focus to `main h1` with `preventScroll`, as `App` finds the page's heading. The card and the list stay presentational (D147). | Two pages with the same three `computed`s and the same markup would drift apart, as the card's copied layout did (D153). The state is already in the store, so the component needs nothing from the page but a place. |
 | D158 | 2026-11-27 | An empty Library tab says "Nothing here yet." in muted text, as DESIGN.md and the mockups have it, chosen by the developer – not `ShowListEmpty` with a heading per status, as the note of 2026-11-09 had it. Watching keeps its empty state with the icon and the button. | The tab and its count already say which list is empty, and there is nothing to do there but switch tabs; the empty state with a button is for a user with no shows at all. |
 | D159 | 2026-11-30 | The error in a list's place after a failed first load (D112) is one component, `ShowListLoadError` (`app-show-list-load-error`, `shows/`), used by Home and Library, asked for by the developer: `ShowListEmpty` with `role="alert"`, `alert-circle`, "Couldn't load your shows" and "Check your connection and try again.", and "Try again", which calls `ShowStore.load()` and moves focus to `main h1`. No inputs; it reads the store itself, as D157's component will. The loading and empty states stay in each page. Written by Claude on request. | The error was the same fifteen lines on both pages – the texts, the role, the button and the focus rule – which could drift apart. The skeleton is already a component, `displayLoading` and `displayLoadingError` are one line each against the store, and the empty states differ (D158), so the rest is cheaper repeated than shared. A component for all the states with the list projected was turned down: projected content is created even when it isn't shown, so it would need `ng-template`. It isn't the page, so it can't look in the page's host for the heading; it finds it as `App` does. |
 | D160 | 2026-11-30 | − from S01 E01 to Not started makes the show Want to watch, the reverse of + starting a show (D34) (amends D114 and D146), chosen by the developer after finding the case in the app. Otherwise − keeps the status, as before. Home looks its frozen ids (D111) up among all the shows, as Library does (D156), so a card that − made Want to watch stays until Home opens again, and its count follows the store. Angular's − rule, `canStepToPreviousEpisode`, is unchanged. | On Library's Want to watch, + made the show Watching, and − then took it to Not started with Watching kept: the card looked like a Want to watch card, the count under the title didn't count it, and opening the tab again moved it to Home. The card's − is an undo (D114), and where shows are started (D99) the status is what there is to undo. With the two rules mirrored, + and − undo each other everywhere. Home's lookup has to follow, or − on its S01 E01 would take a card away from under the thumb (D36). Accepted: a show added to Watching from Search (D100) and given + and then − goes to Want to watch, not back to Watching with no progress; + takes it back. |

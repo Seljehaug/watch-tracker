@@ -5,6 +5,7 @@ import {PageHeader} from '../shared/page-header/page-header';
 import {ShowList} from '../shows/show-list/show-list';
 import {ShowListSkeleton} from '../shows/show-list-skeleton/show-list-skeleton';
 import {ShowListLoadError} from '../shows/show-list-load-error/show-list-load-error';
+import {ShowListMessages} from '../shows/show-list-messages/show-list-messages';
 import {EpisodeStepRequest, ShowId} from '../shows/tracked-show';
 
 @Component({
@@ -12,7 +13,8 @@ import {EpisodeStepRequest, ShowId} from '../shows/tracked-show';
     PageHeader,
     ShowList,
     ShowListSkeleton,
-    ShowListLoadError
+    ShowListLoadError,
+    ShowListMessages
   ],
   selector: 'app-library',
   styles: ``,
@@ -29,6 +31,9 @@ import {EpisodeStepRequest, ShowId} from '../shows/tracked-show';
     @else {
       <app-show-list [shows]="shows()" (episodeStepped)="episodeStepped($event)"></app-show-list>
     }
+
+    <!-- Outside the @ifs, so its live region is in the DOM before its text changes. -->
+    <app-show-list-messages />
   `,
 })
 export class Library {
