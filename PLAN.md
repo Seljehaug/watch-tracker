@@ -4,7 +4,7 @@
 > code and `git log`, and update it when a task is finished or a decision is made. If the plan and
 > the code disagree, the code is the truth – fix the plan.
 
-**Last updated:** 2026-11-27
+**Last updated:** 2026-11-30
 **Current milestone:** M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
 is done: the app is live at `https://watch.cseljehaug.no` since 2026-11-11 (M2 A2–A5) and on
 the Pixel's home screen since 2026-11-12 (A6). The walking skeleton (D88) is done 2026-11-13:
@@ -171,15 +171,14 @@ goal (D63): it should take as little time from Angular as possible.
   list, otherwise when the data arrives – and never again (D36, D111): `openedOrder` is a
   `linkedSignal` on `ShowStore.initialLoad` that keeps its previous value, `null` until then, and
   a `computed` puts the store's fresh data in that order, with shows that started since first.
-  While the first load runs it shows `ShowListSkeleton` (D113), or, when it failed, an error in
-  a `ShowListEmpty` with `role="alert"` and "Try again", which calls `ShowStore.load()` and
-  moves focus to the `<h1>`; after that the list stays, since `initialLoad` never leaves
+  While the first load runs it shows `ShowListSkeleton` (D113), or, when it failed,
+  `ShowListLoadError` (D159); after that the list stays, since `initialLoad` never leaves
   `'succeeded'` (D112, D124) – but for a logout, when Home is on its way out (D136). With no show being watched it shows the empty state instead
   (DESIGN.md "Empty state", with an "Add your first show" link to `/shows/add`). Under the
   title a muted "N shows in progress" (singular for one), only once the first load has succeeded;
   while it loads the same line says "Loading…", so the list doesn't move when the count comes,
   and after a failed load there is none. The title and the count are a `PageHeader`, the empty
-  state and the error a `ShowListEmpty` with the link or the button projected – Home imports `RouterLink`
+  state a `ShowListEmpty` with the link projected – Home imports `RouterLink`
   and `SvgIcon` for it, since projected content is compiled in the template that writes it.
   A failed refresh (`ShowStore.refreshHasFailed`) and a failed step
   (`ShowStore.failedEpisodeStep`) are lines in one `dismissible` `AlertError` with
@@ -200,6 +199,12 @@ goal (D63): it should take as little time from Angular as possible.
   from `description`, and the action projected with `<ng-content select="a, button">` – anything
   else is dropped without a warning. The tile is a `<div>` around the icon: padding on
   `app-svg-icon` itself eats its fixed size (`border-box`) and the SVG ends up 0×0.
+- `ShowListLoadError` (`src/app/shows/show-list-load-error/`, `app-show-list-load-error`, D159):
+  the error in a list's place after a failed first load, on Home and Library. A `ShowListEmpty`
+  with `role="alert"`, the `alert-circle` icon, "Couldn't load your shows", "Check your
+  connection and try again." and an outlined "Try again", which calls `ShowStore.load()` and
+  moves focus to `main h1` through `DOCUMENT`, as `App` finds the page's heading – the button
+  goes away while the list loads. No inputs; it reads the store itself. Its host is a block.
 - `PageNotFound` (`src/app/page-not-found/`, `app-page-not-found`, DESIGN.md "Not-found page"):
   the `page-not-found` icon in the same kind of tile, `<h1 tabindex="-1">Page not found</h1>`, a
   muted line and a "Go to the home page" button link to `/`, centred both ways – its `:host` has
@@ -935,19 +940,33 @@ Goal: something actually useful – a list of my shows with progress, entered by
       (D154). Steps, agreed 2026-11-27 (D155–D158):
   1. The routes: `/library` redirects to `/library/want-to-watch`, and each status has its own
      route (`want-to-watch`, `finished`, `dropped`) to a lazy-loaded `Library` page in
-     `src/app/library/`. They go among the logged-in children, before `**`, each tab with its
-     own `title`. An unknown status (`/library/watching`, `/library/foo`) gets the not-found
-     page. The page gets the status as an input and shows only its `PageHeader`, "Library", for
-     now. The comment in `show-status.ts` names `/library/…`. Tests: the redirect, each tab and
-     an unknown status, in `app.routes.spec.ts`.
+     `src/app/library/`. They go among the logged-in children, before `**`. An unknown status (`/library/watching`, `/library/foo`) gets the not-found
+     page. The page gets the status as an input from its route's `data`: three routes, chosen
+     by the developer over one `library/:status` with a `canMatch` guard, so a tab switch makes
+     a new `Library` and each tab freezes its own list (D156), and an unknown status falls
+     through to `**` with no guard. It shows only its `PageHeader`, "Library", for now. The
+     comment in `show-status.ts` names `/library/…`. Tests: the redirect, each tab and an
+     unknown status, in `app.routes.spec.ts`. _Done 2026-11-27:_ the routes, and
+     `LibraryStatus` (`Exclude<ShowStatus, 'watching'>`) in `show-status.ts`, with `satisfies`
+     on each route's `data`, which caught a status with trailing spaces. One title for all
+     three tabs, "Library - Watch Tracker", chosen by the developer, as the page's heading is
+     "Library" on every tab. Tests by Claude: the redirect, each tab's status, and
+     `/library/watching` to the not-found page.
   2. The lists in `ShowStore`: the shows of each Library status, newest `updatedAt` first, as
      `watching` is (D155). The tabs' counts come from there. Tests: the grouping and the order.
+     _Done 2026-11-30:_ `showsByStatus`, a `computed` typed `Record<LibraryStatus,
+     TrackedShow[]>`, and the private `sortShows`, which copies before it sorts, used by
+     `watching` too. Test by Claude: each status's shows, the most recently updated first.
   3. The Library page with Home's states (D112, D113, D124): the placeholder cards and
      "Loading…" under the title, the error with "Try again" (focus to the `<h1>`), the list
      frozen when a tab opens and kept when a show's status changes (D156), the subtitle per tab
      ("6 shows to watch", "3 shows finished", "1 show dropped"), "Nothing here yet." on an
      empty tab (D158), and `episodeStepped` passed on to `ShowStore.stepEpisode`. Tests: the
-     frozen list, and a + on Want to watch keeping its card.
+     frozen list, and a + on Want to watch keeping its card. _Progress 2026-11-30:_ the
+     placeholder cards, the load error, "Nothing here yet." and the subtitle, its end from a
+     `switch` on the status, by the developer; the load error became `ShowListLoadError`, shared
+     with Home, written by Claude on request (D159), with Home's "Try again" tests moved to its
+     spec.
   4. The floating alert and the live region as one component, which Home and Library both
      place (D157). Tests: Home's tests for them move to the component's spec.
   5. `StatusTabs` (`app-status-tabs`, `shows/`, DESIGN.md "Status tabs on Library"):
@@ -1791,6 +1810,7 @@ reversed, mark it as superseded instead of deleting it.
 | D156 | 2026-11-27 | A Library tab keeps the cards it had when it was opened (D36), also when a show's status changes, chosen by the developer. A + on a Want to watch card makes the show Watching (D34), and its card stays on the tab, with its new progress, until the tab is opened again. Each tab freezes its own list when it opens; the page looks the frozen ids up among all the shows, not the tab's list, so only a deleted show leaves, and a show that gets the tab's status later comes first, as on Home (D111). The counts on the tabs and under the title follow the store. | A card leaving the tab would move the cards below it up under the thumb, and a quick second tap would start the next show instead of marking S01 E02 of the same one – the reason for D36. Accepted: right after a +, the count is one lower than the cards shown, until the tab is opened again. |
 | D157 | 2026-11-27 | The floating alert (D121, D126) and the live region for a step (D154) are one component in `shows/`, placed by both Home and Library, chosen by the developer (amends D154's "Library needs its own region"). It reads `ShowStore` itself and has no inputs; "Dismiss" clears both failures and moves focus to `main h1` with `preventScroll`, as `App` finds the page's heading. The card and the list stay presentational (D147). | Two pages with the same three `computed`s and the same markup would drift apart, as the card's copied layout did (D153). The state is already in the store, so the component needs nothing from the page but a place. |
 | D158 | 2026-11-27 | An empty Library tab says "Nothing here yet." in muted text, as DESIGN.md and the mockups have it, chosen by the developer – not `ShowListEmpty` with a heading per status, as the note of 2026-11-09 had it. Watching keeps its empty state with the icon and the button. | The tab and its count already say which list is empty, and there is nothing to do there but switch tabs; the empty state with a button is for a user with no shows at all. |
+| D159 | 2026-11-30 | The error in a list's place after a failed first load (D112) is one component, `ShowListLoadError` (`app-show-list-load-error`, `shows/`), used by Home and Library, asked for by the developer: `ShowListEmpty` with `role="alert"`, `alert-circle`, "Couldn't load your shows" and "Check your connection and try again.", and "Try again", which calls `ShowStore.load()` and moves focus to `main h1`. No inputs; it reads the store itself, as D157's component will. The loading and empty states stay in each page. Written by Claude on request. | The error was the same fifteen lines on both pages – the texts, the role, the button and the focus rule – which could drift apart. The skeleton is already a component, `displayLoading` and `displayLoadingError` are one line each against the store, and the empty states differ (D158), so the rest is cheaper repeated than shared. A component for all the states with the list projected was turned down: projected content is created even when it isn't shown, so it would need `ng-template`. It isn't the page, so it can't look in the page's host for the heading; it finds it as `App` does. |
 
 ## 7. Open questions
 

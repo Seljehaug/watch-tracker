@@ -7,8 +7,10 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { AuthStore } from './auth/auth-store';
 import { Home } from './home/home';
+import { Library } from './library/library';
 import { PageNotFound } from './page-not-found/page-not-found';
 import { ShowEditor } from './shows/show-editor/show-editor';
+import type { LibraryStatus } from './shows/show-status';
 import { ShowStore } from './shows/show-store';
 import type { TrackedShow } from './shows/tracked-show';
 
@@ -54,7 +56,7 @@ describe('routes', () => {
 
   // navigateByUrl throws when the page that opens is not of the given type. The last URL matches
   // the edit route, so it only reaches the not-found page through the route's guard (D53).
-  it.each(['/unknown', '/shows', '/shows/12', '/shows/add/more', '/shows/99/edit'])(
+  it.each(['/unknown', '/shows', '/shows/12', '/shows/add/more', '/library/watching', '/shows/99/edit'])(
     'shows the not-found page at %s and keeps the URL in the address bar',
     async (url) => {
       await harness.navigateByUrl(url, PageNotFound);
@@ -69,5 +71,22 @@ describe('routes', () => {
     ['/shows/12/edit', ShowEditor],
   ])('still opens the real page at %s', async (url, page) => {
     await harness.navigateByUrl(url, page);
+  });
+
+  it('opens Library on Want to watch at /library', async () => {
+    await harness.navigateByUrl('/library', Library);
+
+    expect(TestBed.inject(Location).path()).toBe('/library/want-to-watch');
+  });
+
+  // The compiler checks that each route's status is a LibraryStatus, not that it is the right one.
+  it.each<[string, LibraryStatus]>([
+    ['/library/want-to-watch', 'want-to-watch'],
+    ['/library/finished', 'finished'],
+    ['/library/dropped', 'dropped'],
+  ])('gives Library at %s the status %s', async (url, status) => {
+    const library = await harness.navigateByUrl(url, Library);
+
+    expect(library.status()).toBe(status);
   });
 });

@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import {showExistsGuard} from './shows/show-exists-guard';
 import {loggedInGuard} from './auth/logged-in-guard';
 import {loggedOutGuard} from './auth/logged-out-guard';
+import {LibraryStatus} from './shows/show-status';
 
 export const routes: Routes = [
   {
@@ -19,6 +20,30 @@ export const routes: Routes = [
         path: '',
         title: 'Continue watching - Watch Tracker',
         loadComponent: () => import('./home/home').then((m) => m.Home),
+      },
+      {
+        path: 'library',
+        children: [
+          { path: '', redirectTo: 'want-to-watch', pathMatch: 'full' },
+          {
+            path: 'want-to-watch',
+            title: 'Library - Watch Tracker',
+            data: { status: 'want-to-watch' satisfies LibraryStatus },
+            loadComponent: () => import('./library/library').then((m) => m.Library)
+          },
+          {
+            path: 'finished',
+            title: 'Library - Watch Tracker',
+            data: { status: 'finished' satisfies LibraryStatus },
+            loadComponent: () => import('./library/library').then((m) => m.Library)
+          },
+          {
+            path: 'dropped',
+            title: 'Library - Watch Tracker',
+            data: { status: 'dropped' satisfies LibraryStatus },
+            loadComponent: () => import('./library/library').then((m) => m.Library)
+          }
+        ]
       },
       {
         path: 'account',

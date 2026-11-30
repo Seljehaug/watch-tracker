@@ -510,4 +510,24 @@ describe('ShowStore', () => {
       expect(ids(store.watching())).toEqual([2, 1]);
     });
   });
+
+  describe('showsByStatus', () => {
+    // Every status sorted, not only the first, so a list left unsorted is caught.
+    it('puts each show under its own status, the most recently updated first', () => {
+      loadShows([
+        aShow(1, { status: 'want-to-watch', updatedAt: '2026-11-01T12:00:00+00:00' }),
+        aShow(2, { status: 'want-to-watch', updatedAt: '2026-11-02T12:00:00+00:00' }),
+        aShow(3, { status: 'finished', updatedAt: '2026-11-01T12:00:00+00:00' }),
+        aShow(4, { status: 'finished', updatedAt: '2026-11-02T12:00:00+00:00' }),
+        aShow(5, { status: 'dropped', updatedAt: '2026-11-01T12:00:00+00:00' }),
+        aShow(6, { status: 'dropped', updatedAt: '2026-11-02T12:00:00+00:00' }),
+        aShow(7),
+      ]);
+
+      const showsByStatus = store.showsByStatus();
+      expect(ids(showsByStatus['want-to-watch'])).toEqual([2, 1]);
+      expect(ids(showsByStatus.finished)).toEqual([4, 3]);
+      expect(ids(showsByStatus.dropped)).toEqual([6, 5]);
+    });
+  });
 });

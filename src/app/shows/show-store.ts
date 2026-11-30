@@ -18,6 +18,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { AuthStore } from '../auth/auth-store';
+import {LibraryStatus} from './show-status';
 
 export type InitialLoadState = 'loading' | 'failed' | 'succeeded';
 
@@ -55,8 +56,20 @@ export class ShowStore {
 
   readonly watching = computed(() => {
     const filtered = this.shows().filter((show) => show.status === 'watching');
-    return [...filtered].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+    return this.sortShows(filtered);
   });
+
+  readonly showsByStatus = computed<Record<LibraryStatus, TrackedShow[]>>(()  => {
+    return {
+      'want-to-watch': this.sortShows(this.shows().filter(show => show.status === 'want-to-watch')),
+      'finished': this.sortShows(this.shows().filter(show => show.status === 'finished')),
+      'dropped': this.sortShows(this.shows().filter(show => show.status === 'dropped'))
+    }
+  });
+
+  private sortShows(shows: TrackedShow[]) {
+    return [...shows].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  }
 
   constructor() {
     this.loadRequests

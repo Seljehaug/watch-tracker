@@ -568,7 +568,8 @@ The cards are `aria-hidden`; "Loading…" is what screen readers get (D113). Lib
 No pulse yet; one would stand still under `prefers-reduced-motion`.
 **Error:** laid out as the empty state, with the `alert-circle` icon, "Couldn't load your shows",
 "Check your connection and try again." and an outlined "Try again", in `role="alert"`. "Try
-again" loads the list again and moves focus to the page's `<h1>`, as the button goes away. A list
+again" loads the list again and moves focus to the page's `<h1>`, as the button goes away. Built
+as `ShowListLoadError`, on Watching and Library (D159). A list
 on screen stays while it is fetched again, as when the app comes back (D69), and a failed fetch
 then is a line in the floating error alert, not this page ("Error alert", D126).
 

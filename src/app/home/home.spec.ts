@@ -82,11 +82,6 @@ describe('Home', () => {
     fixture.detectChanges();
   }
 
-  const tryAgainButton = () =>
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
-      '[role="alert"] button',
-    );
-
   function markNextEpisodeOfOlder(): void {
     plusOf('Older')?.click();
     httpTesting
@@ -244,27 +239,14 @@ describe('Home', () => {
     httpTesting.expectOne('/api/shows').flush([]);
   });
 
-  it('shows an alert with "Try again" when the list cannot be loaded, and fetches it again', () => {
+  // "Try again" is tested in ShowListLoadError's spec.
+  it('shows the load error, not the empty state, when the list cannot be loaded', () => {
     openBeforeTheListArrives();
     failToLoad();
 
-    expect(tryAgainButton()).not.toBeNull();
-    tryAgainButton()?.click();
-    httpTesting.expectOne('/api/shows').flush([older]);
-    fixture.detectChanges();
-
-    expect(titles()).toEqual(['Older']);
-  });
-
-  it('moves focus to the heading on "Try again", as the button goes away', () => {
-    openBeforeTheListArrives();
-    failToLoad();
-
-    tryAgainButton()?.click();
-    fixture.detectChanges();
-
-    expect(document.activeElement).toBe((fixture.nativeElement as HTMLElement).querySelector('h1'));
-    httpTesting.expectOne('/api/shows').flush([]);
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('app-show-list-load-error')).not.toBeNull();
+    expect(page.textContent).not.toContain('Nothing on the go yet');
   });
 
   it('names the show in an alert when its next episode cannot be marked, and keeps the list', () => {

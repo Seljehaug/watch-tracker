@@ -1,4 +1,4 @@
-// The id is stored on the show and used as the route segment: /shows/want-to-watch.
+// The id is stored on the show and used as the route segment: /library/want-to-watch.
 // The API allows the same ids (ShowStatuses and ShowPostModel in server/WatchTracker.Api/Shows);
 // AngularListsTests in server/WatchTracker.Api.Tests fails when the two differ.
 export const SHOW_STATUSES = [
@@ -9,3 +9,5 @@ export const SHOW_STATUSES = [
 ] as const;
 
 export type ShowStatus = (typeof SHOW_STATUSES)[number]['id'];
+
+export type LibraryStatus = Exclude<ShowStatus, 'watching'>;

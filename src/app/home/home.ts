@@ -7,6 +7,7 @@ import { SvgIcon } from '../shared/svg-icon/svg-icon';
 import { PageHeader } from '../shared/page-header/page-header';
 import {EpisodeStepRequest, ShowId} from '../shows/tracked-show';
 import { ShowListSkeleton } from '../shows/show-list-skeleton/show-list-skeleton';
+import { ShowListLoadError } from '../shows/show-list-load-error/show-list-load-error';
 import { AlertError } from '../shared/alert-error/alert-error';
 import {AlertFloating} from '../shared/alert-floating/alert-floating';
 import { toSpokenSeasonAndEpisode } from '../shows/progress-pipe';
@@ -19,16 +20,7 @@ import { toSpokenSeasonAndEpisode } from '../shows/progress-pipe';
     @if (displayLoading()) {
       <app-show-list-skeleton />
     } @else if (displayLoadingError()) {
-      <app-show-list-empty
-        role="alert"
-        iconName="alert-circle"
-        heading="Couldn't load your shows"
-        description="Check your connection and try again."
-      >
-        <button type="button" class="button button-secondary" (click)="tryAgain()">
-          Try again
-        </button>
-      </app-show-list-empty>
+      <app-show-list-load-error />
     } @else {
       @if (watching().length > 0) {
         <app-show-list [shows]="watching()" (episodeStepped)="episodeStepped($event)"/>
@@ -60,7 +52,7 @@ import { toSpokenSeasonAndEpisode } from '../shows/progress-pipe';
     <!-- Outside the @if, so it is in the DOM before its text changes. -->
     <p class="visually-hidden" aria-live="polite">{{ episodeStepAnnouncement() }}</p>
   `,
-  imports: [ShowList, ShowListEmpty, RouterLink, SvgIcon, PageHeader, ShowListSkeleton, AlertError, AlertFloating],
+  imports: [ShowList, ShowListEmpty, RouterLink, SvgIcon, PageHeader, ShowListSkeleton, ShowListLoadError, AlertError, AlertFloating],
 })
 export class Home {
   private readonly showStore = inject(ShowStore);
@@ -143,11 +135,5 @@ export class Home {
     this.showStore.clearRefreshFailed();
     this.showStore.clearFailedEpisodeStep()
     this.host.nativeElement.querySelector('h1')?.focus({ preventScroll: true });
-  }
-
-  // The button goes away while the list loads, and focus would go with it.
-  protected tryAgain(): void {
-    this.showStore.load();
-    this.host.nativeElement.querySelector('h1')?.focus();
   }
 }
