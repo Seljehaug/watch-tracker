@@ -1,7 +1,11 @@
+import { Location } from '@angular/common';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideLocationMocks } from '@angular/common/testing';
 import { Component } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
+import { StatusTabs } from './shows/status-tabs/status-tabs';
 
 // Stand-in pages, so the tests are about App and not about what the real pages render.
 @Component({ template: '<h1 tabindex="-1">First page</h1>' })
@@ -9,6 +13,14 @@ class FirstPage {}
 
 @Component({ template: '<h1 tabindex="-1">Second page</h1>' })
 class SecondPage {}
+
+// A Library tab with the real tabs. One route per tab, so a switch makes a new page, as in the
+// app (D156).
+@Component({
+  imports: [StatusTabs],
+  template: '<h1 tabindex="-1">Library</h1><app-status-tabs />',
+})
+class LibraryPage {}
 
 describe('App', () => {
   let fixture: ComponentFixture<App>;
@@ -20,13 +32,29 @@ describe('App', () => {
     await fixture.whenStable();
   }
 
+  async function switchTab(name: string): Promise<void> {
+    const tabs = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>(
+      'app-status-tabs a',
+    );
+    Array.from(tabs)
+      .find((tab) => tab.textContent?.trim() === name)
+      ?.click();
+    await fixture.whenStable();
+  }
+
+  // The tabs' counts come from ShowStore, which asks the server; nobody answers here. The mock
+  // Location goes Back at once, where jsdom's history does it later.
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
           { path: 'first', component: FirstPage },
           { path: 'second', component: SecondPage },
+          { path: 'library/want-to-watch', component: LibraryPage },
+          { path: 'library/finished', component: LibraryPage },
         ]),
+        provideHttpClientTesting(),
+        provideLocationMocks(),
       ],
     });
     fixture = TestBed.createComponent(App);
@@ -46,5 +74,35 @@ describe('App', () => {
 
     expect(focused()?.tagName).toBe('H1');
     expect(focused()?.textContent).toBe('Second page');
+  });
+
+  // D166: the tapped tab is gone with its page, so the new page's current tab takes its place.
+  it("moves focus to the new page's current tab after a tab switch", async () => {
+    await navigate('/first');
+    await navigate('/library/want-to-watch');
+
+    await switchTab('Finished');
+
+    expect(focused()?.getAttribute('aria-current')).toBe('page');
+    expect(focused()?.textContent?.trim()).toBe('Finished');
+  });
+
+  // Only the tap is a tab switch: a page reached from a tab and come back to is a page like any.
+  it('moves focus to the heading on Back to a tab that a tab switch opened', async () => {
+    // The app's start does this; without it Back never reaches the router.
+    TestBed.inject(Router).setUpLocationChangeListener();
+    await navigate('/first');
+    await navigate('/library/want-to-watch');
+    await switchTab('Finished');
+    await navigate('/second');
+
+    // The router answers Back in a setTimeout.
+    TestBed.inject(Location).back();
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/library/finished');
+    expect(focused()?.tagName).toBe('H1');
+    expect(focused()?.textContent).toBe('Library');
   });
 });

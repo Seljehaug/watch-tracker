@@ -134,8 +134,8 @@ Visible focus on every interactive element:
 `:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }`
 (the original Claude Design mockups used `currentColor`; accent is clearer against the dark background).
 
-One exception: the page's `<h1 tabindex="-1">`, which `App` focuses after each navigation so
-screen readers start at the page's title, shows no ring (`h1[tabindex='-1']:focus`). It isn't
+One exception: the page's `<h1 tabindex="-1">`, which `App` focuses after each navigation (not after a
+switch of Library's tabs, D166) so screen readers start at the page's title, shows no ring (`h1[tabindex='-1']:focus`). It isn't
 interactive – it can't be used or reached with Tab – so the rule above doesn't ask for one, and
 the ring only appeared after keyboard use, which looked random. Only that heading: the stepper's
 buttons also have `tabindex="-1"` but are controls.
@@ -196,14 +196,19 @@ look at (statistics), or Up next, if it outgrows Watching.
 ### Status tabs on Library (`Want to watch · Finished · Dropped`)
 
 On Library (D99), not on Home: Watching is a page of its own. A row of pill-shaped **router
-links** in `<nav aria-label="Show status">`, one route per status (`/library/want-to-watch`,
+links** in `<nav aria-label="Library">`, one route per status (`/library/want-to-watch`,
 `/library/finished`, `/library/dropped`; `/library` goes to the first), each with a count
 (tabular, 75% opacity). Links rather than toggle
 buttons, so the back button works, a reload keeps the tab, and the `<nav>` holds what it is meant
 for. The active link gets `aria-current="page"` (`routerLinkActive` + `ariaCurrentWhenActive`).
 Active: accent background, dark text. Inactive: surface background, border, text colour.
-At least `--touch-target` high, like anything interactive (§1), gap 8px. On phone the row scrolls horizontally (scrollbar hidden); on desktop it
-wraps next to the title. The page title is "Library" on every tab; the subtitle follows the tab:
+Each link is at least `--touch-target` high, like anything interactive (§1), and the pill inside
+it is lower, so it reads as a tab rather than a button; a tap just above or below the pill still
+hits the tab, as nothing else is there. The focus ring follows the pill. Gap 8px. The row wraps when the
+tabs don't fit – on the narrowest phones and with a larger text size – and never scrolls sideways;
+on desktop it sits next to the title. After a switch focus is on the current tab, not on
+the page's heading (D166), so a screen reader says which tab is open and a keyboard user stays in
+the row. The page title is "Library" on every tab; the subtitle follows the tab:
 "6 shows to watch", "3 shows finished", "1 show dropped" (singular/plural). Watching's page
 title is "Continue watching", with "6 shows in progress".
 
@@ -728,7 +733,7 @@ Screen range (D28): the layout **must work from 320px** wide with no horizontal 
 (`--container-max-width`), centred on wider screens.
 
 - **Phone (design width 390px, must work at 320px):** single column: header (brand, account icon)
-  → page → bottom navigation (D98). On Library: title → scrolling tab row → card list.
+  → page → bottom navigation (D98). On Library: title → tab row → card list.
 - **From 48rem:** no bottom navigation. The header holds the links, the search field and the
   account icon (D98).
 - **Desktop:** content max 1280px, centred. On Library the title and tabs share one row (wrapping

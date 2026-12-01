@@ -1,4 +1,4 @@
-// The tokens a container query needs, as Sass values, since a query can't read a custom
+// The tokens a container or media query needs, as Sass values, since a query can't read a custom
 // property. _tokens.scss makes the custom properties from them. This file has no CSS output, so a
 // component can @use it.
 
@@ -9,3 +9,7 @@ $spacing-half: 0.5rem;
 $spacing-1: 1rem;
 
 $touch-target: 3rem;
+
+// Below it the phone layout, from it the wider one (DESIGN.md §3). Only for queries, so no
+// custom property.
+$breakpoint-wide: 48rem;

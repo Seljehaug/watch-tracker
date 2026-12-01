@@ -7,6 +7,7 @@ import {ShowListSkeleton} from '../shows/show-list-skeleton/show-list-skeleton';
 import {ShowListLoadError} from '../shows/show-list-load-error/show-list-load-error';
 import {ShowListMessages} from '../shows/show-list-messages/show-list-messages';
 import {EpisodeStepRequest, ShowId} from '../shows/tracked-show';
+import {StatusTabs} from '../shows/status-tabs/status-tabs';
 
 @Component({
   imports: [
@@ -14,12 +15,15 @@ import {EpisodeStepRequest, ShowId} from '../shows/tracked-show';
     ShowList,
     ShowListSkeleton,
     ShowListLoadError,
-    ShowListMessages
+    ShowListMessages,
+    StatusTabs
   ],
   selector: 'app-library',
   styles: ``,
   template: `
-    <app-page-header heading="Library" [description]="description()"></app-page-header>
+    <app-page-header heading="Library" [description]="description()">
+      <app-status-tabs />
+    </app-page-header>
 
     @if (displayLoading()) {
       <app-show-list-skeleton />

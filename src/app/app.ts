@@ -3,6 +3,7 @@ import {NavigationEnd, Router, RouterOutlet} from '@angular/router';
 import {Header} from './layout/header/header';
 import {filter, skip} from 'rxjs';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {STATUS_TAB_SWITCH} from './shows/status-tabs/status-tabs';
 
 @Component({
   imports: [RouterOutlet, Header],
@@ -40,9 +41,15 @@ export class App {
         skip(1),
         takeUntilDestroyed()
       )
-      .subscribe(() => {
+      .subscribe((event) => {
+        // A tab switch makes a new page, so focus goes to its current tab (D166): the one that
+        // links here. Its aria-current is set a moment after the render, its href before.
+        const target = this.router.lastSuccessfulNavigation()?.extras.info === STATUS_TAB_SWITCH
+          ? `app-status-tabs a[href="${event.urlAfterRedirects}"]`
+          : 'main h1';
+
         afterNextRender(() => {
-          this.document.querySelector<HTMLHeadingElement>('main h1')?.focus({ preventScroll: true});
+          this.document.querySelector<HTMLElement>(target)?.focus({ preventScroll: true});
         }, { injector: this.injector });
       });
   }

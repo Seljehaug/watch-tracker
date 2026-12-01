@@ -4,7 +4,7 @@
 > code and `git log`, and update it when a task is finished or a decision is made. If the plan and
 > the code disagree, the code is the truth – fix the plan.
 
-**Last updated:** 2026-11-30
+**Last updated:** 2026-12-01
 **Current milestone:** M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
 is done: the app is live at `https://watch.cseljehaug.no` since 2026-11-11 (M2 A2–A5) and on
 the Pixel's home screen since 2026-11-12 (A6). The walking skeleton (D88) is done 2026-11-13:
@@ -171,7 +171,10 @@ goal (D63): it should take as little time from Angular as possible.
   top and Back restores the position. `App` moves focus after every navigation but the first
   (the app load): it listens to `router.events` (`filter` on `NavigationEnd`, `skip(1)`,
   `takeUntilDestroyed()`) and, after the next render, focuses `main h1` with
-  `preventScroll: true`. Each page's `<h1>` has `tabindex="-1"` – through `PageHeader` on Home,
+  `preventScroll: true`. After a switch of Library's tabs – `info` on the navigation, read from
+  `router.lastSuccessfulNavigation()` – it focuses the new page's current tab instead (D166),
+  found as the tab whose `href` is the new URL: `RouterLinkActive` sets `aria-current` in a
+  microtask after the render, so it isn't there yet. Each page's `<h1>` has `tabindex="-1"` – through `PageHeader` on Home,
   written by hand in the editor and on the not-found page; a page that forgets it silently
   leaves focus on `<body>`.
 - `Home` is "Continue watching": it renders `ShowList` with the shows being watched and passes
@@ -204,10 +207,13 @@ goal (D63): it should take as little time from Angular as possible.
   `episodeStepped` goes to `ShowStore.stepEpisode`. The `PageHeader` says "Library" with a
   subtitle from `showsWithStatus` – "6 shows to watch", "1 show finished", "3 shows dropped",
   its end from a `switch` on the status – "Loading…" while it loads and none after a failure.
-  Last in the template, outside the `@if`s, `ShowListMessages` (D157). No tabs yet.
+  `StatusTabs` is projected into the `PageHeader`, so the tabs are there in every state. Last
+  in the template, outside the `@if`s, `ShowListMessages` (D157).
 - `PageHeader` (`src/app/shared/page-header/`): the page's `<h1 tabindex="-1">` from the
-  required `heading` input and an optional muted `<p>` from `description`. The status tabs will
-  be projected into it.
+  required `heading` input and an optional muted `<p>` from `description`, in a `<div>`, then
+  an `<ng-content />` – Library's tabs. Its host is a block; from `$breakpoint-wide` (48rem) a
+  wrapping flex row, so what is projected sits beside the title, at the right, and goes under it
+  when there isn't room. On Home nothing is projected.
 - `ShowListEmpty` (`src/app/shows/show-list-empty/`, D55): the icon (`iconName`, an `IconName`) in
   a `--color-accent-soft` tile, an `<h2>` from the required `heading`, an optional muted `<p>`
   from `description`, and the action projected with `<ng-content select="a, button">` – anything
@@ -232,6 +238,19 @@ goal (D63): it should take as little time from Angular as possible.
   before its text changes, a `.visually-hidden` `<p aria-live="polite">` reads out the store's
   `lastSteppedShow` – "Severance: last watched season 2, episode 6" or "Severance: not started" –
   from a `computed` (D154). No inputs.
+- `StatusTabs` (`src/app/shows/status-tabs/`, `app-status-tabs`, D99, D166): Library's tabs, in
+  `<nav aria-label="Library">` – a screen reader says "Library navigation"; "Show status" could
+  be heard as "show the status". An `@for` over `SHOW_STATUSES` without `watching` (the `filter`
+  narrows the type itself) makes a pill link to `['/library', status.id]` with `routerLinkActive`
+  and `ariaCurrentWhenActive="page"`, and `info` set to the exported `STATUS_TAB_SWITCH`, which
+  `App` looks for. The link is the touch area, `--touch-target` high; what shows is a 36px
+  `.pill` `<span>` inside it, styled by `[aria-current='page'] .pill`, and the focus ring moves
+  from the link to the pill.
+  Each count – the store's `showsByStatus`, `tabular-nums` at 75% opacity (10.0:1 on the
+  background, 6.4:1 on the accent) – shows only once `initialLoad` is `'succeeded'`, from a
+  `computed` that is `null` until then. The counts follow the store, though each tab's list stays
+  as it opened (D156). The row wraps when the tabs don't fit – below the Pixel's width with
+  two-digit counts, and with a larger text size – and never scrolls sideways. No inputs: the router knows the current tab.
 - `PageNotFound` (`src/app/page-not-found/`, `app-page-not-found`, DESIGN.md "Not-found page"):
   the `page-not-found` icon in the same kind of tile, `<h1 tabindex="-1">Page not found</h1>`, a
   muted line and a "Go to the home page" button link to `/`, centred both ways – its `:host` has
@@ -587,8 +606,13 @@ goal (D63): it should take as little time from Angular as possible.
   router.url } })`, not awaited (`void`); every error, the `401` too, goes on to the caller with
   `throwError`, so each caller's own handling still runs. A later `401` – on the login page, say –
   leaves the first `returnUrl` alone.
-- Tests: 197, in `app.spec.ts` (focus moves to the new page's heading after a navigation, but not
-  on the first one; stand-in pages instead of the real ones), `app.routes.spec.ts` (unknown URLs
+- Tests: 231, in `app.spec.ts` (focus moves to the new page's heading after a navigation, but not
+  on the first one; after a tab switch to the new page's current tab, and to the heading on Back
+  to a tab a switch opened, which catches `state` in place of `info` (D166) – the router answers
+  Back in a `setTimeout`, and `setUpLocationChangeListener()` stands in for the app's start;
+  stand-in pages instead of the real ones, the Library one with the real `StatusTabs`),
+  `status-tabs.spec.ts` (each status's count, following the store; none while the list loads or
+  after a failed load), `app.routes.spec.ts` (unknown URLs
   and an unknown show id show the not-found page and keep the URL in the address bar –
   `Location.path()`, since with `browserUrl` it differs from `router.url` – and the real pages
   still open, which catches a `**` that has moved up the list), `show-exists-guard.spec.ts`
@@ -725,7 +749,8 @@ goal (D63): it should take as little time from Angular as possible.
   `--content-max-width` until D130. `--font-size-small`, `--font-size-medium`, `--spacing-half`,
   `--spacing-1` and `--touch-target` (`3rem`, 48px since D162) come from Sass values in
   `src/styles/_sizes.scss`, so the card's container queries can use them (D152); that file has no CSS
-  output, so components can `@use` it. Inter via
+  output, so components can `@use` it. It also has `$breakpoint-wide` (48rem), the phone layout
+  below it and the wider one from it, for media queries only. Inter via
   `@fontsource-variable/inter` – family name `'Inter Variable'`.
 - CI: `.github/workflows/ci.yml` runs lint, tests and the build on pushes to `main` and on pull
   requests, with Node from `.nvmrc` (24); a second job, `api`, runs `dotnet build` and
@@ -1058,10 +1083,28 @@ Goal: something actually useful – a list of my shows with progress, entered by
      moved to its spec, driving the store directly, with one test on each page that it is
      placed (the answer to a + is read out).
   5. `StatusTabs` (`app-status-tabs`, `shows/`, DESIGN.md "Status tabs on Library"):
-     `<nav aria-label="Show status">` with three `RouterLink`s and their counts,
+     `<nav aria-label="Library">` with three `RouterLink`s and their counts,
      `routerLinkActive` with `ariaCurrentWhenActive="page"`, at least `--touch-target` high,
-     projected into `PageHeader`'s new tabs slot. The row scrolls sideways on a phone, and the
-     counts show once the first load has succeeded.
+     projected into `PageHeader`'s new tabs slot. The row wraps when the tabs don't fit, and the
+     counts show once the first load has succeeded. After a tab switch focus goes to the new
+     page's current tab, not the heading (D166): the links carry `info`, and `App` checks
+     `router.lastSuccessfulNavigation()` for it. Tests: the counts and when they show, in the
+     tabs' spec; the focus after a tab switch and after Back, in `app.spec.ts`. _Done
+     2026-12-01:_ the links, `routerLinkActive` and the first styles by the developer; the rest
+     by Claude on request – the `<nav>`, `aria-current`, the height, the tabs projected into
+     `PageHeader` in every state, the counts, `info` and `App`'s focus, and the tabs beside the
+     title from 48rem. The developer asked whether the tabs were buttons, a filter or radio
+     buttons: links, as each tab is a page. They chose wrapping over the sideways scroll on a
+     phone – measured, the tabs never fit on one line at 320px or with a larger text size – and
+     the `<nav>`'s name "Library", as "Show status" reads as "show the status". With the counts
+     the row wrapped on the Pixel (389–417px for 380), so the padding went from `1.2em` to
+     `0.75rem` and the space before the count to `0.25rem` (349–376px); no parentheses round the
+     counts, which made the row 20–27px wider. The 48px pills then looked too tall to the
+     developer: drawn at 48, 40 and 36px, they chose a 36px pill inside the 48px link – the link
+     is the touch area, and nothing around the tabs can be hit by a miss, unlike the card (D148).
+     The row then has no row gap, as the links' 6px above and below the pill part wrapped rows.
+     `aria-current` comes a microtask after the render, so `App` finds the tab by its `href`.
+     Tests by Claude: as above.
   6. The header's links from 48rem (DESIGN.md "App header"): `<nav aria-label="Main">` with
      Watching and Library after the brand. Watching (`/`) is active only on an exact match, or
      it would be active on every page. "Add show" stays until M3.
@@ -1912,6 +1955,7 @@ reversed, mark it as superseded instead of deleting it.
 | D163 | 2026-11-30 | On a card with the stepper at the bottom, the pill fills the text column (amends D114 and D148): − at its left end, + at its right end and the value in the middle, chosen by the developer after testing six proposals on the Pixel. The value keeps its least width (D148), so the pill is at least two buttons and the value wide. On the wide card (D151) the pill keeps its own width, on the right. "Not started" stands at the left of the value's room, after the disabled −, clear of −'s focus ring (**changed after the build, 2026-11-30: centred like the other values, chosen by the developer**). Finished and Dropped keep their plain text at the title's edge, as tall as the stepper (on the wide card on the right, as before). | + lands at the right edge of the text column – 86% across a 412px screen, against 71% with the pill at the title's edge – where most one-handed users' right thumb reaches it, and 193px from −, so a miss between them doesn't step the wrong way. The value stays between − and +, so + still means "next" (D114). Rejected: the pill at its own width on the right (alone on an edge nothing else marks, and nearly the column's width, so it looked shifted); the value at the title's edge with − and + together on the right, like a stepper in a settings row (good to use, but − and + without the number between them read as a volume control, and a miss 32px left of + hit −); 56px buttons (D162); the stepper as a bar along the card's bottom edge. Accepted: the value leaves the title's edge, where D148 kept it; the pill grows with the card (301px on a 440px card in two desktop columns); a left thumb reaches + less easily, though the app is meant for others later (§4 LATER, "More users"). |
 | D164 | 2026-11-30 | The poster gives way to the pill (amends D148 and D150): its width keeps D150's `clamp()` under a ceiling of the card's width less the pill's least width and the text column's padding, so it narrows instead of going when the pill needs the room. It goes only below 4rem. With 48px buttons it is 74px on the narrowest cards (288px), 83 in four desktop columns and 105 on the Pixel. | With 44px buttons the pill had 2px to spare on a 288px card, so bigger buttons would have dropped the poster on a 320px phone and in four desktop columns at some widths. Narrowing costs a few pixels of a decorative picture instead of the picture. Revisit with real posters in M3 (D115, D149): a narrow one shows less of a 2:3 poster's width. Accepted: the floor, 4rem, matters only below a 320px phone or with zoom and a larger text size, where the title and the stepper come first (D148). |
 | D165 | 2026-11-30 | A demo user, `demo@example.com`, so readers of the developer's CV can log in and try the app (amends D60, where only the developer uses it in M2). Made with the create-user command; its password is printed on the CV and is not treated as a secret. Its shows are added by hand in the app. No reset command, no read-only mode and no lockout rules of its own: the developer looks at its list before sending the CV, and a `reset-demo` command comes only if visitors actually mess it up. Five wrong passwords lock it for five minutes, as for every user (D80). | The app is behind a login, so a link alone shows only the login page. Every query filters on the logged-in user (D104–D106), so the demo can't see or change the developer's shows, and with no endpoint for changing a password a visitor can't take it over. Only readers of the CV get the password, so mess is unlikely, and a reset command is code for a need not seen yet (as D54, D62 and D69). The machine never stops (`auto_stop_machines = "off"`), so a reset at start-up would run only at deploys. |
+| D166 | 2026-11-30 | After a tab switch on Library, focus is on the current tab, not on the page's heading (amends the focus after navigation, §3 and DESIGN.md §1 "Focus"), chosen by the developer. The tabs' `RouterLink`s carry `info`, which belongs to that one navigation and is not saved in the history, and `App` reads it from `router.lastSuccessfulNavigation()` on `NavigationEnd`: when it is there, `App` focuses the new page's current tab (`aria-current="page"`) instead of `main h1` (**built 2026-12-01: found by its `href`, as `RouterLinkActive` sets `aria-current` a microtask after the render**). A tab switch makes a new `Library` (D156), so the tapped link is gone, and the same tab on the new page takes its place. Every other navigation – another link, Back and Forward – still focuses the heading. | With focus on the heading, a keyboard user has to Tab back to the tabs after every switch, and a screen reader says "Library, heading" on all three tabs, not which one is open; on the current tab it says the tab's name, its count and "current page". `info` rather than `state`: `state` is saved with the history entry, so Back to a tab first reached from a tab – from a card's page, say – would also skip the heading. Rejected: the heading as on every other page (no new code, but slower with a keyboard and saying less), and a parent page for `/library` with the tabs and a `<router-outlet>`, so the tapped link survives (`App` would still need the exception, and the frozen list per tab, D156, would have to move). Accepted: `App` knows about the tabs – a small exception in the one place that moves focus after navigation. |
 
 ## 7. Open questions
 
