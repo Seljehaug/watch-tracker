@@ -431,13 +431,28 @@ goal (D63): it should take as little time from Angular as possible.
 - `Header` (`src/app/layout/header/header.ts`, inline template and styles): `<header class="container">`
   with a `RouterLink` to `/` holding the logo (the `logo` icon at size `logo`, accent via
   `color`, M2 E2) and the app name (not an
-  `<h1>` – pages own their heading), and on the right an "Add show" link (plus icon + text) to
+  `<h1>` – pages own their heading), then `<nav aria-label="Main">` with Watching (`/`, with
+  `routerLinkActiveOptions` `exact`, or it is current on every page) and Library (`/library`,
+  current on all three tabs), and on the right an "Add show" link (plus icon + text) to
   `/shows/add` – at every width until Search (D50, D98) – and the account link to `/account`
   (D140): the `account` icon only, `aria-label="Account"`, `aria-current="page"` on the account
   page through `routerLinkActive` with `ariaCurrentWhenActive` and no class, at least
   `--touch-target` both ways, moved into the container's padding but 4px short of the edge, so
-  the focus ring isn't cut off. At 320px the two don't fit on one line and the icon wraps below
-  "Add show" – accepted until "Add show" leaves in M3. Both are in one `@if` on `linksVisible`: a
+  the focus ring isn't cut off. The `<nav>` is `display: none` below `$breakpoint-wide`, which
+  hides it from screen readers too – the bottom navigation is the phone's Main navigation – and
+  the space after the brand is on the `<nav>`, so it goes with it and the phone's header stays
+  on one line at 390px. The main links are muted, 600, `--color-text` when current or hovered
+  (`@media (hover: hover)`). The current page – a main link, or the account icon on its page –
+  has a 3px accent bar on the header's bottom line, an `::after` moved down by
+  `--header-padding-block` (a variable on `.app-header`, `--spacing-half`, so the header is
+  64px) plus the 1px border: the cue besides the colour (WCAG 1.4.1). The main links' bar has
+  `view-transition-name: main-nav-current` when motion is allowed, so the router's view
+  transitions slide it from Watching to Library and back; the account icon's has none and fades
+  with the page, as the way across the header was too long. The account icon gets
+  `--color-text-soft` on hover and while pressed, but no hover on its own page: the hover is lost
+  during the page change and came back after it, so it blinked. At 320px the two don't fit on
+  one line and the icon wraps below "Add show" – accepted until "Add show" leaves in M3. The
+  links after the brand are in one `@if` on `linksVisible`: a
   `toSignal` on `router.events`, filtered to `NavigationEnd`, that walks
   `router.routerState.snapshot.root` down its `firstChild`s to the page shown and is `true` unless
   its `data['hideHeaderLinks']` is `true` – the header sits outside `<router-outlet>`, where
@@ -1107,7 +1122,18 @@ Goal: something actually useful – a list of my shows with progress, entered by
      Tests by Claude: as above.
   6. The header's links from 48rem (DESIGN.md "App header"): `<nav aria-label="Main">` with
      Watching and Library after the brand. Watching (`/`) is active only on an exact match, or
-     it would be active on every page. "Add show" stays until M3.
+     it would be active on every page. "Add show" stays until M3. _Done 2026-12-01:_ the links
+     and the first styles by the developer; the rest by Claude on request – the `<nav>` round
+     the two links only, so it can be hidden below 48rem and matches the bottom navigation,
+     `exact`, and the current page's look. A grey background alone was too faint for WCAG, so
+     four ways were drawn – a line under the text, a bar on the header's bottom line, accent
+     text, an accent pill – and the developer chose the bar, with the header lowered from 80 to
+     64px so the bar sits closer to the text; the links' 48px touch area is unchanged. Then the
+     bar sliding between Watching and Library with the router's view transitions, hover on the
+     links and the account icon, and the bar under the account icon on its page, which fades
+     instead of sliding the whole header's width. Found on the way: the brand's margin broke
+     the phone's header at 390px. Test by Claude: the header's list of links, so the new ones
+     are hidden on the login page too.
   7. The bottom navigation below 48rem (DESIGN.md "Bottom navigation (phone)"), in `layout/`:
      Watching (`tv`) and Library (`library`, a new icon in `SvgIcon`), each an icon with a
      visible label, at least `--touch-target` high, with `env(safe-area-inset-bottom)` under

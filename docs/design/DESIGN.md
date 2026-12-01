@@ -154,13 +154,21 @@ The logo (the `logo` icon at size `logo`, i.e. `--logo-size`, in the accent) + "
 (16px / 700), a link to `/`. The logo is the app icon's TV as a line icon – see
 [`app-icon/`](app-icon/) for the app icons, the favicon and how they are exported. Bottom border
 in `--color-divider`, across the full width. The account icon sits on the right at every width
-(D98): a link to `/account` named "Account", with `aria-current="page"` on that page. The account is visited rarely, so it stays out of the bottom
+(D98): a link to `/account` named "Account", with `aria-current="page"` on that page, shown by the
+current page's bar (below). It gets `--color-text-soft` behind it on hover and while pressed, like
+the app's other quiet icon buttons, but no hover on its own page, where the page change would make
+it blink. The account is visited rarely, so it stays out of the bottom
 navigation. No "Add show" in the header: shows are added from Search (D100).
 
 From 48rem the header also holds the main navigation and the search field:
 
 - **Links** Watching and Library in `<nav aria-label="Main">` after the brand, the current one with
-  `aria-current="page"` (`routerLinkActive` + `ariaCurrentWhenActive`).
+  `aria-current="page"` (`routerLinkActive` + `ariaCurrentWhenActive`). The others are muted and
+  take the text colour on hover (devices that hover only). The current one has the text colour and
+  a 3px accent bar on the header's bottom line – the cue besides the colour (WCAG 1.4.1). The bar
+  slides from one link to the other with the router's View Transitions (a `view-transition-name`
+  on it), with no movement under `prefers-reduced-motion`. The account icon has the same bar on
+  the account page, which fades rather than slides: the way across the header is too long.
 - **Search field** on the right, before the account icon: a `<search>` element with a label
   ("Search shows", visually hidden) and an `<input type="search">`. At rest it is wide enough to
   read its placeholder, so it never shrinks to an icon. With focus it grows to the left, into the
