@@ -1,8 +1,7 @@
-import { Component, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { Component } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { SvgIcon } from '../../shared/svg-icon/svg-icon';
+import { navigationVisible } from '../navigation-visible';
 
 @Component({
   imports: [RouterLink, RouterLinkActive, SvgIcon],
@@ -154,20 +153,5 @@ import { SvgIcon } from '../../shared/svg-icon/svg-icon';
   `
 })
 export class Header {
-  private readonly router = inject(Router);
-
-  // Hidden until the first page is shown, so they don't flash before the login page at start-up.
-  protected readonly linksVisible = toSignal(
-    this.router.events.pipe(
-      filter((event) => event instanceof NavigationEnd),
-      map(() => {
-        let route = this.router.routerState.snapshot.root;
-        while (route.firstChild) {
-          route = route.firstChild;
-        }
-        return route.data['hideHeaderLinks'] !== true;
-      }),
-    ),
-    { initialValue: false },
-  );
+  protected readonly linksVisible = navigationVisible();
 }

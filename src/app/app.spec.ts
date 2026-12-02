@@ -43,13 +43,23 @@ describe('App', () => {
   }
 
   // The tabs' counts come from ShowStore, which asks the server; nobody answers here. The mock
-  // Location goes Back at once, where jsdom's history does it later.
+  // Location goes Back at once, where jsdom's history does it later. jsdom has no ResizeObserver,
+  // which the bottom navigation needs.
   beforeEach(() => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = (): void => undefined;
+        unobserve = (): void => undefined;
+        disconnect = (): void => undefined;
+      },
+    );
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
           { path: 'first', component: FirstPage },
           { path: 'second', component: SecondPage },
+          { path: 'no-navigation', component: SecondPage, data: { hideNavigation: true } },
           { path: 'library/want-to-watch', component: LibraryPage },
           { path: 'library/finished', component: LibraryPage },
         ]),
@@ -59,6 +69,10 @@ describe('App', () => {
     });
     fixture = TestBed.createComponent(App);
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('leaves focus alone on the first navigation, when the app loads', async () => {
@@ -74,6 +88,18 @@ describe('App', () => {
 
     expect(focused()?.tagName).toBe('H1');
     expect(focused()?.textContent).toBe('Second page');
+  });
+
+  // The login route's own flag is checked in the header's spec, with the real routes.
+  it('shows the bottom navigation, but not on a page whose route hides the navigation', async () => {
+    const bottomNav = () =>
+      (fixture.nativeElement as HTMLElement).querySelector('app-bottom-nav');
+
+    await navigate('/first');
+    expect(bottomNav()).not.toBeNull();
+
+    await navigate('/no-navigation');
+    expect(bottomNav()).toBeNull();
   });
 
   // D166: the tapped tab is gone with its page, so the new page's current tab takes its place.

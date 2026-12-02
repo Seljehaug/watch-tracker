@@ -8,7 +8,7 @@ export const routes: Routes = [
   {
     path: 'login',
     title: 'Log in - Watch Tracker',
-    data: { hideHeaderLinks: true },
+    data: { hideNavigation: true },
     canActivate: [loggedOutGuard],
     loadComponent: () => import('./auth/login').then((m) => m.Login),
   },

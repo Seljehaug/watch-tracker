@@ -259,19 +259,23 @@ dialog {
 .alert-floating {
   position: fixed;
   inset-inline: var(--spacing-1);
-  bottom: var(--spacing-1);
+  bottom: calc(var(--bottom-nav-height, 0px) + var(--spacing-1)); // above the bottom navigation, if any
   z-index: 2; // above the card's buttons
   max-width: 28rem;
   background: var(--color-background);
 }
 
-// Focus is never hidden behind the floating alert (WCAG 2.4.11, technique C43): the browser
-// scrolls a focused control to above it, and the page gets as much room at its end, so what is
-// last can scroll up from under it too. The room is the alert's height, set by AlertFloating,
-// plus the gap below the alert and as much above it.
+// Focus is never hidden behind the bottom navigation or the floating alert (WCAG 2.4.11,
+// technique C43): the browser scrolls a focused control up above them, focus ring included.
+html {
+  scroll-padding-bottom: calc(var(--bottom-nav-height, 0px) + var(--spacing-half));
+}
+
+// The alert floats over the page, so the page gets room at its end for the last content to
+// scroll up from under it: the alert's height plus the gap below it and as much above.
 html:has(.alert-floating) {
   $space: calc(var(--alert-floating-height, 0px) + 2 * var(--spacing-1));
-  scroll-padding-bottom: $space;
+  scroll-padding-bottom: calc(var(--bottom-nav-height, 0px) + $space);
 
   main {
     padding-bottom: $space;

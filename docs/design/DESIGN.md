@@ -190,11 +190,27 @@ Below 48rem the main navigation is a bar at the bottom of the screen (D98): Watc
 Library (`library`) and Search (`search`). Each item is an icon with a visible label, a router
 link in `<nav aria-label="Main">`, with `aria-current="page"` on the current one. Each item is at
 least `--touch-target` high, with `env(safe-area-inset-bottom)` below the bar for the gesture bar.
-The current item has the accent colour and a `--color-accent-soft` pill behind its icon.
+The items share the width equally, and the padding is on the links, so the whole bar can be
+tapped. The bar is `--color-surface` with a `--color-divider` line on top, and it sticks to the
+bottom of the window while the page scrolls under it (`position: sticky`, so the page still ends
+above it). Its height is measured into `--bottom-nav-height`, so the floating alert sits above it
+and a focused control is never hidden behind it (`scroll-padding-bottom`, WCAG 2.4.11). From 48rem
+it is `display: none`, which hides it from screen readers too, so they find one Main navigation at
+any width.
 
-It shows on Watching, Library, Search, the show page, the account page and the not-found page. It
-does not show on the add page, where the form's action bar has the bottom, or on the login page.
-On the account and not-found pages no item is current.
+The items are muted, with `--color-text` on hover. The current item has the accent colour and a
+3px accent bar on the bar's top line, as the header's bar on its bottom line: accent against
+muted text is 1.4:1, so colour alone can't mark it (WCAG 1.4.1) – a `--color-accent-soft` pill
+behind the icon, as first drawn, is 1.3:1 against the bar. The accent bar slides from item to
+item with the router's View Transitions, with no movement under `prefers-reduced-motion`.
+
+Until Search comes (M3) its item is there but disabled (D168): an `<a>` with no `href`, so it
+can't be reached or followed, with `role="link"` and `aria-disabled="true"`, dimmed to 40%.
+
+It shows on every page behind the login – Watching, Library, Search, the show page, the add page,
+the account page and the not-found page – and not on the login page, where the header's links are
+hidden too (D167). When the add page gets its bottom action bar (M3), the two are weighed again.
+On the add, edit, account and not-found pages no item is current.
 
 Tapping Search opens `/search`, and the icon grows into the search field at the top. Both share a
 `view-transition-name`, animated by the router's View Transitions; there is no movement under
@@ -532,7 +548,8 @@ episode. The form keeps an explicit button, as it creates something. A bottom ac
 "Cancel" (outlined, 1/3; a link back to the search) and "Add show" (accent, 2/3;
 `type="submit"`), 52px high. The bar must be inside the `<form>` (or the submit button must use
 the `form` attribute), so Enter and the button submit the form. Cancel is the page's one way out
-(D52). There is no bottom navigation on phones, as the action bar has the bottom.
+(D52). The bottom navigation shows on this page too (D167); when the action bar is built, decide
+whether it sits above the navigation or the navigation gives way to it.
 
 While the server saves, the submit button says "Saving…" and keeps its width – both labels share
 its place, the other one hidden – and it has `aria-disabled`, not `disabled`, so it keeps focus
@@ -628,8 +645,8 @@ down under the thumb (D36). It has a close button ("Dismiss", the `close` icon a
 "Dismiss" moves focus to the page's `<h1>` without scrolling. While it shows, the page keeps
 focused controls above it (`scroll-padding-bottom`) and has as much room at its end, so the last
 card can scroll up from under it (WCAG 2.4.11). The room is the alert's measured height, since it
-grows with the text, the width and the text size (D127). With the bottom navigation (M3) it sits
-above it.
+grows with the text, the width and the text size (D127). On a phone it sits `--spacing-1` above
+the bottom navigation, whose height is measured the same way.
 
 A failed refresh of the list on Watching floats there too (D126): "Couldn't refresh your shows.",
 with no "Try again" – the app fetches again when it comes back, and a success removes the line.

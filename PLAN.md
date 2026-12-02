@@ -4,7 +4,7 @@
 > code and `git log`, and update it when a task is finished or a decision is made. If the plan and
 > the code disagree, the code is the truth – fix the plan.
 
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-02
 **Current milestone:** M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
 is done: the app is live at `https://watch.cseljehaug.no` since 2026-11-11 (M2 A2–A5) and on
 the Pixel's home screen since 2026-11-12 (A6). The walking skeleton (D88) is done 2026-11-13:
@@ -37,9 +37,10 @@ waits in Later. The card's episode stepper (D114) with the `S02 E05` pipe is don
 (D145–D154). On 2026-11-30, after testing on the Pixel, the card got a second round for the
 phone (D161–D164): a bottom row that does nothing on a miss, 48px touch targets, the pill across
 the text column, and a poster that gives way to it, built the same day. A demo user for the
-developer's CV was decided the same day (E3, D165). Next: the rest of
-Library with the status tabs and the navigation (D98, D99), its steps agreed 2026-11-27
-(D155–D158), then M3.
+developer's CV was decided the same day (E3, D165). Library with its status tabs and the
+navigation (D98, D99) is done 2026-12-02, in the steps agreed 2026-11-27 (D155–D168): a page
+per tab with Home's states, focus on the tab after a switch, the header's links from 48rem and
+the bottom navigation below it, on every page but the login page. Next: M3.
 The goal is
 the app on several devices (D58), with backend, hosting and order
 decided 2026-11-10 in D60–D78 and the order changed by D88. Search, the show page and the
@@ -129,8 +130,9 @@ goal (D63): it should take as little time from Angular as possible.
 
 ## 3. Current state of the code
 
-- Angular 22.2 CLI project. `App` (inline template and styles) renders `<app-header />` and
-  `<main class="container">` around the `<router-outlet>`. The shell fills the screen: `App`'s
+- Angular 22.2 CLI project. `App` (inline template and styles) renders `<app-header />`,
+  `<main class="container">` around the `<router-outlet>`, and `<app-bottom-nav />` in an `@if`
+  on `navigationVisible()`, so it is gone on the login page (D167). The shell fills the screen: `App`'s
   `:host` is a flex column with `min-height: 100dvh` (`dvh` follows the visible area on phones,
   where `vh` counts the browser's toolbars as hidden), and `main` takes the rest with `flex: 1`
   and is a flex column itself, so a page fills it with `flex: 1` on its own `:host` – the router
@@ -138,7 +140,8 @@ goal (D63): it should take as little time from Angular as possible.
   has `width: 100%`: its `margin-inline: auto` turns off stretching in a flex column, which
   shrank `main` to its content. Seven pages, each lazy-loaded with `loadComponent` and with a
   page `title`. `login` → `Login` comes first, with `canActivate: [loggedOutGuard]` (D133) and
-  `data: { hideHeaderLinks: true }` for the header (D140). Then a
+  `data: { hideNavigation: true }`, which hides the header's links and the bottom navigation
+  (D140, D167). Then a
   parent route with `path: ''`, no component and `canActivateChild: [loggedInGuard]` (D132) holds
   the other five as `children` – their paths count from the parent's, which adds nothing, and they
   show in `App`'s `<router-outlet>` as before: `''` → `Home` (`src/app/home/`, inline template),
@@ -410,11 +413,19 @@ goal (D63): it should take as little time from Angular as possible.
   (D129) and the account page (D139).
 - `AlertFloating` (`[appAlertFloating]`, `src/app/shared/alert-floating/`, D127): an attribute
   directive that floats an alert. It gives its element the global `.alert-floating` through
-  `host` and observes it with a `ResizeObserver`, writing the border-box height to
-  `--alert-floating-height` on `<html>`; on destroy it disconnects and removes the variable.
-  `html:has(.alert-floating)` in `_base.scss` reads it for `scroll-padding-bottom` and `main`'s
-  `padding-bottom`: the height plus `--spacing-1` twice, the gap below the alert and as much
-  above it.
+  `host` and calls `trackHeight('--alert-floating-height')` in its constructor.
+  `.alert-floating` in `_base.scss` sits `--spacing-1` above `--bottom-nav-height`, so above the
+  bottom navigation on a phone. `html:has(.alert-floating)` reads the alert's height for
+  `main`'s `padding-bottom` – the height plus `--spacing-1` twice, the gap below the alert and as
+  much above it – and for `scroll-padding-bottom`, that plus the bottom navigation's height.
+  Without the alert, `html`'s `scroll-padding-bottom` is the bottom navigation's height plus
+  `--spacing-half` for the focus ring, so a focused control is never hidden behind the bar (WCAG
+  2.4.11).
+- `trackHeight(name)` (`src/app/shared/track-height.ts`): puts the host element's border-box
+  height on `<html>` as the CSS variable `name`, through a `ResizeObserver`, and on destroy
+  disconnects and removes it. It calls `inject()`, so it runs in a constructor or a field
+  initializer. Used by `AlertFloating` and `BottomNav`; jsdom has no `ResizeObserver`, so specs
+  that render either stub it.
 - `NumberStepper` (`app-number-stepper`, `src/app/shared/number-stepper/`), as decided in D43: a
   `FormValueControl<number | null>` with − · a text input with `role="spinbutton"` · +, text ↔
   number through `transformedValue`, the minimum from the schema, Arrow Up/Down 1, Page Up/Down 5,
@@ -452,13 +463,35 @@ goal (D63): it should take as little time from Angular as possible.
   `--color-text-soft` on hover and while pressed, but no hover on its own page: the hover is lost
   during the page change and came back after it, so it blinked. At 320px the two don't fit on
   one line and the icon wraps below "Add show" – accepted until "Add show" leaves in M3. The
-  links after the brand are in one `@if` on `linksVisible`: a
-  `toSignal` on `router.events`, filtered to `NavigationEnd`, that walks
-  `router.routerState.snapshot.root` down its `firstChild`s to the page shown and is `true` unless
-  its `data['hideHeaderLinks']` is `true` – the header sits outside `<router-outlet>`, where
-  `ActivatedRoute` is the root. `initialValue: false` hides them until the first page is shown,
-  while the guards wait for the login check. The full-width bottom line is a border on `:host` in
-  `--color-divider`.
+  links after the brand are in one `@if` on `linksVisible`, from `navigationVisible()`. The
+  full-width bottom line is a border on `:host` in `--color-divider`.
+- `navigationVisible()` (`src/app/layout/navigation-visible.ts`, D140, D167): a function that
+  calls `inject(Router)`, so it is called in a field initializer – `Header.linksVisible` and
+  `App.navigationVisible`. A `toSignal` on `router.events`, filtered to `NavigationEnd`, that
+  walks `router.routerState.snapshot.root` down its `firstChild`s to the page shown and is `true`
+  unless its `data['hideNavigation']` is `true` – the header and `App` sit outside
+  `<router-outlet>`, where `ActivatedRoute` is the root. `initialValue: false` hides the
+  navigation until the first page is shown, while the guards wait for the login check, so it
+  never flashes before the login page.
+- `BottomNav` (`src/app/layout/bottom-nav/bottom-nav.ts`, `app-bottom-nav`, D98, D167, D168):
+  the phone's main navigation, after `main` in `App`, which removes it on the login page.
+  `<nav aria-label="Main">` – the same name as the header's, as only one of them shows at any
+  width – with Watching (`/`, `tv`, `exact`) and Library (`/library`, `library`), router links
+  with `routerLinkActive` and `ariaCurrentWhenActive="page"`, each the icon over a visible
+  label, and Search disabled until M3 (D168). No item is current on the add, edit, account and
+  not-found pages. The `:host` is the bar: `position: sticky; bottom: 0` as the last child of
+  `App`'s flex column, so it stays in the flow and the page ends above it, `z-index: 2` over the
+  card's buttons, `--color-surface` with a `--color-divider` top line,
+  `env(safe-area-inset-bottom)` under it (0 today, as `index.html` has no `viewport-fit=cover`),
+  and `display: none` from `$breakpoint-wide`, where the header has the links. The items share
+  the width in a grid, `grid-auto-flow: column` with `1fr` columns; the padding is on the links,
+  so the whole bar is touch area, and each is at least `--touch-target` high, muted, 600,
+  `--font-size-small`, with the icon in a 2rem-high box. Hover (`@media (hover: hover)`) gives
+  `--color-text`. The current item is accent, with a 3px accent bar, 4rem wide, on the bar's top
+  line – an `::after`, the cue besides the colour (WCAG 1.4.1), as the header's on its bottom
+  line – that slides between the items with `view-transition-name: bottom-nav-current` when
+  motion is allowed. Its constructor calls `trackHeight('--bottom-nav-height')`, which is 0 from
+  48rem.
 - `Account` (`src/app/account/account.ts`, `app-account`, D138, D139): the account page, in
   `.container-inner-centered` (D130). A `PageHeader` with "Account", then a `<section>` with
   "Logged in as" as an `<h2>` and the email from `email`, a `computed` that reads `authState()`
@@ -1042,8 +1075,8 @@ Goal: something actually useful – a list of my shows with progress, entered by
   kept "Not started" centred in the pill, like the other values, rather than at its left; on the
   wide card the quiet row now starts where the title's column ends, so the whole gap before the
   stepper does nothing, and only its top changes there.
-- [ ] The other statuses one tap away – **on Library since D99 (2026-11-16), after the card's
-      stepper (D145). Next.** Status tabs as router
+- [x] The other statuses one tap away – **on Library since D99 (2026-11-16), after the card's
+      stepper (D145). Done 2026-12-02.** Status tabs as router
       links, one route per status (`/library/want-to-watch`, `/finished`, `/dropped`; DESIGN.md,
       "Status tabs on Library"), Watching staying alone on Home. Comes with the navigation (D98):
       the bottom navigation on phones and the header links from 48rem, for Watching and Library;
@@ -1137,9 +1170,24 @@ Goal: something actually useful – a list of my shows with progress, entered by
   7. The bottom navigation below 48rem (DESIGN.md "Bottom navigation (phone)"), in `layout/`:
      Watching (`tv`) and Library (`library`, a new icon in `SvgIcon`), each an icon with a
      visible label, at least `--touch-target` high, with `env(safe-area-inset-bottom)` under
-     the bar. Hidden on the login and add pages through route `data`, as the header's links are
-     (D140), and the floating alert sits above it. Search joins it in M3.
-  8. Tests by Claude after each step; this file and DESIGN.md updated at the end.
+     the bar. Hidden on the login page only, through route `data`, with the header's links
+     (D140) – the add and edit pages show it too (D167) – and the floating alert sits above it.
+     Search joins it in M3. _Done 2026-12-02:_ the component's first links, `routerLinkActive`
+     and its place in `App` by the developer, who asked whether `App` was the right place to
+     hide it: yes – `App` removes the whole bar on the login page, while the header, which shows
+     the brand there, hides only its links. The rest by Claude on request: the `library` and
+     `search` icons, the styles, the shared `navigationVisible()` with the flag renamed
+     `hideNavigation` – the developer had copied the header's signal into `App` and asked
+     whether repeating it was right – and the room for the bar: `position: sticky`, its height
+     through `trackHeight()`, pulled out of `AlertFloating`, and `_base.scss`. The developer
+     kept Search, disabled until M3 (D168). DESIGN.md's soft pill behind the current icon was
+     1.3:1 against the bar and accent against muted text 1.4:1, so three cues were drawn – a
+     bar on the top line, the soft pill with a bold label, a solid pill – and the developer
+     chose the bar, as in the header. Test by Claude: `App` shows the bottom navigation, but not
+     on a page whose route hides the navigation; the login route's flag is checked by the
+     header's spec, with the real routes.
+  8. Tests by Claude after each step; this file and DESIGN.md updated at the end. _Done
+     2026-12-02._
 
   Comes with two components, noted on 2026-11-09:
   - `PageHeader` (`app-page-header`, `shared/`): the page's `<h1>`, the muted subtitle ("2 shows
@@ -1685,7 +1733,8 @@ Designed 2026-11-16 (D98–D103): DESIGN.md §2 and every screen and state in
 - The search page (D100): `/search?q=…`, results as you type (debounced, `replaceUrl`), your own
   shows first, the two icon buttons (Want to watch, Watching), the message after adding,
   loading, no results and error, "Add manually" in three places, and the first-visit tip in
-  `localStorage`. Search joins the bottom navigation and the header field (D98).
+  `localStorage`. Search's item in the bottom navigation, disabled until then (D168), becomes a
+  link, and the header gets its field (D98).
 - The show page (D101): `/shows/:showId` and `/shows/tmdb/:tmdbId` (sent on to `/shows/:showId`
   when the show is already in the list), info and Your show, `NgOptimizedImage`
   for the poster and backdrop; the card opens it, and the not-found guard moves to it.
@@ -1982,6 +2031,8 @@ reversed, mark it as superseded instead of deleting it.
 | D164 | 2026-11-30 | The poster gives way to the pill (amends D148 and D150): its width keeps D150's `clamp()` under a ceiling of the card's width less the pill's least width and the text column's padding, so it narrows instead of going when the pill needs the room. It goes only below 4rem. With 48px buttons it is 74px on the narrowest cards (288px), 83 in four desktop columns and 105 on the Pixel. | With 44px buttons the pill had 2px to spare on a 288px card, so bigger buttons would have dropped the poster on a 320px phone and in four desktop columns at some widths. Narrowing costs a few pixels of a decorative picture instead of the picture. Revisit with real posters in M3 (D115, D149): a narrow one shows less of a 2:3 poster's width. Accepted: the floor, 4rem, matters only below a 320px phone or with zoom and a larger text size, where the title and the stepper come first (D148). |
 | D165 | 2026-11-30 | A demo user, `demo@example.com`, so readers of the developer's CV can log in and try the app (amends D60, where only the developer uses it in M2). Made with the create-user command; its password is printed on the CV and is not treated as a secret. Its shows are added by hand in the app. No reset command, no read-only mode and no lockout rules of its own: the developer looks at its list before sending the CV, and a `reset-demo` command comes only if visitors actually mess it up. Five wrong passwords lock it for five minutes, as for every user (D80). | The app is behind a login, so a link alone shows only the login page. Every query filters on the logged-in user (D104–D106), so the demo can't see or change the developer's shows, and with no endpoint for changing a password a visitor can't take it over. Only readers of the CV get the password, so mess is unlikely, and a reset command is code for a need not seen yet (as D54, D62 and D69). The machine never stops (`auto_stop_machines = "off"`), so a reset at start-up would run only at deploys. |
 | D166 | 2026-11-30 | After a tab switch on Library, focus is on the current tab, not on the page's heading (amends the focus after navigation, §3 and DESIGN.md §1 "Focus"), chosen by the developer. The tabs' `RouterLink`s carry `info`, which belongs to that one navigation and is not saved in the history, and `App` reads it from `router.lastSuccessfulNavigation()` on `NavigationEnd`: when it is there, `App` focuses the new page's current tab (`aria-current="page"`) instead of `main h1` (**built 2026-12-01: found by its `href`, as `RouterLinkActive` sets `aria-current` a microtask after the render**). A tab switch makes a new `Library` (D156), so the tapped link is gone, and the same tab on the new page takes its place. Every other navigation – another link, Back and Forward – still focuses the heading. | With focus on the heading, a keyboard user has to Tab back to the tabs after every switch, and a screen reader says "Library, heading" on all three tabs, not which one is open; on the current tab it says the tab's name, its count and "current page". `info` rather than `state`: `state` is saved with the history entry, so Back to a tab first reached from a tab – from a card's page, say – would also skip the heading. Rejected: the heading as on every other page (no new code, but slower with a keyboard and saying less), and a parent page for `/library` with the tabs and a `<router-outlet>`, so the tapped link survives (`App` would still need the exception, and the frozen list per tab, D156, would have to move). Accepted: `App` knows about the tabs – a small exception in the one place that moves focus after navigation. |
+| D167 | 2026-12-01 | The bottom navigation shows on every page behind the login, the add and edit pages too (amends DESIGN.md "Bottom navigation (phone)" and "Add page"), chosen by the developer. Only the login page hides it, together with the header's links (D140), through one flag on its route. Weighed again in M3, when the add page gets its bottom action bar. | The main navigation is always at hand, as in the mockups for every screen but the add page, and the header keeps its links on the form pages too. Today the form's buttons are inside the form, so nothing else needs the bottom of the screen. Accepted: a tap on the bar while filling in the form leaves the page and loses what was typed, as the app doesn't ask – on a phone Cancel (D52) is no longer the only way out. Rejected: hiding it on the add and edit pages, as DESIGN.md had it, for M3's action bar and the lost input. |
+| D168 | 2026-12-02 | Search is in the bottom navigation already, disabled until M3, chosen by the developer: the `search` icon and its label in an `<a>` with no `href` – so it can't be reached with Tab or followed – with `role="link"` and `aria-disabled="true"`, dimmed to 40% as the card's − is when it can't be used. The header gets its search field in M3, as planned. | The bar has its final three columns now, so Watching and Library don't move under the thumb when Search comes. An `<a>` without `href` is HTML's placeholder for a link; `role="link"` because `aria-disabled` isn't allowed on its generic role, and with it screen readers say the link is unavailable. Inactive controls have no contrast requirement (WCAG 1.4.3). Accepted: an item that does nothing until M3. Rejected: leaving Search out until it is built, as step 7 had it. |
 
 ## 7. Open questions
 
