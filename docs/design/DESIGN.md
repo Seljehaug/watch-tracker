@@ -396,9 +396,12 @@ the query as the title.
 
 Built like the show card, with a surface, a border, and the title's link stretched over the whole
 result (D51). It holds the poster, then the title: an `<h2>` with a link to the show page, which
-wraps to two lines and is never cut, since four shows are called The Office. Then the years and
-country, the channel and seasons, and from M4 a line saying where it streams in Norway (text, no
-logos). Shows in your list come first.
+wraps to two lines and is never cut, since four shows are called The Office. Then the first year
+and the country, and a line with where it streams in Norway (text, no logos) and its seasons and
+episodes – "Netflix, HBO Max · 3 seasons · 29 episodes", or "Not streaming in Norway". That line
+comes from the show's details when the result scrolls into view (D172, D173): its room is kept
+while it loads, and it is left out if the fetch fails. No channel. Shows in your list come first,
+and JustWatch is credited on the page.
 
 - **In your list:** "In your list · Watching · S04 E12" in accent, with a check icon, and no
   buttons. The link goes to `/shows/:showId`.

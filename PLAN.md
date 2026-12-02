@@ -5,7 +5,15 @@
 > the code disagree, the code is the truth – fix the plan.
 
 **Last updated:** 2026-12-02
-**Current milestone:** M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
+**Current milestone:** M3 – Search and show details (TMDB), started 2026-12-02 (D169–D171):
+search stays a page, the API calls TMDB with the token as a secret, and M3 goes in five steps.
+A search result fetches its show's details when it scrolls into view and shows the streaming
+services in Norway and the seasons and episodes, brought forward from M4; the channel is shown
+nowhere (D172, D173). The TMDB key was regenerated 2026-12-02. Next: step 1a's concrete steps,
+in a session of its own. M2 is done but for E1 and E3; E3 is best done after M3's posters
+(step 4).
+
+M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
 is done: the app is live at `https://watch.cseljehaug.no` since 2026-11-11 (M2 A2–A5) and on
 the Pixel's home screen since 2026-11-12 (A6). The walking skeleton (D88) is done 2026-11-13:
 production runs the ASP.NET Core image against Neon (D2, D92). Login (B3) is done 2026-11-13:
@@ -1705,7 +1713,8 @@ again in D3 (D66). No screenshot of the Pixel's list first: the developer doesn'
      in `chrome://webapks`, which lists Chrome's installed apps and what they were made from).
 - [ ] E1. Rewrite the reads to `httpResource` (or `rxResource` where a read needs operators),
       committed on its own (D57).
-- [ ] E3. A demo user for the CV (D165), so a reader can log in and try the app. The developer
+- [ ] E3. A demo user for the CV (D165), so a reader can log in and try the app. Best done after
+      M3's step 4, so the demo shows are added from Search and have posters (D171). The developer
       makes it in production through `fly ssh console`, from `/app`:
       `dotnet WatchTracker.Api.dll create-user demo@example.com`, with a password of at least 15
       characters that is easy to type off the CV. Then logs in as the demo user and adds its shows
@@ -1729,15 +1738,63 @@ app is installed on the Pixel, and it costs 0 kr a month (Fly's bill under $5).
 Designed 2026-11-16 (D98–D103): DESIGN.md §2 and every screen and state in
 `docs/design/mockups/screens.html`.
 
-- Decide how to handle the TMDB API key – most likely through the own API (open question, §7)
-- The search page (D100): `/search?q=…`, results as you type (debounced, `replaceUrl`), your own
-  shows first, the two icon buttons (Want to watch, Watching), the message after adding,
-  loading, no results and error, "Add manually" in three places, and the first-visit tip in
-  `localStorage`. Search's item in the bottom navigation, disabled until then (D168), becomes a
-  link, and the header gets its field (D98).
+Five steps first, each deployed on its own (D171):
+
+- [ ] 1a. The API's TMDB search (D170). `TmdbClient` (`server/WatchTracker.Api/Tmdb/`), a typed
+      `HttpClient` with TMDB's address, the token as a bearer and a 10-second timeout;
+      `GET /api/tmdb/shows?query=…`, which returns `TmdbShowModel`s – TMDB id, title, first air
+      date, countries and both image paths – and a `500` when TMDB fails or doesn't answer;
+      `HttpClient`'s log lines at Warning, so a search is still one line (D75). TMDB is asked in
+      `en-US` until compared with `nb-NO` on real searches (§7). Built and tested by Claude in a
+      copy on 2026-12-02 (63 tests pass, each new one seen failing on its own bug). The steps:
+  1. The developer puts the regenerated API Read Access Token in 1Password, in place of the
+     old one.
+  2. User secrets: `dotnet user-secrets init --project server/WatchTracker.Api` (it adds a
+     `UserSecretsId` to the `.csproj`), then `dotnet user-secrets set "Tmdb:ReadAccessToken"
+     "$(op read '…')" --project server/WatchTracker.Api`. The app doesn't start without it.
+  3. The developer types the code in, one piece at a time with Claude (D106): `TmdbClient`, the
+     block in `Program.cs` after `AddDataProtection()` and its two `using`s, `TmdbShowModel`,
+     `TmdbEndpoints` and `app.MapTmdbEndpoints()`, and `"System.Net.Http.HttpClient": "Warning"`
+     in `appsettings.json`.
+  4. Tried locally: logged in at `localhost:4200`, open `/api/tmdb/shows?query=severance`; then
+     `nb-NO` in place of `en-US` for a few known shows, and the language decided (§7).
+  5. Claude adds the tests – `FakeTmdb`, the fake and a test token in `ApiFactory`, and
+     `TmdbEndpointsTests`: a login is required, the query with an `&` and the token reach TMDB,
+     and TMDB's fields become the API's – and reviews the code.
+  6. The Fly secret staged before the deploy, `fly secrets set --stage
+     Tmdb__ReadAccessToken="$(op read '…')"`; committed and deployed by the developer, and
+     `/api/tmdb/shows?query=…` tried in production.
+- [ ] 1b. The API's TMDB details (D172, D173): `GET /api/tmdb/shows/{tmdbId}`, from
+      `/3/tv/{id}` with `append_to_response=watch/providers` – checked first with a real call,
+      or a second call if TMDB doesn't allow it. It returns the number of seasons and episodes
+      and the streaming services in Norway: the names in `NO`'s `flatrate`, `free` and `ads`, in
+      `display_priority` order, without rent and buy. With `Cache-Control: private,
+      max-age=3600`, so the browser reuses it for an hour. What a TMDB id that doesn't exist
+      gives is decided here; the show page will want a `404`. The show page and D102 add what
+      they need to the same endpoint later.
+- [ ] 2. The search page, reading only (D100, D172, D173): `/search?q=…`, results as you type
+      (debounced, `replaceUrl`), your own shows first, loading, no results and error, and "Add
+      manually" in three places. A result shows the poster, title, first year and country at
+      once; its line with the streaming services in Norway and the seasons and episodes comes
+      from 1b when it scrolls into view – `@defer (on viewport)` around a part with an
+      `httpResource` – with its room kept while it loads, "Not streaming in Norway" when there
+      are none, and no line when the fetch fails. JustWatch is credited on the page. Search's
+      item in the bottom navigation, disabled until then (D168), becomes a link.
+- [ ] 3. Adding from Search: a migration with `TmdbId`, `PosterPath` and `BackdropPath` on
+      `Show` (D115), the two icon buttons (Want to watch, Watching), the result switching to "In
+      your list", the message after adding – its "Set progress" goes to the edit page until the
+      show page exists – and the first-visit tip in `localStorage`.
+- [ ] 4. Posters on the card (D115): `NgOptimizedImage` with a TMDB image loader, and the
+      show's initials where there is no poster (the slot says "N/A" today). Shows typed in by
+      hand get theirs by being added again from Search, or with "Find on TMDB" later.
+- [ ] 5. The header's search field from 48rem (D98).
+
+Then, in an order decided after step 5:
+
 - The show page (D101): `/shows/:showId` and `/shows/tmdb/:tmdbId` (sent on to `/shows/:showId`
-  when the show is already in the list), info and Your show, `NgOptimizedImage`
-  for the poster and backdrop; the card opens it, and the not-found guard moves to it.
+  when the show is already in the list), info, Where to watch with the JustWatch credit (D173)
+  and Your show, `NgOptimizedImage` for the poster and backdrop; the card opens it, and the
+  not-found guard moves to it.
 - Your show saving field by field (D102), the edit page removed, the `NumberStepper`s with an upper
   bound from TMDB, season rollover from TMDB's episode counts: after a season's last episode,
   "next episode" goes to the next season's E01. The rules live in two places since D69 –
@@ -1746,23 +1803,21 @@ Designed 2026-11-16 (D98–D103): DESIGN.md §2 and every screen and state in
   episode counts from TMDB too. A manual show without a TMDB id keeps
   episode + 1 in the same season. The card's − can then go back to the earlier season's last
   episode (D114).
-- Images on the card (D115): the show stores its TMDB id, the poster path and the backdrop path
-  when it is added from Search (a migration), and posters fill the card's slot through
-  `NgOptimizedImage`. If Watching should have a backdrop, try one large card at the top for the
-  most recently updated show, on the phone with real images, before deciding.
+- A backdrop on Watching (D115): if wanted, try one large card at the top for the most recently
+  updated show, on the phone with real images, before deciding. The show page refreshes the
+  stored image paths when it fetches the details, so they don't go stale (§8, TMDB's terms).
 - Existing manual entries can be linked to a TMDB id ("Find on TMDB").
 - The account page's About, whole (D138): the line on what the app is, TMDB's logo and credit
-  (D98), and JustWatch's credit when M4 brings its data.
+  (D98), and JustWatch's credit (D173).
 
 **Angular concepts:** `HttpClient`/`httpResource`, interceptors, app configuration, loading/error
 states, `NgOptimizedImage` with a custom TMDB image loader, `@defer`, query parameters as state,
 View Transitions between the search tab and the field, RxJS for saving (`debounceTime`,
 `concatMap`).
 
-#### M4 – Where to watch and "Up next"
+#### M4 – "Up next"
 
-- Where to watch in Norway (TMDB watch providers, sourced from JustWatch) on the show page and
-  in search results, credited to JustWatch (D100, D101)
+- ~~Where to watch in Norway on the show page and in search results~~ – moved to M3 (D173).
 - "Up next" as two sections on Watching, not a page of its own (D99): "Ready to watch" – shows
   with aired episodes after yours – and "Caught up", for running shows waiting for the next one.
   Sketched in the mockups; the details are decided here (§7).
@@ -2033,6 +2088,11 @@ reversed, mark it as superseded instead of deleting it.
 | D166 | 2026-11-30 | After a tab switch on Library, focus is on the current tab, not on the page's heading (amends the focus after navigation, §3 and DESIGN.md §1 "Focus"), chosen by the developer. The tabs' `RouterLink`s carry `info`, which belongs to that one navigation and is not saved in the history, and `App` reads it from `router.lastSuccessfulNavigation()` on `NavigationEnd`: when it is there, `App` focuses the new page's current tab (`aria-current="page"`) instead of `main h1` (**built 2026-12-01: found by its `href`, as `RouterLinkActive` sets `aria-current` a microtask after the render**). A tab switch makes a new `Library` (D156), so the tapped link is gone, and the same tab on the new page takes its place. Every other navigation – another link, Back and Forward – still focuses the heading. | With focus on the heading, a keyboard user has to Tab back to the tabs after every switch, and a screen reader says "Library, heading" on all three tabs, not which one is open; on the current tab it says the tab's name, its count and "current page". `info` rather than `state`: `state` is saved with the history entry, so Back to a tab first reached from a tab – from a card's page, say – would also skip the heading. Rejected: the heading as on every other page (no new code, but slower with a keyboard and saying less), and a parent page for `/library` with the tabs and a `<router-outlet>`, so the tapped link survives (`App` would still need the exception, and the frozen list per tab, D156, would have to move). Accepted: `App` knows about the tabs – a small exception in the one place that moves focus after navigation. |
 | D167 | 2026-12-01 | The bottom navigation shows on every page behind the login, the add and edit pages too (amends DESIGN.md "Bottom navigation (phone)" and "Add page"), chosen by the developer. Only the login page hides it, together with the header's links (D140), through one flag on its route. Weighed again in M3, when the add page gets its bottom action bar. | The main navigation is always at hand, as in the mockups for every screen but the add page, and the header keeps its links on the form pages too. Today the form's buttons are inside the form, so nothing else needs the bottom of the screen. Accepted: a tap on the bar while filling in the form leaves the page and loses what was typed, as the app doesn't ask – on a phone Cancel (D52) is no longer the only way out. Rejected: hiding it on the add and edit pages, as DESIGN.md had it, for M3's action bar and the lost input. |
 | D168 | 2026-12-02 | Search is in the bottom navigation already, disabled until M3, chosen by the developer: the `search` icon and its label in an `<a>` with no `href` – so it can't be reached with Tab or followed – with `role="link"` and `aria-disabled="true"`, dimmed to 40% as the card's − is when it can't be used. The header gets its search field in M3, as planned. | The bar has its final three columns now, so Watching and Library don't move under the thumb when Search comes. An `<a>` without `href` is HTML's placeholder for a link; `role="link"` because `aria-disabled` isn't allowed on its generic role, and with it screen readers say the link is unavailable. Inactive controls have no contrast requirement (WCAG 1.4.3). Accepted: an item that does nothing until M3. Rejected: leaving Search out until it is built, as step 7 had it. |
+| D169 | 2026-12-02 | Search stays a page (D100 stands), confirmed by the developer when M3 started: `/search?q=…` with results as you type, and no dropdown or combobox under the header's field. Settles the question from 2026-11-25. | One component at every width; on a phone a dropdown would fill the screen anyway. A combobox that works with a screen reader – arrow keys, `aria-activedescendant`, closing – is a lot of work that teaches little Angular. |
+| D170 | 2026-12-02 | TMDB through the own API. The API calls TMDB with the API Read Access Token of the developer's existing TMDB account as a `Bearer` header, not the v3 `api_key`. 1Password holds the token; it is a user secret locally (`Tmdb:ReadAccessToken`) and the Fly secret `Tmdb__ReadAccessToken`, set with `op read` (D74), and the app doesn't start without it, as with the connection string. Angular calls `/api/tmdb/…`; images load straight from `image.tmdb.org`, which needs no key. | The token never reaches the browser, where anyone could copy it and spend the app's share of TMDB's rate limit. Both of TMDB's credentials give the same access, and the header keeps the token out of URLs and logs. One more hop is fine for a search with a debounce. |
+| D171 | 2026-12-02 | M3's order, agreed with the developer: (1) the API's TMDB search, (2) the search page for reading, (3) adding from Search with the migration, (4) posters on the card, (5) the header's search field; then the show page, saving field by field, "Find on TMDB" and About. The demo user (E3) is best made after step 4. | Each step can be deployed on its own. A poster is TMDB's `poster_path`, stored on the show when it is added from Search (D115), so before Search there is no way to get one into the database. Shows typed in by hand get no poster until they are added again from Search or linked with "Find on TMDB"; demo shows added from Search get theirs at once. |
+| D172 | 2026-12-02 | A search result fetches its show's details when it scrolls into view (amends D100), chosen by the developer. The search answers with what TMDB's search gives, and each result fetches the rest from `GET /api/tmdb/shows/{tmdbId}` (M3 step 1b) – `@defer (on viewport)` around a part with an `httpResource` – with its line's room kept until it comes. The endpoint sends `Cache-Control: private, max-age=3600`, so the browser reuses an answer for an hour. | Search stays as fast as it is, and only the results seen cost a call to TMDB – four to six on the phone. The show page and D102's episode counts need the same endpoint. The work lands in Angular, the learning goal, with `@defer` and `httpResource` from M3's list. Rejected: the API fetching the details of the first ten results with every search – each search would wait for the slowest of ten calls, and the API would need parallel calls, a limit and an answer to one call of ten failing; and one batch request for the visible results – more code at both ends for little gain. |
+| D173 | 2026-12-02 | Where to watch in Norway comes in M3 (amends D100, D101 and M4), chosen by the developer: a search result shows the streaming services that have the show in Norway – subscription and free (`flatrate`, `free`, `ads`), not rent or buy – and its number of seasons and episodes, both from the show's details (D172). "Not streaming in Norway" when there are none. JustWatch is credited on the search page, the show page and About. The channel (`networks`) is shown nowhere. The show page's Where to watch comes with it; M4 keeps Up next. | Where to watch is what the app is for (§1). The services come in the same call as the seasons, so waiting for M4 saves nothing. The channel says where a show first aired, not where to watch it here – Breaking Bad is AMC, but on Netflix in Norway. TMDB revokes access without the JustWatch credit. |
 
 ## 7. Open questions
 
@@ -2040,9 +2100,7 @@ Not decided yet – don't treat these as settled. Decide them when the relevant 
 
 | Question                                             | Needed by | Current thinking                                                                                                                                                                                                            |
 | ---------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| How to handle the TMDB API key?                      | M3        | Updated 2026-11-10: with the backend in M2 (D63), the natural answer is to call TMDB through the own API, with the key as a Fly secret kept in 1Password (D74), so it never reaches the browser. The other options – the key in the frontend, or a separate proxy – are weighed against that when M3 starts. Never commit the key either way. |
-| Search as a page or a dropdown?                      | M3        | D100 decided a page, `/search?q=…`, with results as you type, and no dropdown under the field. On 2026-11-25 the developer spoke of "search with dropdown results" for M3: settle when M3 starts whether that means D100's results as you type, or a list under the header's field, which would change D100. |
-| Language of show data from TMDB                      | M3        | Probably Norwegian (`nb-NO`) titles/overviews with English fallback – or English only. Try both with real data.                                                                                                             |
+| Language of show data from TMDB                      | M3        | Step 1 asks TMDB in `en-US`. Compare with `nb-NO` on real searches once the endpoint runs locally – the titles, and the overviews, which may be empty without a translation – before the search page shows them. |
 | How do other users get in and log in?                | Later     | When a concrete person wants in (D60). Getting in: an invitation link, or a list of allowed addresses. Logging in without the developer resetting passwords: password reset by email (an email service, and SPF/DKIM records in one.com's DNS), Google sign-in (`AddGoogle()`, an OAuth client in Google Cloud Console, allowed addresses), or passkeys (supported by Identity in .NET 10). Backups and JSON export are revisited at the same time (D61, D78). |
 | IMDb rating source                                   | Later     | OMDb (simple, API key, daily limit) vs. IMDb datasets imported by a backend job.                                                                                                                                            |
 | How "Up next" looks on Watching                      | M4        | Two sections, Ready to watch and Caught up (D99), sketched in the mockups. Open: whether the card shows the last or the next episode (D35), how "caught up" shows the next air date, and whether the plus stays hidden until the next episode is out. And what the next-episode endpoint does for a caught-up show – the latest aired episode watched, more to come: probably nothing, as for Finished (D34), so a device with an old list can't step past what is out. |
@@ -2051,9 +2109,25 @@ Not decided yet – don't treat these as settled. Decide them when the relevant 
 
 ## 8. Reference notes
 
-- **TMDB API** – <https://developer.themoviedb.org>. Free for non-commercial use; requires attribution
-  to TMDB, and to JustWatch when showing watch providers. Verify current terms and limits when
-  starting M3.
+- **TMDB API** – <https://developer.themoviedb.org>. Checked 2026-12-02: free for non-commercial
+  use (commercial means the main purpose is earning money); TMDB's logo and "This product uses
+  the TMDB API but is not endorsed or certified by TMDB." in an About or Credits part, and
+  JustWatch's credit with watch providers. The rate limit is about 40 requests a second, with a
+  `429` beyond it. The terms (§1.C, updated 2023-10-20) forbid caching TMDB's data for more than
+  six months; whether stored ids and image paths count isn't said, and refreshing the paths when
+  the show page fetches the details covers it. The API Read Access Token (a `Bearer` header) and
+  the v3 key (`api_key` in the URL) give the same access. `/3/search/tv` gives 20 results a page
+  with `id`, `name`, `original_name`, `first_air_date` (can be `""`), `origin_country`,
+  `overview`, `poster_path`, `backdrop_path` and `vote_average` – no networks, seasons, end year
+  or status, which come from `/3/tv/{id}`. That has `networks` (`name`, `logo_path`),
+  `number_of_seasons` and `number_of_episodes` (the specials, season 0, not counted), `seasons`
+  with `season_number` and `episode_count`, `last_air_date`, `status` and
+  `next_episode_to_air`; `append_to_response` adds up to 20 sub-requests to the same call.
+  Watch providers (`/3/tv/{id}/watch/providers`) come by country code, each with a TMDB `link`
+  and the lists `flatrate`, `rent`, `buy`, `free` and `ads` (`provider_name`, `logo_path`,
+  `display_priority`); JustWatch must be credited where they show, or TMDB revokes access.
+  Images: `https://image.tmdb.org/t/p/{size}{path}`, no key; the sizes come from
+  `/3/configuration`.
 - **OMDb API** – <https://www.omdbapi.com>. Returns the IMDb rating by IMDb id (TMDB provides IMDb
   ids). Free key with a daily request limit.
 - **IMDb non-commercial datasets** – <https://developer.imdb.com/non-commercial-datasets/>. Daily
