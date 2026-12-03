@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
@@ -8,6 +9,7 @@ using Npgsql;
 using WatchTracker.Api.Auth;
 using WatchTracker.Api.Data;
 using WatchTracker.Api.Shows;
+using WatchTracker.Api.Tmdb;
 using WatchTracker.Api.Users;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -93,6 +95,23 @@ builder.Services.AddDataProtection()
     .PersistKeysToDbContext<WatchTrackerDbContext>()
     // A fixed name, so the keys don't depend on the folder the app runs from.
     .SetApplicationName("WatchTracker");
+
+// TMDB's API. The token is a user secret locally and a Fly secret in production; the app
+// doesn't start without it.
+var tmdbToken = builder.Configuration["Tmdb:ReadAccessToken"];
+if (string.IsNullOrWhiteSpace(tmdbToken))
+{
+    throw new InvalidOperationException("Tmdb:ReadAccessToken is not set.");
+}
+
+builder.Services.AddHttpClient<TmdbClient>(client =>
+{
+    // The slash at the end matters: "search/tv" is added after it.
+    client.BaseAddress = new Uri("https://api.themoviedb.org/3/");
+    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tmdbToken);
+    // Search runs as you type: better an error after 10 seconds than the default 100.
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
 
 // Leave null properties out of the JSON, as in Angular's models (service?: …).
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -211,6 +230,7 @@ app.UseAuthorization();
 app.MapHealthChecks("/healthz").WithHttpLogging(HttpLoggingFields.None).AllowAnonymous();
 app.MapAuthEndpoints();
 app.MapShowEndpoints();
+app.MapTmdbEndpoints();
 
 // Unknown /api paths get a 404, not index.html.
 app.MapFallback("/api/{**path}", () => Results.NotFound());

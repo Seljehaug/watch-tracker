@@ -2,8 +2,10 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
+using WatchTracker.Api.Tmdb;
 using WatchTracker.Api.Users;
 
 namespace WatchTracker.Api.Tests;
@@ -18,6 +20,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     // The same Postgres version as Compose and Neon.
     public PostgreSqlContainer Postgres { get; } = new PostgreSqlBuilder("postgres:18").Build();
+
+    // TMDB in the tests: a test sets its answer and reads what the API sent it.
+    public FakeTmdb Tmdb { get; } = new();
 
     public ApiFactory()
     {
@@ -35,6 +40,10 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // Program.cs reads the connection string before builder.Build(). UseSetting arrives in
         // time; ConfigureAppConfiguration would come too late.
         builder.UseSetting("ConnectionStrings:Default", Postgres.GetConnectionString());
+        builder.UseSetting("Tmdb:ReadAccessToken", "test-token");
+
+        builder.ConfigureTestServices(services =>
+            services.AddHttpClient<TmdbClient>().ConfigurePrimaryHttpMessageHandler(() => Tmdb));
     }
 
     // Starts the container before the app starts and migrates it.

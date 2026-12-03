@@ -4,14 +4,15 @@
 > code and `git log`, and update it when a task is finished or a decision is made. If the plan and
 > the code disagree, the code is the truth – fix the plan.
 
-**Last updated:** 2026-12-02
+**Last updated:** 2026-12-03
 **Current milestone:** M3 – Search and show details (TMDB), started 2026-12-02 (D169–D171):
 search stays a page, the API calls TMDB with the token as a secret, and M3 goes in five steps.
 A search result fetches its show's details when it scrolls into view and shows the streaming
 services in Norway and the seasons and episodes, brought forward from M4; the channel is shown
-nowhere (D172, D173). The TMDB key was regenerated 2026-12-02. Next: step 1a's concrete steps,
-in a session of its own. M2 is done but for E1 and E3; E3 is best done after M3's posters
-(step 4).
+nowhere (D172, D173). The TMDB key was regenerated 2026-12-02. Step 1a, the API's TMDB search,
+is done 2026-12-03: TMDB is asked in English (D174), and a result is to show whether its show
+has ended (D175). Next: 1b, the details endpoint. M2 is done but for E1 and E3; E3 is best done
+after M3's posters (step 4).
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
 is done: the app is live at `https://watch.cseljehaug.no` since 2026-11-11 (M2 A2–A5) and on
@@ -878,6 +879,17 @@ goal (D63): it should take as little time from Angular as possible.
   `errors` name the field (`Title`, `LastWatched.Season`). `Program.cs` sets
   `WhenWritingNull` for all of the API's JSON, so an empty `service` or `lastWatched` is left
   out rather than sent as `null` (D89).
+  TMDB (M3 1a, D170): `Tmdb/TmdbClient.cs` is a typed `HttpClient` registered with
+  `AddHttpClient<TmdbClient>` in `Program.cs` – base address `https://api.themoviedb.org/3/`
+  (the slash at the end matters), `Authorization: Bearer` with `Tmdb:ReadAccessToken` (a user
+  secret locally, the Fly secret `Tmdb__ReadAccessToken` in production; the app stops at startup
+  when it is missing or blank) and a 10-second timeout. It reads TMDB's snake_case JSON with
+  `SnakeCaseLower` into records holding only the fields used, and asks in `en-US` (D174).
+  `Tmdb/TmdbEndpoints.cs` has `GET /api/tmdb/shows?query=…`, TMDB's first page as
+  `TmdbShowModel`s (`Tmdb/TmdbShowModel.cs`: `tmdbId`, `title`, `firstAirDate` – left out when
+  TMDB sends `""` – `originCountries`, `posterPath`, `backdropPath`), with no `try`/`catch`: a
+  TMDB failure or timeout is a `500`. `HttpClient`'s own log lines are at `Warning` in
+  `appsettings.json`, so a search is one line (D75).
   Login (M2 B3, D93–D95): ASP.NET Core Identity with `AddIdentityCore<User>` (`Users/User.cs`) –
   a unique email, passwords of at least 15 characters with no class rules, and five wrong
   passwords lock the account for five minutes. The session is Identity's cookie
@@ -951,7 +963,12 @@ goal (D63): it should take as little time from Angular as possible.
   `builder.Build()`, and `ConfigureAppConfiguration` is only applied at `Build()`, too late
   (tried). It makes users with `CreateUserCommand.CreateAsync`, and logged-in clients through
   the login endpoint, on `https://localhost`, as the cookie is `Secure` – for a new user, or for
-  a given one when the test needs to know who is logged in.
+  a given one when the test needs to know who is logged in. It also sets a test TMDB token and
+  puts `FakeTmdb` – an `HttpMessageHandler` that answers with a set JSON and keeps the requests
+  – under `TmdbClient` with `ConfigureTestServices`, so no test calls the real TMDB.
+  `Tmdb/TmdbEndpointsTests` checks that the search needs a login, that `Law & Order` reaches
+  `/3/search/tv` as one `query` with `Bearer test-token`, and that TMDB's fields become the
+  API's, an empty date left out.
   `Shows/ShowEndpointsTests` gives every test its own users, so the tests share the database
   without emptying the table, and puts other users' shows straight into it. It checks that
   every show endpoint is `401` without a login; that `GET /api/shows` sends Angular's
@@ -1740,35 +1757,29 @@ Designed 2026-11-16 (D98–D103): DESIGN.md §2 and every screen and state in
 
 Five steps first, each deployed on its own (D171):
 
-- [ ] 1a. The API's TMDB search (D170). `TmdbClient` (`server/WatchTracker.Api/Tmdb/`), a typed
-      `HttpClient` with TMDB's address, the token as a bearer and a 10-second timeout;
-      `GET /api/tmdb/shows?query=…`, which returns `TmdbShowModel`s – TMDB id, title, first air
-      date, countries and both image paths – and a `500` when TMDB fails or doesn't answer;
-      `HttpClient`'s log lines at Warning, so a search is still one line (D75). TMDB is asked in
-      `en-US` until compared with `nb-NO` on real searches (§7). Built and tested by Claude in a
-      copy on 2026-12-02 (63 tests pass, each new one seen failing on its own bug). The steps:
-  1. The developer puts the regenerated API Read Access Token in 1Password, in place of the
-     old one.
-  2. User secrets: `dotnet user-secrets init --project server/WatchTracker.Api` (it adds a
-     `UserSecretsId` to the `.csproj`), then `dotnet user-secrets set "Tmdb:ReadAccessToken"
-     "$(op read '…')" --project server/WatchTracker.Api`. The app doesn't start without it.
-  3. The developer types the code in, one piece at a time with Claude (D106): `TmdbClient`, the
-     block in `Program.cs` after `AddDataProtection()` and its two `using`s, `TmdbShowModel`,
-     `TmdbEndpoints` and `app.MapTmdbEndpoints()`, and `"System.Net.Http.HttpClient": "Warning"`
-     in `appsettings.json`.
-  4. Tried locally: logged in at `localhost:4200`, open `/api/tmdb/shows?query=severance`; then
-     `nb-NO` in place of `en-US` for a few known shows, and the language decided (§7).
-  5. Claude adds the tests – `FakeTmdb`, the fake and a test token in `ApiFactory`, and
-     `TmdbEndpointsTests`: a login is required, the query with an `&` and the token reach TMDB,
-     and TMDB's fields become the API's – and reviews the code.
-  6. The Fly secret staged before the deploy, `fly secrets set --stage
-     Tmdb__ReadAccessToken="$(op read '…')"`; committed and deployed by the developer, and
-     `/api/tmdb/shows?query=…` tried in production.
+- [x] 1a. The API's TMDB search (D170). Done 2026-12-03, typed in by the developer one piece at a
+      time (D106). `TmdbClient` (`server/WatchTracker.Api/Tmdb/`), a typed `HttpClient` with
+      TMDB's address, the token as a bearer and a 10-second timeout, asking in `en-US` (D174);
+      `GET /api/tmdb/shows?query=…`, which returns TMDB's first page – at most 20, in TMDB's
+      order – as `TmdbShowModel`s (a positional record, as the other models): TMDB id, title,
+      first air date (left out when TMDB sends `""`), countries and both image paths, and a `500`
+      when TMDB fails or doesn't answer. `HttpClient`'s log lines at Warning, so a search is still
+      one line (D75). The token is a user secret locally (`dotnet user-secrets init` added a
+      `UserSecretsId` to the `.csproj`) and the Fly secret `Tmdb__ReadAccessToken`, staged before
+      the deploy; the app doesn't start without it, nor with an empty one
+      (`string.IsNullOrWhiteSpace` rather than `??`: a mistyped `op read` once stored `""`, and
+      `??` would have let it through to a `500` on every search). Tried locally: Severance, and
+      Law & Order, whose `&` reached TMDB whole – TMDB matches every title a show has, alternative
+      ones too, so weak matches come last and are kept. Tests by Claude: `FakeTmdb` stands in for
+      TMDB in `ApiFactory`, with a test token, and `TmdbEndpointsTests` checks that a login is
+      required, that the query with an `&` and the token reach `/3/search/tv`, and that TMDB's
+      fields become the API's; 63 pass, and each new one was seen failing on its own bug (seven
+      breaks in a copy).
 - [ ] 1b. The API's TMDB details (D172, D173): `GET /api/tmdb/shows/{tmdbId}`, from
       `/3/tv/{id}` with `append_to_response=watch/providers` – checked first with a real call,
-      or a second call if TMDB doesn't allow it. It returns the number of seasons and episodes
-      and the streaming services in Norway: the names in `NO`'s `flatrate`, `free` and `ads`, in
-      `display_priority` order, without rent and buy. With `Cache-Control: private,
+      or a second call if TMDB doesn't allow it. It returns the number of seasons and episodes,
+      the last air date and the status (D175), and the streaming services in Norway: the names in
+      `NO`'s `flatrate`, `free` and `ads`, in `display_priority` order, without rent and buy. With `Cache-Control: private,
       max-age=3600`, so the browser reuses it for an hour. What a TMDB id that doesn't exist
       gives is decided here; the show page will want a `404`. The show page and D102 add what
       they need to the same endpoint later.
@@ -1778,7 +1789,10 @@ Five steps first, each deployed on its own (D171):
       once; its line with the streaming services in Norway and the seasons and episodes comes
       from 1b when it scrolls into view – `@defer (on viewport)` around a part with an
       `httpResource` – with its room kept while it loads, "Not streaming in Norway" when there
-      are none, and no line when the fetch fails. JustWatch is credited on the page. Search's
+      are none, and no line when the fetch fails. JustWatch is credited on the page. How the
+      years are shown – "2023–2025", or running – is decided here (D175), and whether the country
+      is shown at all: the developer doubts its worth beside the year (it is in the API either
+      way, and in DESIGN.md's result and button names today). Search's
       item in the bottom navigation, disabled until then (D168), becomes a link.
 - [ ] 3. Adding from Search: a migration with `TmdbId`, `PosterPath` and `BackdropPath` on
       `Show` (D115), the two icon buttons (Want to watch, Watching), the result switching to "In
@@ -2093,6 +2107,8 @@ reversed, mark it as superseded instead of deleting it.
 | D171 | 2026-12-02 | M3's order, agreed with the developer: (1) the API's TMDB search, (2) the search page for reading, (3) adding from Search with the migration, (4) posters on the card, (5) the header's search field; then the show page, saving field by field, "Find on TMDB" and About. The demo user (E3) is best made after step 4. | Each step can be deployed on its own. A poster is TMDB's `poster_path`, stored on the show when it is added from Search (D115), so before Search there is no way to get one into the database. Shows typed in by hand get no poster until they are added again from Search or linked with "Find on TMDB"; demo shows added from Search get theirs at once. |
 | D172 | 2026-12-02 | A search result fetches its show's details when it scrolls into view (amends D100), chosen by the developer. The search answers with what TMDB's search gives, and each result fetches the rest from `GET /api/tmdb/shows/{tmdbId}` (M3 step 1b) – `@defer (on viewport)` around a part with an `httpResource` – with its line's room kept until it comes. The endpoint sends `Cache-Control: private, max-age=3600`, so the browser reuses an answer for an hour. | Search stays as fast as it is, and only the results seen cost a call to TMDB – four to six on the phone. The show page and D102's episode counts need the same endpoint. The work lands in Angular, the learning goal, with `@defer` and `httpResource` from M3's list. Rejected: the API fetching the details of the first ten results with every search – each search would wait for the slowest of ten calls, and the API would need parallel calls, a limit and an answer to one call of ten failing; and one batch request for the visible results – more code at both ends for little gain. |
 | D173 | 2026-12-02 | Where to watch in Norway comes in M3 (amends D100, D101 and M4), chosen by the developer: a search result shows the streaming services that have the show in Norway – subscription and free (`flatrate`, `free`, `ads`), not rent or buy – and its number of seasons and episodes, both from the show's details (D172). "Not streaming in Norway" when there are none. JustWatch is credited on the search page, the show page and About. The channel (`networks`) is shown nowhere. The show page's Where to watch comes with it; M4 keeps Up next. | Where to watch is what the app is for (§1). The services come in the same call as the seasons, so waiting for M4 saves nothing. The channel says where a show first aired, not where to watch it here – Breaking Bad is AMC, but on Netflix in Norway. TMDB revokes access without the JustWatch credit. |
+| D174 | 2026-12-03 | TMDB is asked in English: `language=en-US` on every call, chosen by the developer, who wants the titles and overviews in English, not Norwegian. Settles the §7 question without comparing with `nb-NO`. | `language` only sets TMDB's text fields – `name` and `overview` – and which translation they come from. The streaming services come per country code in the watch providers (`NO`, D173), whatever the language, so Norway's services don't depend on it. |
+| D175 | 2026-12-03 | A search result is to show whether its show has ended – "2023–2025", or still running – asked for by the developer (amends D172 and D173). TMDB's search gives only `first_air_date`, so the details (1b) also return `last_air_date` and `status`; how the years are shown is decided in step 2. | The first year tells shows with the same name apart, but not whether there is more to come. The details are fetched per result anyway, so it costs two fields. |
 
 ## 7. Open questions
 
@@ -2100,7 +2116,6 @@ Not decided yet – don't treat these as settled. Decide them when the relevant 
 
 | Question                                             | Needed by | Current thinking                                                                                                                                                                                                            |
 | ---------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Language of show data from TMDB                      | M3        | Step 1 asks TMDB in `en-US`. Compare with `nb-NO` on real searches once the endpoint runs locally – the titles, and the overviews, which may be empty without a translation – before the search page shows them. |
 | How do other users get in and log in?                | Later     | When a concrete person wants in (D60). Getting in: an invitation link, or a list of allowed addresses. Logging in without the developer resetting passwords: password reset by email (an email service, and SPF/DKIM records in one.com's DNS), Google sign-in (`AddGoogle()`, an OAuth client in Google Cloud Console, allowed addresses), or passkeys (supported by Identity in .NET 10). Backups and JSON export are revisited at the same time (D61, D78). |
 | IMDb rating source                                   | Later     | OMDb (simple, API key, daily limit) vs. IMDb datasets imported by a backend job.                                                                                                                                            |
 | How "Up next" looks on Watching                      | M4        | Two sections, Ready to watch and Caught up (D99), sketched in the mockups. Open: whether the card shows the last or the next episode (D35), how "caught up" shows the next air date, and whether the plus stays hidden until the next episode is out. And what the next-episode endpoint does for a caught-up show – the latest aired episode watched, more to come: probably nothing, as for Finished (D34), so a device with an old list can't step past what is out. |
