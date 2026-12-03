@@ -1,4 +1,6 @@
+using System.Net;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace WatchTracker.Api.Tmdb;
 
@@ -22,6 +24,24 @@ public class TmdbClient(HttpClient http)
 
         return page?.Results ?? [];
     }
+
+    // One show with its streaming services, in one call. null when TMDB has no show with that id.
+    public async Task<TmdbShowDetails?> GetShowAsync(int tmdbId, CancellationToken cancellationToken)
+    {
+        using var response = await http.GetAsync(
+            $"tv/{tmdbId}?append_to_response=watch/providers&language=en-US",
+            cancellationToken
+        );
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+
+        return await response.Content.ReadFromJsonAsync<TmdbShowDetails>(JsonOptions, cancellationToken);
+    }
 }
 
 // The parts of TMDB's answer the app uses; the rest of its fields are skipped.
@@ -33,4 +53,25 @@ public record TmdbSearchResult(
     string? FirstAirDate,
     List<string> OriginCountry,
     string? PosterPath,
-    string? BackdropPath);
+    string? BackdropPath
+);
+
+public record TmdbShowDetails(
+    int Id,
+    int NumberOfSeasons,
+    int NumberOfEpisodes,
+    string Status,
+    string? LastAirDate,
+    [property: JsonPropertyName("watch/providers")] TmdbWatchProviders WatchProviders
+);
+
+// The streaming services per country code: "NO", "SE" etc.
+public record TmdbWatchProviders(Dictionary<string, TmdbCountryProviders> Results);
+
+public record TmdbCountryProviders(
+    List<TmdbProvider>? Flatrate,
+    List<TmdbProvider>? Free,
+    List<TmdbProvider>? Ads
+);
+
+public record TmdbProvider(string ProviderName, int DisplayPriority);

@@ -10,9 +10,11 @@ search stays a page, the API calls TMDB with the token as a secret, and M3 goes 
 A search result fetches its show's details when it scrolls into view and shows the streaming
 services in Norway and the seasons and episodes, brought forward from M4; the channel is shown
 nowhere (D172, D173). The TMDB key was regenerated 2026-12-02. Step 1a, the API's TMDB search,
-is done 2026-12-03: TMDB is asked in English (D174), and a result is to show whether its show
-has ended (D175). Next: 1b, the details endpoint. M2 is done but for E1 and E3; E3 is best done
-after M3's posters (step 4).
+is done and in production 2026-12-03: TMDB is asked in English (D174), and a result is to show
+whether its show has ended (D175). Step 1b, the details endpoint, is done 2026-12-03: each
+streaming service comes with its type from TMDB – subscription, free or with ads (D176) – and
+an id TMDB doesn't have is a `404` (D177). Next: step 2, the search page. M2 is done but for E1
+and E3; E3 is best done after M3's posters (step 4).
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
 is done: the app is live at `https://watch.cseljehaug.no` since 2026-11-11 (M2 A2–A5) and on
@@ -879,7 +881,7 @@ goal (D63): it should take as little time from Angular as possible.
   `errors` name the field (`Title`, `LastWatched.Season`). `Program.cs` sets
   `WhenWritingNull` for all of the API's JSON, so an empty `service` or `lastWatched` is left
   out rather than sent as `null` (D89).
-  TMDB (M3 1a, D170): `Tmdb/TmdbClient.cs` is a typed `HttpClient` registered with
+  TMDB (M3 1a and 1b, D170): `Tmdb/TmdbClient.cs` is a typed `HttpClient` registered with
   `AddHttpClient<TmdbClient>` in `Program.cs` – base address `https://api.themoviedb.org/3/`
   (the slash at the end matters), `Authorization: Bearer` with `Tmdb:ReadAccessToken` (a user
   secret locally, the Fly secret `Tmdb__ReadAccessToken` in production; the app stops at startup
@@ -888,8 +890,19 @@ goal (D63): it should take as little time from Angular as possible.
   `Tmdb/TmdbEndpoints.cs` has `GET /api/tmdb/shows?query=…`, TMDB's first page as
   `TmdbShowModel`s (`Tmdb/TmdbShowModel.cs`: `tmdbId`, `title`, `firstAirDate` – left out when
   TMDB sends `""` – `originCountries`, `posterPath`, `backdropPath`), with no `try`/`catch`: a
-  TMDB failure or timeout is a `500`. `HttpClient`'s own log lines are at `Warning` in
-  `appsettings.json`, so a search is one line (D75).
+  TMDB failure or timeout is a `500`. It also has `GET /api/tmdb/shows/{tmdbId:int}`, one
+  show's details from `/3/tv/{id}` with `append_to_response=watch/providers` – one call – as a
+  `TmdbShowDetailsModel` (`Tmdb/TmdbShowDetailsModel.cs`): `tmdbId`, `numberOfSeasons`,
+  `numberOfEpisodes`, `lastAirDate` (left out when empty), TMDB's `status` as it is ("Returning
+  Series", "Ended" …), and `streamingServices`: Norway's (`results.NO`, a dictionary key, as
+  `SnakeCaseLower` doesn't touch keys) `free`, `ads` and `flatrate` as `StreamingService`s,
+  `{ name, type }` with `type` `free`, `ads` or `subscription`, in TMDB's `display_priority`
+  order across the lists, each once with its cheapest type, never rent or buy (D176).
+  `GetShowAsync` uses `GetAsync` and reads the status before the body: TMDB's `404` is `null`
+  and the endpoint's `404`, any other failure throws, a `500` (D177). Only a `200` carries
+  `Cache-Control: private, max-age=3600` (D172). A non-number id falls through to the `/api`
+  fallback's `404`. `HttpClient`'s own log lines are at `Warning` in `appsettings.json`, so a
+  search is one line (D75).
   Login (M2 B3, D93–D95): ASP.NET Core Identity with `AddIdentityCore<User>` (`Users/User.cs`) –
   a unique email, passwords of at least 15 characters with no class rules, and five wrong
   passwords lock the account for five minutes. The session is Identity's cookie
@@ -964,11 +977,16 @@ goal (D63): it should take as little time from Angular as possible.
   (tried). It makes users with `CreateUserCommand.CreateAsync`, and logged-in clients through
   the login endpoint, on `https://localhost`, as the cookie is `Secure` – for a new user, or for
   a given one when the test needs to know who is logged in. It also sets a test TMDB token and
-  puts `FakeTmdb` – an `HttpMessageHandler` that answers with a set JSON and keeps the requests
-  – under `TmdbClient` with `ConfigureTestServices`, so no test calls the real TMDB.
-  `Tmdb/TmdbEndpointsTests` checks that the search needs a login, that `Law & Order` reaches
-  `/3/search/tv` as one `query` with `Bearer test-token`, and that TMDB's fields become the
-  API's, an empty date left out.
+  puts `FakeTmdb` – an `HttpMessageHandler` that answers with a set status code (`200` by
+  default) and JSON and keeps the requests – under `TmdbClient` with `ConfigureTestServices`, so
+  no test calls the real TMDB. `Tmdb/TmdbEndpointsTests` sets the fake back to `200` in its
+  constructor, since its tests share it. It checks that both endpoints need a login, that
+  `Law & Order` reaches `/3/search/tv` as one `query` with `Bearer test-token`, and that TMDB's
+  fields become the API's, an empty date left out; and for the details, that `/3/tv/{id}` is
+  asked with `append_to_response=watch/providers`, that Norway's services come with their types
+  in TMDB's order, each once with its cheapest type and without rent, buy or another country's,
+  that a show without Norway gets an empty list, that TMDB's `404` is a `404`, and that a `200`
+  may be cached privately for an hour.
   `Shows/ShowEndpointsTests` gives every test its own users, so the tests share the database
   without emptying the table, and puts other users' shows straight into it. It checks that
   every show endpoint is `401` without a login; that `GET /api/shows` sends Angular's
@@ -1774,15 +1792,25 @@ Five steps first, each deployed on its own (D171):
       TMDB in `ApiFactory`, with a test token, and `TmdbEndpointsTests` checks that a login is
       required, that the query with an `&` and the token reach `/3/search/tv`, and that TMDB's
       fields become the API's; 63 pass, and each new one was seen failing on its own bug (seven
-      breaks in a copy).
-- [ ] 1b. The API's TMDB details (D172, D173): `GET /api/tmdb/shows/{tmdbId}`, from
-      `/3/tv/{id}` with `append_to_response=watch/providers` – checked first with a real call,
-      or a second call if TMDB doesn't allow it. It returns the number of seasons and episodes,
-      the last air date and the status (D175), and the streaming services in Norway: the names in
-      `NO`'s `flatrate`, `free` and `ads`, in `display_priority` order, without rent and buy. With `Cache-Control: private,
-      max-age=3600`, so the browser reuses it for an hour. What a TMDB id that doesn't exist
-      gives is decided here; the show page will want a `404`. The show page and D102 add what
-      they need to the same endpoint later.
+      breaks in a copy). Deployed the same day (`3f69930`) and tried in production: logged in as
+      the demo user, `query=breaking` gives TMDB's 20 results in 238 ms; without a login it is a
+      `401`; and `fly logs` has one line per search, without the query and without
+      `HttpClient`'s lines.
+- [x] 1b. The API's TMDB details (D172, D173, D176, D177). Done 2026-12-03, typed in by the
+      developer one piece at a time. A real call first, by the developer:
+      `append_to_response=watch/providers` works, so it is one call; Helt ramme sporter (112306)
+      has Strim in `flatrate` and NRK TV in `free`, a list the country lacks is missing rather
+      than empty, and `display_priority` holds across the lists. `TmdbClient.GetShowAsync` asks
+      `/3/tv/{id}?append_to_response=watch/providers&language=en-US` and reads the status before
+      the body; `GET /api/tmdb/shows/{tmdbId:int}` returns the number of seasons and episodes,
+      the last air date and TMDB's status (D175), and Norway's streaming services, each with its
+      type – `subscription`, `free` or `ads` – and the cheapest kept when a service is in two
+      lists (D176), never rent, buy or the channel; a `404` when TMDB has no such show (D177);
+      and `Cache-Control: private, max-age=3600` on a `200`. Tried locally: Helt ramme sporter,
+      Breaking Bad, and an unknown id's `404`. Tests by Claude: `FakeTmdb` got a status code,
+      and `TmdbEndpointsTests` checks the details' login, request, mapping, empty list, `404` and
+      cache header; 69 pass, and each new one was seen failing on its own bug (twelve breaks in
+      a copy). The show page and D102 add what they need to the same endpoint later.
 - [ ] 2. The search page, reading only (D100, D172, D173): `/search?q=…`, results as you type
       (debounced, `replaceUrl`), your own shows first, loading, no results and error, and "Add
       manually" in three places. A result shows the poster, title, first year and country at
@@ -1792,8 +1820,9 @@ Five steps first, each deployed on its own (D171):
       are none, and no line when the fetch fails. JustWatch is credited on the page. How the
       years are shown – "2023–2025", or running – is decided here (D175), and whether the country
       is shown at all: the developer doubts its worth beside the year (it is in the API either
-      way, and in DESIGN.md's result and button names today). Search's
-      item in the bottom navigation, disabled until then (D168), becomes a link.
+      way, and in DESIGN.md's result and button names today). So is how a service's type is
+      shown – free, with ads or subscription (D176); DESIGN.md's line has names only today.
+      Search's item in the bottom navigation, disabled until then (D168), becomes a link.
 - [ ] 3. Adding from Search: a migration with `TmdbId`, `PosterPath` and `BackdropPath` on
       `Show` (D115), the two icon buttons (Want to watch, Watching), the result switching to "In
       your list", the message after adding – its "Set progress" goes to the edit page until the
@@ -2109,6 +2138,8 @@ reversed, mark it as superseded instead of deleting it.
 | D173 | 2026-12-02 | Where to watch in Norway comes in M3 (amends D100, D101 and M4), chosen by the developer: a search result shows the streaming services that have the show in Norway – subscription and free (`flatrate`, `free`, `ads`), not rent or buy – and its number of seasons and episodes, both from the show's details (D172). "Not streaming in Norway" when there are none. JustWatch is credited on the search page, the show page and About. The channel (`networks`) is shown nowhere. The show page's Where to watch comes with it; M4 keeps Up next. | Where to watch is what the app is for (§1). The services come in the same call as the seasons, so waiting for M4 saves nothing. The channel says where a show first aired, not where to watch it here – Breaking Bad is AMC, but on Netflix in Norway. TMDB revokes access without the JustWatch credit. |
 | D174 | 2026-12-03 | TMDB is asked in English: `language=en-US` on every call, chosen by the developer, who wants the titles and overviews in English, not Norwegian. Settles the §7 question without comparing with `nb-NO`. | `language` only sets TMDB's text fields – `name` and `overview` – and which translation they come from. The streaming services come per country code in the watch providers (`NO`, D173), whatever the language, so Norway's services don't depend on it. |
 | D175 | 2026-12-03 | A search result is to show whether its show has ended – "2023–2025", or still running – asked for by the developer (amends D172 and D173). TMDB's search gives only `first_air_date`, so the details (1b) also return `last_air_date` and `status`; how the years are shown is decided in step 2. | The first year tells shows with the same name apart, but not whether there is more to come. The details are fetched per result anyway, so it costs two fields. |
+| D176 | 2026-12-03 | Each streaming service comes with its type (amends D173), asked for by the developer: the details return `streamingServices` as `{ name, type }`, `type` being `subscription` (TMDB's `flatrate`), `free` or `ads` (free with ads), in TMDB's order for Norway. A service in two lists keeps the cheapest type – free, then ads, then subscription. The types are TMDB's, per show; the app keeps no list of its own. How they are shown is decided in step 2, and DESIGN.md's result line ("Netflix, HBO Max · …") changes with it. | Whether a show can be watched for free, or with ads, matters when choosing where to watch. TMDB has it per show and country from JustWatch, so it stays right without upkeep; a list in the app would have to know every name TMDB uses – Angular's has ten, and no Strim – and would go stale. Changing the answer's shape after step 2 would mean changing Angular too. The app's own words, since `flatrate` is TMDB's jargon. Rejected: a list of free services kept by hand; names only, as D173 had it. |
+| D177 | 2026-12-03 | A TMDB id TMDB doesn't have is a `404` from `GET /api/tmdb/shows/{tmdbId}`, chosen with the developer; any other TMDB failure, or no answer within 10 seconds, is a `500`, as for search. `GetShowAsync` asks with `GetAsync` and reads the status before the body, returning `null` for TMDB's `404` (its `status_code` 34). The cache header is set on a `200` only. | The show page (`/shows/tmdb/:tmdbId`) can then say the show wasn't found rather than that something went wrong. Not found is an ordinary answer, so it is checked rather than caught: `GetFromJsonAsync` throws on it, and catching `HttpRequestException` with a `when` would make an ordinary answer an exception. A `404` or `500` kept for an hour would leave a result's line empty after TMDB recovers. |
 
 ## 7. Open questions
 

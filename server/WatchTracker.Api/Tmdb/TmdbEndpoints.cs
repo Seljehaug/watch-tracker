@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http.HttpResults;
+
 namespace WatchTracker.Api.Tmdb;
 
 // TMDB's data, through the API, so TMDB's token never reaches the browser
@@ -12,6 +14,20 @@ public static class TmdbEndpoints
         {
             var results = await tmdbClient.SearchShowsAsync(query, cancellationToken);
             return TmdbShowModel.MapListFrom(results);
+        });
+
+        tmdb.MapGet("/shows/{tmdbId:int}", async Task<Results<Ok<TmdbShowDetailsModel>, NotFound>> (
+            int tmdbId, TmdbClient tmdbClient, HttpResponse response, CancellationToken cancellationToken) =>
+        {
+            var details = await tmdbClient.GetShowAsync(tmdbId, cancellationToken);
+            if (details is null)
+            {
+                return TypedResults.NotFound();
+            }
+
+            // The browser reuses the answer for an hour instead of asking again.
+            response.Headers.CacheControl = "private, max-age=3600";
+            return TypedResults.Ok(TmdbShowDetailsModel.MapFrom(details));
         });
     }
 }

@@ -1,0 +1,40 @@
+namespace WatchTracker.Api.Tmdb;
+
+public record TmdbShowDetailsModel(
+    int TmdbId,
+    int NumberOfSeasons,
+    int NumberOfEpisodes,
+    string? LastAirDate,
+    string Status,
+    List<StreamingService> StreamingServices)
+{
+    public static TmdbShowDetailsModel MapFrom(TmdbShowDetails details)
+    {
+        // Norway's services in TMDB's order for Norway, never rent or buy. The cheapest
+        // list comes first, so a service in two lists keeps the cheaper type.
+        var norway = details.WatchProviders.Results.GetValueOrDefault("NO");
+        var services = WithType(norway?.Free, "free")
+            .Concat(WithType(norway?.Ads, "ads"))
+            .Concat(WithType(norway?.Flatrate, "subscription"))
+            .OrderBy(service => service.Provider.DisplayPriority)
+            .DistinctBy(service => service.Provider.ProviderName)
+            .Select(service => new StreamingService(service.Provider.ProviderName, service.Type))
+            .ToList();
+
+        return new(
+            TmdbId: details.Id,
+            NumberOfSeasons: details.NumberOfSeasons,
+            NumberOfEpisodes: details.NumberOfEpisodes,
+            LastAirDate: string.IsNullOrEmpty(details.LastAirDate) ? null : details.LastAirDate,
+            Status: details.Status,
+            StreamingServices: services
+        );
+    }
+
+    // The services in one of TMDB's lists, each with the type that list stands for.
+    private static IEnumerable<(TmdbProvider Provider, string Type)> WithType(List<TmdbProvider>? providers, string type) =>
+        (providers ?? []).Select(provider => (provider, type));
+}
+
+// Type is "subscription", "free" or "ads" (free with ads).
+public record StreamingService(string Name, string Type);

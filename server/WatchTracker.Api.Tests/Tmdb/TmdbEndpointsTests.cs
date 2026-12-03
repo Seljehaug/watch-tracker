@@ -4,13 +4,35 @@ using System.Web;
 
 namespace WatchTracker.Api.Tests.Tmdb;
 
-public class TmdbEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
+public class TmdbEndpointsTests : IClassFixture<ApiFactory>
 {
-    // The app's TMDB token and its share of TMDB's rate limit are for logged-in users only.
-    [Fact]
-    public async Task SearchShows_WithoutALogin_Is401()
+    // A show as TMDB's /3/tv/{id} answers.
+    private const string ShowJson = """
+        {
+          "id": 1396, "name": "Breaking Bad", "number_of_seasons": 5, "number_of_episodes": 62,
+          "last_air_date": "2013-09-29", "status": "Ended",
+          "watch/providers": {
+            "results": { "NO": { "flatrate": [{ "provider_name": "Netflix", "display_priority": 3 }] } }
+          }
+        }
+        """;
+
+    private readonly ApiFactory factory;
+
+    // The tests share the fake TMDB, so each one starts with it answering 200.
+    public TmdbEndpointsTests(ApiFactory factory)
     {
-        var response = await factory.CreateClient().GetAsync("/api/tmdb/shows?query=severance", TestContext.Current.CancellationToken);
+        this.factory = factory;
+        factory.Tmdb.StatusCode = HttpStatusCode.OK;
+    }
+
+    // The app's TMDB token and its share of TMDB's rate limit are for logged-in users only.
+    [Theory]
+    [InlineData("/api/tmdb/shows?query=severance")]
+    [InlineData("/api/tmdb/shows/1396")]
+    public async Task TmdbEndpoints_WithoutALogin_Are401(string path)
+    {
+        var response = await factory.CreateClient().GetAsync(path, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -65,6 +87,124 @@ public class TmdbEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
               { "tmdbId": 300001, "title": "Untitled Severance Spin-off", "originCountries": [] }
             ]
             """, json);
+    }
+
+    // Without append_to_response the streaming services would be missing from TMDB's answer.
+    [Fact]
+    public async Task GetShow_AsksTmdbForTheShowWithItsStreamingServices()
+    {
+        factory.Tmdb.ResponseJson = ShowJson;
+        var client = await factory.CreateLoggedInClientAsync();
+
+        var response = await client.GetAsync("/api/tmdb/shows/1396", TestContext.Current.CancellationToken);
+
+        response.EnsureSuccessStatusCode();
+        var request = factory.Tmdb.Requests[^1];
+        Assert.Equal("https://api.themoviedb.org/3/tv/1396", request.RequestUri!.GetLeftPart(UriPartial.Path));
+        Assert.Equal("watch/providers", HttpUtility.ParseQueryString(request.RequestUri.Query)["append_to_response"]);
+    }
+
+    // Norway's services with their types, by TMDB's display_priority across the lists, each once
+    // with its cheapest type; never rent or buy, nor another country's.
+    [Fact]
+    public async Task GetShow_ReturnsTheShowWithNorwaysStreamingServices()
+    {
+        factory.Tmdb.ResponseJson = """
+            {
+              "id": 112306, "name": "Helt ramme sporter", "number_of_seasons": 4, "number_of_episodes": 17,
+              "last_air_date": "2026-10-30", "status": "Returning Series",
+              "networks": [{ "id": 1, "name": "NRK1" }],
+              "watch/providers": {
+                "results": {
+                  "NO": {
+                    "link": "https://www.themoviedb.org/tv/112306/watch?locale=NO",
+                    "flatrate": [
+                      { "provider_id": 578, "provider_name": "Strim", "display_priority": 28 },
+                      { "provider_id": 8, "provider_name": "Netflix", "display_priority": 3 },
+                      { "provider_id": 383, "provider_name": "TV 2 Play", "display_priority": 10 }
+                    ],
+                    "free": [{ "provider_id": 442, "provider_name": "NRK TV", "display_priority": 14 }],
+                    "ads": [{ "provider_id": 383, "provider_name": "TV 2 Play", "display_priority": 10 }],
+                    "rent": [{ "provider_id": 2, "provider_name": "Apple TV", "display_priority": 1 }],
+                    "buy": [{ "provider_id": 2, "provider_name": "Apple TV", "display_priority": 1 }]
+                  },
+                  "SE": {
+                    "flatrate": [{ "provider_id": 493, "provider_name": "SVT Play", "display_priority": 2 }]
+                  }
+                }
+              }
+            }
+            """;
+        var client = await factory.CreateLoggedInClientAsync();
+
+        var json = await client.GetStringAsync("/api/tmdb/shows/112306", TestContext.Current.CancellationToken);
+
+        AssertJsonEquals("""
+            {
+              "tmdbId": 112306, "numberOfSeasons": 4, "numberOfEpisodes": 17,
+              "lastAirDate": "2026-10-30", "status": "Returning Series",
+              "streamingServices": [
+                { "name": "Netflix", "type": "subscription" },
+                { "name": "TV 2 Play", "type": "ads" },
+                { "name": "NRK TV", "type": "free" },
+                { "name": "Strim", "type": "subscription" }
+              ]
+            }
+            """, json);
+    }
+
+    // Every search result fetches its show's details; one seen again within the hour comes from the
+    // browser's cache, not TMDB.
+    [Fact]
+    public async Task GetShow_LetsTheBrowserReuseItForAnHour()
+    {
+        factory.Tmdb.ResponseJson = ShowJson;
+        var client = await factory.CreateLoggedInClientAsync();
+
+        var response = await client.GetAsync("/api/tmdb/shows/1396", TestContext.Current.CancellationToken);
+
+        response.EnsureSuccessStatusCode();
+        var cacheControl = response.Headers.CacheControl;
+        Assert.True(cacheControl?.Private);
+        Assert.Equal(TimeSpan.FromHours(1), cacheControl?.MaxAge);
+    }
+
+    // A show not streaming in Norway gets an empty list, not an error, and one that hasn't aired
+    // has no last air date.
+    [Fact]
+    public async Task GetShow_WithoutServicesInNorway_ReturnsAnEmptyList()
+    {
+        factory.Tmdb.ResponseJson = """
+            {
+              "id": 300001, "number_of_seasons": 1, "number_of_episodes": 0,
+              "last_air_date": "", "status": "Planned",
+              "watch/providers": {
+                "results": { "SE": { "flatrate": [{ "provider_name": "SVT Play", "display_priority": 2 }] } }
+              }
+            }
+            """;
+        var client = await factory.CreateLoggedInClientAsync();
+
+        var json = await client.GetStringAsync("/api/tmdb/shows/300001", TestContext.Current.CancellationToken);
+
+        AssertJsonEquals("""
+            { "tmdbId": 300001, "numberOfSeasons": 1, "numberOfEpisodes": 0, "status": "Planned", "streamingServices": [] }
+            """, json);
+    }
+
+    // The show page will say the show wasn't found, rather than that something went wrong.
+    [Fact]
+    public async Task GetShow_ThatTmdbDoesntHave_Is404()
+    {
+        factory.Tmdb.StatusCode = HttpStatusCode.NotFound;
+        factory.Tmdb.ResponseJson = """
+            { "success": false, "status_code": 34, "status_message": "The resource you requested could not be found." }
+            """;
+        var client = await factory.CreateLoggedInClientAsync();
+
+        var response = await client.GetAsync("/api/tmdb/shows/999999999", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     // DeepEquals ignores the order of the properties, but not of the items in a list.
