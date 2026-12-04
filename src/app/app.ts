@@ -6,6 +6,7 @@ import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {STATUS_TAB_SWITCH} from './shows/status-tabs/status-tabs';
 import {BottomNav} from './layout/bottom-nav/bottom-nav';
 import {navigationVisible} from './layout/navigation-visible';
+import {SEARCH_FIELD_TYPING} from './search/search-field';
 
 @Component({
   imports: [RouterOutlet, Header, BottomNav],
@@ -50,15 +51,27 @@ export class App {
         takeUntilDestroyed()
       )
       .subscribe((event) => {
-        // A tab switch makes a new page, so focus goes to its current tab (D166): the one that
-        // links here. Its aria-current is set a moment after the render, its href before.
-        const target = this.router.lastSuccessfulNavigation()?.extras.info === STATUS_TAB_SWITCH
-          ? `app-status-tabs a[href="${event.urlAfterRedirects}"]`
-          : 'main h1';
+        const info = this.router.lastSuccessfulNavigation()?.extras.info;
+
+        // Typing in the search field changes the address, focus should stay in the field
+        if (info === SEARCH_FIELD_TYPING) return;
 
         afterNextRender(() => {
-          this.document.querySelector<HTMLElement>(target)?.focus({ preventScroll: true});
+          // A tab switch makes a new page, so focus goes to its current tab. Found by its href,
+          // not aria-current: routerLinkActive sets aria-current only after this render.
+          const target = info === STATUS_TAB_SWITCH
+            ? this.document.querySelector<HTMLElement>(`app-status-tabs a[href="${event.urlAfterRedirects}"]`)
+            : this.pageFocusTarget()
+
+          target?.focus({ preventScroll: true});
         }, { injector: this.injector });
       });
+  }
+
+  private pageFocusTarget(): HTMLElement | null {
+    // When on the search page, give focus to the search field
+    // If not, then give focus to the h1
+    return this.document.querySelector<HTMLElement>('main input[type="search"]')
+      ?? this.document.querySelector<HTMLElement>('main h1');
   }
 }

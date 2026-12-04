@@ -14,6 +14,11 @@ class FirstPage {}
 @Component({ template: '<h1 tabindex="-1">Second page</h1>' })
 class SecondPage {}
 
+@Component({
+  template: '<h1 tabindex="-1">Search</h1><input type="search" aria-label="Search shows" />',
+})
+class SearchPage {}
+
 // A Library tab with the real tabs. One route per tab, so a switch makes a new page, as in the
 // app (D156).
 @Component({
@@ -59,6 +64,7 @@ describe('App', () => {
         provideRouter([
           { path: 'first', component: FirstPage },
           { path: 'second', component: SecondPage },
+          { path: 'search', component: SearchPage },
           { path: 'no-navigation', component: SecondPage, data: { hideNavigation: true } },
           { path: 'library/want-to-watch', component: LibraryPage },
           { path: 'library/finished', component: LibraryPage },
@@ -88,6 +94,15 @@ describe('App', () => {
 
     expect(focused()?.tagName).toBe('H1');
     expect(focused()?.textContent).toBe('Second page');
+  });
+
+  // So the keyboard comes up on a phone. The heading comes first on the page.
+  it('moves focus to the search field, not the heading, on the search page', async () => {
+    await navigate('/first');
+
+    await navigate('/search');
+
+    expect(focused()?.getAttribute('type')).toBe('search');
   });
 
   // The login route's own flag is checked in the header's spec, with the real routes.

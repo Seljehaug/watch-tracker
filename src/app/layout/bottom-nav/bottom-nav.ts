@@ -13,8 +13,6 @@ import {trackHeight} from '../../shared/track-height';
   styles: `
     @use '../../../styles/sizes';
 
-    // Sticky rather than fixed: it keeps its place after the page, so the page's end is never
-    // under it.
     :host {
       position: sticky;
       bottom: 0;
@@ -25,8 +23,6 @@ import {trackHeight} from '../../shared/track-height';
       padding-bottom: env(safe-area-inset-bottom); // room for the gesture bar; 0 without viewport-fit=cover
     }
 
-    // From here the header has these links. display: none also hides them from screen readers,
-    // which then find only one Main navigation.
     @media (min-width: sizes.$breakpoint-wide) {
       :host {
         display: none;
@@ -52,18 +48,13 @@ import {trackHeight} from '../../shared/track-height';
       font-weight: 600;
 
       @media (hover: hover) {
-        &:hover:not([aria-current='page'], [aria-disabled='true']) {
+        &:hover:not([aria-current='page']) {
           color: var(--color-text);
         }
       }
 
       &[aria-current='page'] {
         color: var(--color-accent);
-      }
-
-      &[aria-disabled='true'] {
-        opacity: 0.4;
-        cursor: not-allowed;
       }
     }
 
@@ -73,7 +64,6 @@ import {trackHeight} from '../../shared/track-height';
       place-items: center;
     }
 
-    // A cue besides the colour (WCAG 1.4.1), as the header's bar.
     .main-nav-link[aria-current='page']::after {
       content: '';
       position: absolute;
@@ -104,8 +94,7 @@ import {trackHeight} from '../../shared/track-height';
         <span>Library</span>
       </a>
 
-      <!-- Disabled until Search comes (M3): with no href it can't be reached or followed. -->
-      <a class="main-nav-link" role="link" aria-disabled="true">
+      <a routerLink="/search" class="main-nav-link" routerLinkActive ariaCurrentWhenActive="page">
         <span class="main-nav-icon"><app-svg-icon name="search"/></span>
         <span>Search</span>
       </a>

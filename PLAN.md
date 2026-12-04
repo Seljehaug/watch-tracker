@@ -4,7 +4,7 @@
 > code and `git log`, and update it when a task is finished or a decision is made. If the plan and
 > the code disagree, the code is the truth – fix the plan.
 
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-04
 **Current milestone:** M3 – Search and show details (TMDB), started 2026-12-02 (D169–D171):
 search stays a page, the API calls TMDB with the token as a secret, and M3 goes in five steps.
 A search result fetches its show's details when it scrolls into view and shows the streaming
@@ -13,7 +13,9 @@ nowhere (D172, D173). The TMDB key was regenerated 2026-12-02. Step 1a, the API'
 is done and in production 2026-12-03: TMDB is asked in English (D174), and a result is to show
 whether its show has ended (D175). Step 1b, the details endpoint, is done 2026-12-03: each
 streaming service comes with its type from TMDB – subscription, free or with ads (D176) – and
-an id TMDB doesn't have is a `404` (D177). Next: step 2, the search page. M2 is done but for E1
+an id TMDB doesn't have is a `404` (D177). Step 2, the search page, started 2026-12-04: its field
+writes `q` to the address as you type, and the page's heading is hidden at every width
+(D178–D180); the results come next. M2 is done but for E1
 and E3; E3 is best done after M3's posters (step 4).
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
@@ -1823,6 +1825,12 @@ Five steps first, each deployed on its own (D171):
       way, and in DESIGN.md's result and button names today). So is how a service's type is
       shown – free, with ads or subscription (D176); DESIGN.md's line has names only today.
       Search's item in the bottom navigation, disabled until then (D168), becomes a link.
+      _In progress 2026-12-04:_ the route and the page (`src/app/search/`), Search in the bottom
+      navigation, and `SearchField` (D178–D180): `q` in the address 300 ms after typing, at once
+      on Enter and when cleared, and focus on the field. Tests by Claude: `search-field.spec.ts`
+      and one in `app.spec.ts`; 237 pass, and each new one was seen failing on its own bug (seven
+      breaks in a copy). Next: the results with `httpResource` behind a `TmdbApi` (D6), then the
+      result, its details line, your own shows first and "Add manually".
 - [ ] 3. Adding from Search: a migration with `TmdbId`, `PosterPath` and `BackdropPath` on
       `Show` (D115), the two icon buttons (Want to watch, Watching), the result switching to "In
       your list", the message after adding – its "Set progress" goes to the edit page until the
@@ -2140,6 +2148,9 @@ reversed, mark it as superseded instead of deleting it.
 | D175 | 2026-12-03 | A search result is to show whether its show has ended – "2023–2025", or still running – asked for by the developer (amends D172 and D173). TMDB's search gives only `first_air_date`, so the details (1b) also return `last_air_date` and `status`; how the years are shown is decided in step 2. | The first year tells shows with the same name apart, but not whether there is more to come. The details are fetched per result anyway, so it costs two fields. |
 | D176 | 2026-12-03 | Each streaming service comes with its type (amends D173), asked for by the developer: the details return `streamingServices` as `{ name, type }`, `type` being `subscription` (TMDB's `flatrate`), `free` or `ads` (free with ads), in TMDB's order for Norway. A service in two lists keeps the cheapest type – free, then ads, then subscription. The types are TMDB's, per show; the app keeps no list of its own. How they are shown is decided in step 2, and DESIGN.md's result line ("Netflix, HBO Max · …") changes with it. | Whether a show can be watched for free, or with ads, matters when choosing where to watch. TMDB has it per show and country from JustWatch, so it stays right without upkeep; a list in the app would have to know every name TMDB uses – Angular's has ten, and no Strim – and would go stale. Changing the answer's shape after step 2 would mean changing Angular too. The app's own words, since `flatrate` is TMDB's jargon. Rejected: a list of free services kept by hand; names only, as D173 had it. |
 | D177 | 2026-12-03 | A TMDB id TMDB doesn't have is a `404` from `GET /api/tmdb/shows/{tmdbId}`, chosen with the developer; any other TMDB failure, or no answer within 10 seconds, is a `500`, as for search. `GetShowAsync` asks with `GetAsync` and reads the status before the body, returning `null` for TMDB's `404` (its `status_code` 34). The cache header is set on a `200` only. | The show page (`/shows/tmdb/:tmdbId`) can then say the show wasn't found rather than that something went wrong. Not found is an ordinary answer, so it is checked rather than caught: `GetFromJsonAsync` throws on it, and catching `HttpRequestException` with a `when` would make an ordinary answer an exception. A `404` or `500` kept for an hour would leave a result's line empty after TMDB recovers. |
+| D178 | 2026-12-04 | The search page's `<h1>` ("Search") is visually hidden at every width, chosen by the developer (amends DESIGN.md, which had it visible from 48rem). It stays in the markup, and focus after a navigation goes to the field. The count line ("4 shows" with "Add manually") is the same on all sizes. | The field and the results say what the page is, and the tab title says "Search". Screen readers that move by headings, and axe's `page-has-heading-one`, still find it, and the results' `<h2>`s have a heading above them. |
+| D179 | 2026-12-04 | The search field is one component, `SearchField`, that reads `q` from the address itself (`ActivatedRoute.queryParamMap`) and writes it there with `router.navigate` and `replaceUrl` – 300 ms after the last change (`debounceTime`), and at once on Enter and when cleared. It has no inputs or outputs, so it moves from the page to the header in step 5 as it is; the page reads `q` through input binding. What is typed goes through a `Subject`, not `toObservable`. The address holds the text as typed and is trimmed where it is read. Clearing also puts `''` in the queue. | The address is the only link between the field and the results, which suits two fields and one reader (D100). `toObservable` completes when the field goes, and `debounceTime` then sends the query it holds, so leaving the page within 300 ms of typing came back to Search; a `Subject` never completes, and `takeUntilDestroyed` drops what is waiting. The address comes back into the field through `linkedSignal`, so a trimmed address would eat the space typed before the next word. Without `''` in the queue, a query still waiting there would fill the cleared field again. |
+| D180 | 2026-12-04 | The field's navigations carry the router's `info` `SEARCH_FIELD_TYPING`, as Library's tabs carry theirs (D166), and `App` doesn't move focus for them. They run the router's view transition as any navigation does: skipping it (`skipTransition()` in `onViewTransitionCreated`) was tried and removed, chosen by the developer. After any other navigation to Search, `App` focuses the page's field rather than its `<h1>`. The clear button is the app's own – the `close` icon in a `button-close` named "Clear search", shown while the field has text, with only the icon lighting up on hover – and the browser's (`::-webkit-search-cancel-button`) is hidden. Whether the results should fade when they change is tried again once the page shows them. | Focus stays where the user types, which the header's field in step 5 needs. The fade between two near-identical pictures doesn't show while typing, and a skipped transition makes Angular log an `AbortError` in development; if the results' fade shows badly, CSS can turn it off without one. The browser's clear button can't be reached with Tab, is about 16px, has no name and is missing in Firefox; the app's has a 48px target and puts focus back in the field. A background on hover read as a grey block in the field's edge. |
 
 ## 7. Open questions
 

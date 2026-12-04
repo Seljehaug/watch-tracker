@@ -374,9 +374,14 @@ short pause (debounced), and the query is kept in the URL with `replaceUrl`. Bac
 search in one step, and a reload keeps the results.
 
 On phones a search field takes the header's place at the top. It has focus when the page opens, so
-the keyboard is up, and the page's `<h1>` ("Search") is visually hidden. From 48rem the header's
-field is the search field, and the page has a visible `<h1>`. On both, focus after navigation goes
-to the field, not to the `<h1>` as on other pages.
+the keyboard is up. From 48rem the header's field is the search field (M3 step 5; until then the
+page has its own). The page's `<h1>` ("Search") is visually hidden at every width (D178), so the
+count line is the same on all sizes. On both, focus after navigation goes to the field, not to the
+`<h1>` as on other pages.
+
+While the field has text, a clear button – the `close` icon, named "Clear search" – empties the
+field and the address at once and puts focus back in the field. The browser's own clear button is
+hidden: it can't be reached with Tab and is far smaller than `--touch-target` (D180).
 
 - **Before typing:** "Search to add a show to your list, or to check if it's already there." and
   the outlined button "Add a show manually".

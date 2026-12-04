@@ -62,6 +62,11 @@ export const routes: Routes = [
         loadComponent: () => import('./shows/show-editor/show-editor').then((m) => m.ShowEditor),
       },
       {
+        path: 'search',
+        title: 'Search - Watch Tracker',
+        loadComponent: () => import('./search/search').then((m) => m.Search),
+      },
+      {
         path: '**',
         title: 'Page not found - Watch Tracker',
         loadComponent: () => import('./page-not-found/page-not-found').then(m => m.PageNotFound),
