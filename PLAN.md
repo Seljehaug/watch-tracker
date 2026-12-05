@@ -4,7 +4,7 @@
 > code and `git log`, and update it when a task is finished or a decision is made. If the plan and
 > the code disagree, the code is the truth – fix the plan.
 
-**Last updated:** 2026-12-04
+**Last updated:** 2026-12-05
 **Current milestone:** M3 – Search and show details (TMDB), started 2026-12-02 (D169–D171):
 search stays a page, the API calls TMDB with the token as a secret, and M3 goes in five steps.
 A search result fetches its show's details when it scrolls into view and shows the streaming
@@ -15,7 +15,9 @@ whether its show has ended (D175). Step 1b, the details endpoint, is done 2026-1
 streaming service comes with its type from TMDB – subscription, free or with ads (D176) – and
 an id TMDB doesn't have is a `404` (D177). Step 2, the search page, started 2026-12-04: its field
 writes `q` to the address as you type, and the page's heading is hidden at every width
-(D178–D180); the results come next. M2 is done but for E1
+(D178–D180). On 2026-12-05 the page searches TMDB through `TmdbApi` with an `httpResource` and
+shows its states – before typing, searching, no results, and an error with "Try again" – with
+the count in a live region (D181, D182); the result comes next. M2 is done but for E1
 and E3; E3 is best done after M3's posters (step 4).
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
@@ -1829,8 +1831,15 @@ Five steps first, each deployed on its own (D171):
       navigation, and `SearchField` (D178–D180): `q` in the address 300 ms after typing, at once
       on Enter and when cleared, and focus on the field. Tests by Claude: `search-field.spec.ts`
       and one in `app.spec.ts`; 237 pass, and each new one was seen failing on its own bug (seven
-      breaks in a copy). Next: the results with `httpResource` behind a `TmdbApi` (D6), then the
-      result, its details line, your own shows first and "Add manually".
+      breaks in a copy). On 2026-12-05 the results (D181, D182): `TmdbApi`
+      (`src/app/tmdb/`) with `search(query)`, an `httpResource` on `/api/tmdb/shows`, and the
+      type `TmdbShow`; `Search` trims `q` into `query`, and keeps `searchResource` and `results`;
+      a `state` – `idle`, `searching`, `failed`, `no-results` or `results` – picks what is shown,
+      with the status line always in the DOM and the empty states from `ShowListEmpty`. The
+      results are a plain list of titles until step 4. Tests by Claude: `search.spec.ts`; 243
+      pass, and each new one was seen failing on its own bug (eight breaks in a copy). Next: the
+      result and its placeholder rows, its details line, your own shows first and "Add
+      manually".
 - [ ] 3. Adding from Search: a migration with `TmdbId`, `PosterPath` and `BackdropPath` on
       `Show` (D115), the two icon buttons (Want to watch, Watching), the result switching to "In
       your list", the message after adding – its "Set progress" goes to the edit page until the
@@ -2151,6 +2160,8 @@ reversed, mark it as superseded instead of deleting it.
 | D178 | 2026-12-04 | The search page's `<h1>` ("Search") is visually hidden at every width, chosen by the developer (amends DESIGN.md, which had it visible from 48rem). It stays in the markup, and focus after a navigation goes to the field. The count line ("4 shows" with "Add manually") is the same on all sizes. | The field and the results say what the page is, and the tab title says "Search". Screen readers that move by headings, and axe's `page-has-heading-one`, still find it, and the results' `<h2>`s have a heading above them. |
 | D179 | 2026-12-04 | The search field is one component, `SearchField`, that reads `q` from the address itself (`ActivatedRoute.queryParamMap`) and writes it there with `router.navigate` and `replaceUrl` – 300 ms after the last change (`debounceTime`), and at once on Enter and when cleared. It has no inputs or outputs, so it moves from the page to the header in step 5 as it is; the page reads `q` through input binding. What is typed goes through a `Subject`, not `toObservable`. The address holds the text as typed and is trimmed where it is read. Clearing also puts `''` in the queue. | The address is the only link between the field and the results, which suits two fields and one reader (D100). `toObservable` completes when the field goes, and `debounceTime` then sends the query it holds, so leaving the page within 300 ms of typing came back to Search; a `Subject` never completes, and `takeUntilDestroyed` drops what is waiting. The address comes back into the field through `linkedSignal`, so a trimmed address would eat the space typed before the next word. Without `''` in the queue, a query still waiting there would fill the cleared field again. |
 | D180 | 2026-12-04 | The field's navigations carry the router's `info` `SEARCH_FIELD_TYPING`, as Library's tabs carry theirs (D166), and `App` doesn't move focus for them. They run the router's view transition as any navigation does: skipping it (`skipTransition()` in `onViewTransitionCreated`) was tried and removed, chosen by the developer. After any other navigation to Search, `App` focuses the page's field rather than its `<h1>`. The clear button is the app's own – the `close` icon in a `button-close` named "Clear search", shown while the field has text, with only the icon lighting up on hover – and the browser's (`::-webkit-search-cancel-button`) is hidden. Whether the results should fade when they change is tried again once the page shows them. | Focus stays where the user types, which the header's field in step 5 needs. The fade between two near-identical pictures doesn't show while typing, and a skipped transition makes Angular log an `AbortError` in development; if the results' fade shows badly, CSS can turn it off without one. The browser's clear button can't be reached with Tab, is about 16px, has no name and is missing in Firefox; the app's has a 48px target and puts focus back in the field. A background on hover read as a grey block in the field's edge. |
+| D181 | 2026-12-05 | The search page's states come from its `httpResource` through one `computed`, `state`: `idle` (nothing to search for), `searching` (`isLoading()`, which includes `reloading`), `failed`, `no-results` and `results`, in that order. One status line, `role="status"`, is always in the DOM above them and says "Searching…", the count ("1 show", "4 shows") or, visually hidden, "No shows match “…”"; a failure is read out by its own `role="alert"`. Before typing, no results and the error are laid out with `ShowListEmpty`, the error as on Watching. "Try again" calls `reload()` and moves focus to the page's hidden `<h1>`, chosen by the developer over the field. The placeholder rows come with the result in step 4. | A reload keeps the resource's last answer, its error too, so `error()` is still set while it searches again; checking it first would leave the error on screen. A live region added together with its text isn't read out, and one line for every state means each is read once. Focus in the field would bring up a phone's keyboard over the results as they come; the `<h1>` is where Watching's "Try again" sends it. Step 5 moves the field to the header from 48rem, where `main input[type="search"]` – in `App` – no longer finds it. The placeholder rows take the result's shape, as the card's do (D153). |
+| D182 | 2026-12-05 | `TmdbApi.search(query)` takes a `Signal<string>` and returns an `httpResource` that reads it, with the query in `params` and no request for an empty one. `Search` keeps the address's name for its input, `q`, and trims it into `query`, which is what it searches for and shows; the resource is `searchResource`, and `results` is its value or `[]`, read behind `hasValue()`. Chosen with the developer. | The resource asks again when a signal it read changes, so it needs the signal, not its value. `params` encodes `&` and spaces. `q` is named as in the address; the trimmed query is needed by the messages, "Add manually" and the match with your own shows (steps 6 and 7), so it is trimmed once, in the page. `value()` throws when the request failed. |
 
 ## 7. Open questions
 

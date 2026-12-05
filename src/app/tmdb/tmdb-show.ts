@@ -1,0 +1,8 @@
+export interface TmdbShow {
+  readonly tmdbId: number;
+  readonly title: string;
+  readonly firstAirDate?: string;
+  readonly originCountries: string[];
+  readonly posterPath?: string;
+  readonly backdropPath?: string;
+}

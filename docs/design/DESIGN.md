@@ -392,7 +392,13 @@ hidden: it can't be reached with Tab and is far smaller than `--touch-target` (D
 - **No results:** "No shows match “…”", "Check the spelling, or add the show yourself." and the
   accent button "Add “…” manually".
 - **Error:** "Search isn't working right now", "Check your connection and try again." and "Try
-  again". Shows in your list still match.
+  again", in `role="alert"`, as on Watching. "Try again" searches again and moves focus to the
+  page's hidden `<h1>`, so a phone's keyboard stays down while the results come (D181). Shows in
+  your list still match.
+
+"Searching…", the count and "No shows match “…”" are one status line, always in the DOM, so each
+is read out once; on no results it is visually hidden, as the empty state's heading shows the same
+(D181). Before typing, no results and the error are laid out as the empty state.
 
 The manual way is always visible (D100). Every "Add … manually" goes to `/shows/add?title=…`, with
 the query as the title.
