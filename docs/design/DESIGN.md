@@ -407,8 +407,9 @@ the query as the title.
 
 Built like the show card, with a surface, a border, and the title's link stretched over the whole
 result (D51). It holds the poster, then the title: an `<h2>` with a link to the show page, which
-wraps to two lines and is never cut, since four shows are called The Office. Then the first year
-and the country, and a line with where it streams in Norway (text, no logos) and its seasons and
+wraps to two lines and is never cut, since four shows are called The Office. Then the years – the
+first at once, from the search, and the rest with the details (D175) – and no country (D184), and
+a line with where it streams in Norway (text, no logos) and its seasons and
 episodes – "Netflix, HBO Max · 3 seasons · 29 episodes", or "Not streaming in Norway". That line
 comes from the show's details when the result scrolls into view (D172, D173): its room is kept
 while it loads, and it is left out if the fetch fails. No channel. Shows in your list come first,
@@ -419,7 +420,7 @@ and JustWatch is credited on the page.
 - **Not in your list:** two icon buttons on the right, above the link. The bookmark adds the show
   to Want to watch, and the plus adds it to Watching without progress (D100). One is outlined and
   one quiet accent, each `--touch-target` square. They show icons only on every size. Their
-  accessible names carry the title, country and year: "Add The Office (UK, 2001) to Watching".
+  accessible names carry the title and year: "Add The Office (2001) to Watching".
   The link goes to `/shows/tmdb/:tmdbId`.
 - **While adding:** the pressed button is busy (`aria-disabled`, so it keeps focus). Once the
   server answers, the result switches to "In your list · Watching · Not started", and the message
@@ -780,8 +781,9 @@ Screen range (D28): the layout **must work from 320px** wide with no horizontal 
   `--spacing-1` gap. With the 1248px list (1280px minus the container's
   padding) that is 4 columns at full width, 3 at 1024px, 2 at 768px and 1 on a phone; 20rem would
   stop at 3. In rem, so a larger browser font size gives fewer, wider columns.
-- **Search results from 48rem:** a grid, `repeat(auto-fill, minmax(min(26rem, 100%), 1fr))`,
-  which gives 2 columns at 1280px.
+- **Search at every width (D183):** one column, centred and as wide as the add page
+  (`--container-inner-centered-max-width`), with the results under each other; a result is as
+  tall as its text needs, and at least its 2:3 poster.
 - **Show page from 48rem (D101):** poster · info · a right column with Your show and Where to
   watch that stays in view (`position: sticky`).
 - **Add page, account and login on tablet and desktop (D39):** one narrower column, centred, with

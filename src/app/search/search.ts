@@ -4,6 +4,7 @@ import {PageHeader} from '../shared/page-header/page-header';
 import {SearchField} from './search-field';
 import {TmdbApi} from '../tmdb/tmdb-api';
 import {ShowListEmpty} from '../shows/show-list-empty/show-list-empty';
+import {SearchResults} from './search-results';
 
 type SearchState = 'idle' | 'searching' | 'failed' | 'no-results' | 'results';
 
@@ -11,10 +12,17 @@ type SearchState = 'idle' | 'searching' | 'failed' | 'no-results' | 'results';
   imports: [
     PageHeader,
     SearchField,
-    ShowListEmpty
+    ShowListEmpty,
+    SearchResults
   ],
   selector: 'app-search',
   styles: `
+    :host {
+      width: 100%;
+      max-width: var(--container-inner-centered-max-width);
+      margin-inline: auto;
+    }
+
     .search-status {
       margin-top: var(--spacing-1);
       font-size: var(--font-size-small);
@@ -60,9 +68,7 @@ type SearchState = 'idle' | 'searching' | 'failed' | 'no-results' | 'results';
         />
       }
       @case ('results') {
-        @for (result of results(); track result.tmdbId) {
-          <p>{{ result.title }} {{ result.firstAirDate }}</p>
-        }
+        <app-search-results [results]="results()" />
       }
     }
   `,

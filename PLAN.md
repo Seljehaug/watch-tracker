@@ -17,7 +17,9 @@ an id TMDB doesn't have is a `404` (D177). Step 2, the search page, started 2026
 writes `q` to the address as you type, and the page's heading is hidden at every width
 (D178–D180). On 2026-12-05 the page searches TMDB through `TmdbApi` with an `httpResource` and
 shows its states – before typing, searching, no results, and an error with "Try again" – with
-the count in a live region (D181, D182); the result comes next. M2 is done but for E1
+the count in a live region (D181, D182), and the results stand under each other in a centred
+column, each with its poster's place, title and first year, and no country (D183, D184); the
+poster comes next. M2 is done but for E1
 and E3; E3 is best done after M3's posters (step 4).
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
@@ -1835,11 +1837,18 @@ Five steps first, each deployed on its own (D171):
       (`src/app/tmdb/`) with `search(query)`, an `httpResource` on `/api/tmdb/shows`, and the
       type `TmdbShow`; `Search` trims `q` into `query`, and keeps `searchResource` and `results`;
       a `state` – `idle`, `searching`, `failed`, `no-results` or `results` – picks what is shown,
-      with the status line always in the DOM and the empty states from `ShowListEmpty`. The
-      results are a plain list of titles until step 4. Tests by Claude: `search.spec.ts`; 243
-      pass, and each new one was seen failing on its own bug (eight breaks in a copy). Next: the
-      result and its placeholder rows, its details line, your own shows first and "Add
-      manually".
+      with the status line always in the DOM and the empty states from `ShowListEmpty`. Tests
+      by Claude: `search.spec.ts`; 243 pass, and each new one was seen failing on its own bug
+      (eight breaks in a copy). The same day the result (D183, D184): `Search` in a centred
+      column as wide as the add page; `SearchResults`, a list under each other; and
+      `SearchResult`, built like the card – the poster's place at its edge, 5rem wide (the
+      card's `$thumbnail-min-width`) and at least 2:3 tall, the title as an `<h2>` that is never
+      cut, and the first year in a `<time>` with the whole date. No new tests: nothing in it can
+      break unnoticed. Next: the poster – `NgOptimizedImage` in `fill` mode with a TMDB image
+      loader in `src/app/tmdb/`, which the card reuses in step 4 – and the placeholder rows;
+      then the details line, where the years' form ("2008–2013", and "Since 2022" or "2022–"
+      for a running show), a service's type (D176) and whether the episodes fit on a phone are
+      decided; your own shows first; and "Add manually".
 - [ ] 3. Adding from Search: a migration with `TmdbId`, `PosterPath` and `BackdropPath` on
       `Show` (D115), the two icon buttons (Want to watch, Watching), the result switching to "In
       your list", the message after adding – its "Set progress" goes to the edit page until the
@@ -2162,6 +2171,8 @@ reversed, mark it as superseded instead of deleting it.
 | D180 | 2026-12-04 | The field's navigations carry the router's `info` `SEARCH_FIELD_TYPING`, as Library's tabs carry theirs (D166), and `App` doesn't move focus for them. They run the router's view transition as any navigation does: skipping it (`skipTransition()` in `onViewTransitionCreated`) was tried and removed, chosen by the developer. After any other navigation to Search, `App` focuses the page's field rather than its `<h1>`. The clear button is the app's own – the `close` icon in a `button-close` named "Clear search", shown while the field has text, with only the icon lighting up on hover – and the browser's (`::-webkit-search-cancel-button`) is hidden. Whether the results should fade when they change is tried again once the page shows them. | Focus stays where the user types, which the header's field in step 5 needs. The fade between two near-identical pictures doesn't show while typing, and a skipped transition makes Angular log an `AbortError` in development; if the results' fade shows badly, CSS can turn it off without one. The browser's clear button can't be reached with Tab, is about 16px, has no name and is missing in Firefox; the app's has a 48px target and puts focus back in the field. A background on hover read as a grey block in the field's edge. |
 | D181 | 2026-12-05 | The search page's states come from its `httpResource` through one `computed`, `state`: `idle` (nothing to search for), `searching` (`isLoading()`, which includes `reloading`), `failed`, `no-results` and `results`, in that order. One status line, `role="status"`, is always in the DOM above them and says "Searching…", the count ("1 show", "4 shows") or, visually hidden, "No shows match “…”"; a failure is read out by its own `role="alert"`. Before typing, no results and the error are laid out with `ShowListEmpty`, the error as on Watching. "Try again" calls `reload()` and moves focus to the page's hidden `<h1>`, chosen by the developer over the field. The placeholder rows come with the result in step 4. | A reload keeps the resource's last answer, its error too, so `error()` is still set while it searches again; checking it first would leave the error on screen. A live region added together with its text isn't read out, and one line for every state means each is read once. Focus in the field would bring up a phone's keyboard over the results as they come; the `<h1>` is where Watching's "Try again" sends it. Step 5 moves the field to the header from 48rem, where `main input[type="search"]` – in `App` – no longer finds it. The placeholder rows take the result's shape, as the card's do (D153). |
 | D182 | 2026-12-05 | `TmdbApi.search(query)` takes a `Signal<string>` and returns an `httpResource` that reads it, with the query in `params` and no request for an empty one. `Search` keeps the address's name for its input, `q`, and trims it into `query`, which is what it searches for and shows; the resource is `searchResource`, and `results` is its value or `[]`, read behind `hasValue()`. Chosen with the developer. | The resource asks again when a signal it read changes, so it needs the signal, not its value. `params` encodes `&` and spaces. `q` is named as in the address; the trimmed query is needed by the messages, "Add manually" and the match with your own shows (steps 6 and 7), so it is trimmed once, in the page. `value()` throws when the request failed. |
+| D183 | 2026-12-05 | Search is one column at every width, centred and as wide as the add, login and account pages (`--container-inner-centered-max-width`, on `Search`'s host), with the results under each other and `--spacing-1` between them, chosen by the developer from four sketches at 1280px: that column centred, the same column from the left, two columns of at least 26rem (the mockup), and the centred column after step 5. Amends DESIGN.md §3, which had the 26rem grid from 48rem. Results may differ in height: a title is never cut, and equal heights only matter side by side. | A result is a ranked list item carried by its text, and one column reads top to bottom as on the phone. The page's empty states are centred already, so the page keeps one axis, and the width is an existing token. Watching's 18rem grid gave four narrow results, and two columns made the ranking less clear. Accepted: after step 5 the field sits top right and the results in the middle, as on Google and YouTube. A column from the left would have two axes beside the centred empty states. |
+| D184 | 2026-12-05 | A search result shows the poster, the title and the years, and not the country, chosen by the developer (amends D100 and DESIGN.md, whose result and button names carried it); the show page shows it. Before the details come it shows the first year, from `firstAirDate`. The poster's place is 5rem wide at every width, the card's `$thumbnail-min-width`, at least 2:3 tall and stretched when the title wraps. A poster that follows the result's width up to 7rem was tried and dropped, and the size is looked at again with real posters. A backdrop (TMDB's wide image) isn't used in results. | The years tell shows with the same title apart in nearly every case – the British and American The Office are 2001–2003 and 2005–2013 – and codes like `KR` must be known to be read. With nothing after the years, the end year coming with the details moves nothing. A wider poster made every result taller than its three lines of text, with empty room under them, and grey places don't show what a bigger poster gains. A backdrop is a scene without the title, is wide, and would need its own loader and a dimmed background for the text's contrast; it belongs on the show page (D101) and perhaps Watching (D115). |
 
 ## 7. Open questions
 
