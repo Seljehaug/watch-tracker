@@ -415,6 +415,11 @@ comes from the show's details when the result scrolls into view (D172, D173): it
 while it loads, and it is left out if the fetch fails. No channel. Shows in your list come first,
 and JustWatch is credited on the page.
 
+The poster is TMDB's, at the result's edge as on the card: `NgOptimizedImage` in `fill` mode,
+cropped with `object-fit: cover` when the title makes the result taller, and `alt=""`, since the
+title is beside it. Without one the grey place stays. Only the first result's poster has
+`priority`: it is the page's largest element when the page opens with a query (D185).
+
 - **In your list:** "In your list · Watching · S04 E12" in accent, with a check icon, and no
   buttons. The link goes to `/shows/:showId`.
 - **Not in your list:** two icon buttons on the right, above the link. The bookmark adds the show

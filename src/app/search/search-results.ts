@@ -18,7 +18,8 @@ import {SearchResult} from './search-result';
     <ul class="search-results" role="list">
       @for (result of results(); track result.tmdbId) {
         <li>
-          <app-search-result [result]="result" />
+          <!-- The first poster loads at once: it is the LCP when the page opens with a query. -->
+          <app-search-result [result]="result" [priority]="$first" />
         </li>
       }
     </ul>
