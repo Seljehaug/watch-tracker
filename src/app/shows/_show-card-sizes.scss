@@ -1,6 +1,6 @@
 // The show card's sizes and layout. ShowCard and ShowListSkeleton include the layout, so a
-// placeholder has the card's shape; EpisodeStepper takes its value width from here, and
-// SearchResult its poster width and title line height. Sass values,
+// placeholder has the card's shape; EpisodeStepper takes its value width from here, and the
+// search results their poster width and line heights. Sass values,
 // since the container queries need them.
 @use 'sass:math';
 @use '../../styles/sizes';

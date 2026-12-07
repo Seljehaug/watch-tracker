@@ -420,11 +420,21 @@ cropped with `object-fit: cover` when the title makes the result taller, and `al
 title is beside it. Without one the grey place stays. Only the first result's poster has
 `priority`: it is the page's largest element when the page opens with a query (D185).
 
-- **In your list:** "In your list · Watching · S04 E12" in accent, with a check icon, and no
-  buttons. The link goes to `/shows/:showId`.
-- **Not in your list:** two icon buttons on the right, above the link. The bookmark adds the show
-  to Want to watch, and the plus adds it to Watching without progress (D100). One is outlined and
-  one quiet accent, each `--touch-target` square. They show icons only on every size. Their
+Its shape is the card's (D187): the poster at the edge, as wide as on the card (D150) and
+narrower on the narrowest (D164); the title and the lines under it at the top; and a row at the
+bottom, at least `--touch-target` high, with the two buttons or "In your list". From about 26rem
+wide the buttons go to the right of the text, centred in its height, as the stepper does on a
+wide card (D151), and the poster is a whole 2:3 poster; "In your list" stays under the text. The
+shape comes with its content: until the buttons do (M3 step 3), the poster is 5rem wide.
+
+- **In your list:** "In your list · Watching · S04 E12" in accent, with a check icon, in the row
+  at the bottom, and no buttons. The link goes to `/shows/:showId`.
+- **Not in your list:** two icon buttons in the row at the bottom, each half of it, above the
+  link; on a wide result each is `--touch-target` square, beside the text. The bookmark adds the
+  show to Want to watch, and the plus adds it to Watching without progress (D100). One is
+  outlined and one quiet accent, with the corners of the app's other buttons – never one pill
+  like the stepper's, so adding doesn't look like stepping (D187). They show icons only on every
+  size. Their
   accessible names carry the title and year: "Add The Office (2001) to Watching".
   The link goes to `/shows/tmdb/:tmdbId`.
 - **While adding:** the pressed button is busy (`aria-disabled`, so it keeps focus). Once the
@@ -787,8 +797,9 @@ Screen range (D28): the layout **must work from 320px** wide with no horizontal 
   padding) that is 4 columns at full width, 3 at 1024px, 2 at 768px and 1 on a phone; 20rem would
   stop at 3. In rem, so a larger browser font size gives fewer, wider columns.
 - **Search at every width (D183):** one column, centred and as wide as the add page
-  (`--container-inner-centered-max-width`), with the results under each other; a result is as
-  tall as its text needs, and at least its 2:3 poster.
+  (`--container-inner-centered-max-width`), with the results under each other. A result has the
+  card's shape, with its buttons in a row at the bottom on a phone and beside the text from about
+  26rem (D187).
 - **Show page from 48rem (D101):** poster · info · a right column with Your show and Where to
   watch that stays in view (`position: sticky`).
 - **Add page, account and login on tablet and desktop (D39):** one narrower column, centred, with

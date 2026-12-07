@@ -5,6 +5,7 @@ import {SearchField} from './search-field';
 import {TmdbApi} from '../tmdb/tmdb-api';
 import {ShowListEmpty} from '../shows/show-list-empty/show-list-empty';
 import {SearchResults} from './search-results';
+import {SearchResultsSkeleton} from './search-results-skeleton';
 
 type SearchState = 'idle' | 'searching' | 'failed' | 'no-results' | 'results';
 
@@ -13,7 +14,8 @@ type SearchState = 'idle' | 'searching' | 'failed' | 'no-results' | 'results';
     PageHeader,
     SearchField,
     ShowListEmpty,
-    SearchResults
+    SearchResults,
+    SearchResultsSkeleton
   ],
   selector: 'app-search',
   styles: `
@@ -47,6 +49,9 @@ type SearchState = 'idle' | 'searching' | 'failed' | 'no-results' | 'results';
           heading="Find a show"
           description="Search to add a show to your list, or to check if it's already there."
         />
+      }
+      @case ('searching') {
+        <app-search-results-skeleton />
       }
       @case ('failed') {
         <app-show-list-empty

@@ -6,13 +6,9 @@ import {SearchResult} from './search-result';
   imports: [SearchResult],
   selector: 'app-search-results',
   styles: `
-    .search-results {
-      display: flex;
-      flex-direction: column;
-      gap: var(--spacing-1);
-      margin-top: var(--spacing-1);
-      list-style: none;
-    }
+    @use 'search-result-layout' as result;
+
+    @include result.list;
   `,
   template: `
     <ul class="search-results" role="list">

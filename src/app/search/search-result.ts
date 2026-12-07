@@ -11,39 +11,21 @@ import {NgOptimizedImage} from '@angular/common';
   providers: [provideTmdbPosterLoader()],
   styles: `
     @use '../shows/show-card-sizes' as card;
+    @use 'search-result-layout' as result;
+
+    @include result.layout;
 
     :host {
       display: block;
     }
 
-    .search-result {
-      display: flex;
-    }
-
-    // Against the result's edge, as on the card. At least 2:3 tall, and taller when the title wraps.
     .poster {
-      flex: none;
-      width: card.$thumbnail-min-width;
-      aspect-ratio: 2 / 3;
-      // The result's radius less its border.
-      border-start-start-radius: calc(var(--border-radius) - 1px);
-      border-end-start-radius: calc(var(--border-radius) - 1px);
-      background: var(--color-placeholder);
       position: relative;
       overflow: hidden;
 
       img {
         object-fit: cover;
       }
-    }
-
-    .result-info {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: var(--spacing-half);
-      padding: var(--spacing-1);
     }
 
     .result-title {
