@@ -26,10 +26,18 @@ import { Component } from '@angular/core';
       margin-block: calc((card.$title-line-height - 1) * var(--font-size-medium) / 2);
     }
 
-    .skeleton-year {
-      width: 2.5rem;
+    .skeleton-year,
+    .skeleton-genres {
       height: var(--font-size-small);
       margin-block: calc((card.$details-line-height - 1) * var(--font-size-small) / 2);
+    }
+
+    .skeleton-year {
+      width: 2.5rem;
+    }
+
+    .skeleton-genres {
+      width: 7rem;
     }
   `,
   template: `
@@ -40,6 +48,7 @@ import { Component } from '@angular/core';
           <div class="result-info">
             <div class="skeleton-line skeleton-title"></div>
             <div class="skeleton-line skeleton-year"></div>
+            <div class="skeleton-line skeleton-genres"></div>
           </div>
         </div>
       }

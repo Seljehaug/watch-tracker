@@ -56,6 +56,12 @@ import {NgOptimizedImage} from '@angular/common';
             <time [dateTime]="result().firstAirDate">{{ year }}</time>
           </p>
         }
+
+        @if (genres(); as genres) {
+          <p class="result-meta">
+            {{ genres }}
+          </p>
+        }
       </div>
     </article>
   `,
@@ -66,4 +72,6 @@ export class SearchResult {
 
   // The date is in the format of "2008-01-20", and missing when TMDB has none.
   protected readonly firstYear = computed(() => this.result().firstAirDate?.slice(0, 4));
+
+  protected readonly genres = computed(() => this.result().genres.join(', '));
 }

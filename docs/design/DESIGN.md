@@ -412,8 +412,9 @@ wraps to two lines and is never cut, since four shows are called The Office. The
 years and the seasons in two tones, the years in the text colour and the seasons muted, with no
 sign between – "2019–2022  3 seasons", "1998  1 season", or "2020–  4 seasons" for a show still
 running: the first year at once, from the search, and the rest with the details, added after it
-so the year stays put (D175, D188, D189) – and no country (D184). Then up to two genres by TMDB's
-names, from the search – "Sci-Fi & Fantasy, Drama" – wrapping rather than cut (D189, D190). Under them, where it streams in Norway, by name
+so the year stays put (D175, D188, D189) – and no country (D184). Then all its genres by TMDB's
+names, in TMDB's order, from the search – "Drama, Mystery, Sci-Fi & Fantasy" – on a line that
+wraps rather than cuts, and none when it has none (D189–D191). Under them, where it streams in Norway, by name
 (text, no logos), with "(free)" after a free service – "NRK TV (free), Strim" – or "Not streaming
 in Norway". The details come when the result scrolls into view (D172, D173); the services' line
 keeps its height, empty, while they load and if the fetch fails, so nothing under it moves (D188).

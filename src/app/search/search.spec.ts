@@ -18,6 +18,7 @@ const aShow = (tmdbId: number): TmdbShow => ({
   tmdbId,
   title: `Show ${tmdbId}`,
   originCountries: ['US'],
+  genres: [],
 });
 
 describe('Search', () => {

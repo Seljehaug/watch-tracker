@@ -3,6 +3,7 @@ export interface TmdbShow {
   readonly title: string;
   readonly firstAirDate?: string;
   readonly originCountries: string[];
+  readonly genres: string[];
   readonly posterPath?: string;
   readonly backdropPath?: string;
 }
