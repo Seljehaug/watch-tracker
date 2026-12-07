@@ -62,12 +62,12 @@ public class TmdbEndpointsTests : IClassFixture<ApiFactory>
               "results": [
                 {
                   "id": 95396, "name": "Severance", "original_name": "Severance", "first_air_date": "2022-02-17",
-                  "origin_country": ["US"], "poster_path": "/poster.jpg", "backdrop_path": "/backdrop.jpg",
+                  "origin_country": ["US"], "genre_ids": [], "poster_path": "/poster.jpg", "backdrop_path": "/backdrop.jpg",
                   "overview": "Mark leads a team of office workers…", "popularity": 50.1
                 },
                 {
                   "id": 300001, "name": "Untitled Severance Spin-off", "first_air_date": "",
-                  "origin_country": [], "poster_path": null, "backdrop_path": null
+                  "origin_country": [], "genre_ids": [], "poster_path": null, "backdrop_path": null
                 }
               ],
               "total_pages": 1,
@@ -82,11 +82,34 @@ public class TmdbEndpointsTests : IClassFixture<ApiFactory>
             [
               {
                 "tmdbId": 95396, "title": "Severance", "firstAirDate": "2022-02-17",
-                "originCountries": ["US"], "posterPath": "/poster.jpg", "backdropPath": "/backdrop.jpg"
+                "originCountries": ["US"], "genres": [], "posterPath": "/poster.jpg", "backdropPath": "/backdrop.jpg"
               },
-              { "tmdbId": 300001, "title": "Untitled Severance Spin-off", "originCountries": [] }
+              { "tmdbId": 300001, "title": "Untitled Severance Spin-off", "originCountries": [], "genres": [] }
             ]
             """, json);
+    }
+
+    // TMDB's search sends the genres' ids only. They become TMDB's names in TMDB's order, and an id
+    // the API doesn't know is left out rather than failing the search.
+    [Fact]
+    public async Task SearchShows_ReturnsTheGenresByName()
+    {
+        factory.Tmdb.ResponseJson = """
+            {
+              "results": [
+                {
+                  "id": 1399, "name": "Game of Thrones", "first_air_date": "2011-04-17", "origin_country": ["US"],
+                  "genre_ids": [10765, 18, 99999, 10759], "poster_path": null, "backdrop_path": null
+                }
+              ]
+            }
+            """;
+        var client = await factory.CreateLoggedInClientAsync();
+
+        var json = await client.GetStringAsync("/api/tmdb/shows?query=thrones", TestContext.Current.CancellationToken);
+
+        var genres = JsonNode.Parse(json)![0]!["genres"]!.ToJsonString();
+        AssertJsonEquals("""["Sci-Fi & Fantasy", "Drama", "Action & Adventure"]""", genres);
     }
 
     // Without append_to_response the streaming services would be missing from TMDB's answer.

@@ -52,6 +52,7 @@ public record TmdbSearchResult(
     string Name,
     string? FirstAirDate,
     List<string> OriginCountry,
+    List<int> GenreIds,
     string? PosterPath,
     string? BackdropPath
 );

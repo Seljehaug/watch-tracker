@@ -5,6 +5,7 @@ public record TmdbShowModel(
     string Title,
     string? FirstAirDate,
     List<string> OriginCountries,
+    List<string> Genres,
     string? PosterPath,
     string? BackdropPath)
 {
@@ -16,6 +17,7 @@ public record TmdbShowModel(
             ? null
             : result.FirstAirDate,
         OriginCountries: result.OriginCountry,
+        Genres: TmdbGenres.NamesFor(result.GenreIds),
         PosterPath: result.PosterPath,
         BackdropPath: result.BackdropPath
     );
