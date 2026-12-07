@@ -280,7 +280,8 @@ Finished and Dropped cards have no buttons, so the whole card opens the show.
      an ellipsis (`line-clamp`), so long titles can still be told apart; screen readers get the
      whole title. Every card has room for the second line (D149). The heading lets screen-reader
      users jump from show to show; it is styled as above, not as a page heading.
-   - Meta line – `Service · relative time`, small and muted.
+   - Meta line – the service and the relative time, small, in two tones with no sign between:
+     the service in the text colour, the time muted (D189).
    - Progress – shown **once** (D35), at the bottom of the column: in the middle of the
      stepper's pill, which spans the column (see next, D163), or, on cards without one, as plain
      text at the text's edge, lined up with the title and as tall as the stepper. Tabular,
@@ -303,10 +304,10 @@ Content per status:
 
 | Status        | Bottom of the card                     | Screen-reader text                | Meta                              |
 | ------------- | -------------------------------------- | --------------------------------- | --------------------------------- |
-| Watching      | `− S02 E05 +`                          | Last watched: season 2, episode 5 | `Apple TV+ · Yesterday`           |
-| Want to watch | `− Not started +` (muted, − disabled)  | (the visible text)                | `Netflix · Added 2 weeks ago`     |
-| Finished      | `S04 E10` as plain text                | Ended at season 4, episode 10     | `HBO Max · Finished in March`     |
-| Dropped       | `S01 E04` as plain text                | Stopped at season 1, episode 4    | `Prime Video · Dropped last year` |
+| Watching      | `− S02 E05 +`                          | Last watched: season 2, episode 5 | `Apple TV+  Yesterday`            |
+| Want to watch | `− Not started +` (muted, − disabled)  | (the visible text)                | `Netflix  Added 2 weeks ago`      |
+| Finished      | `S04 E10` as plain text                | Ended at season 4, episode 10     | `HBO Max  Finished in March`      |
+| Dropped       | `S01 E04` as plain text                | Stopped at season 1, episode 4    | `Prime Video  Dropped last year`  |
 
 ### Episode stepper on the card
 
@@ -407,12 +408,16 @@ the query as the title.
 
 Built like the show card, with a surface, a border, and the title's link stretched over the whole
 result (D51). It holds the poster, then the title: an `<h2>` with a link to the show page, which
-wraps to two lines and is never cut, since four shows are called The Office. Then the years – the
-first at once, from the search, and the rest with the details (D175) – and no country (D184), and
-a line with where it streams in Norway (text, no logos) and its seasons and
-episodes – "Netflix, HBO Max · 3 seasons · 29 episodes", or "Not streaming in Norway". That line
-comes from the show's details when the result scrolls into view (D172, D173): its room is kept
-while it loads, and it is left out if the fetch fails. No channel. Shows in your list come first,
+wraps to two lines and is never cut, since four shows are called The Office. Then a line with the
+years and the seasons in two tones, the years in the text colour and the seasons muted, with no
+sign between – "2019–2022  3 seasons", "1998  1 season", or "2020–  4 seasons" for a show still
+running: the first year at once, from the search, and the rest with the details, added after it
+so the year stays put (D175, D188, D189) – and no country (D184). Then up to two genres by short
+names, from the search – "Action, Sci-Fi" (D189). Under them, where it streams in Norway, by name
+(text, no logos), with "(free)" after a free service – "NRK TV (free), Strim" – or "Not streaming
+in Norway". The details come when the result scrolls into view (D172, D173); the services' line
+keeps its height, empty, while they load and if the fetch fails, so nothing under it moves (D188).
+No channel, no rating (the show page has TMDB's, D189), and no dots. Shows in your list come first,
 and JustWatch is credited on the page.
 
 The poster is TMDB's, at the result's edge as on the card: `NgOptimizedImage` in `fill` mode,
@@ -427,8 +432,11 @@ wide the buttons go to the right of the text, centred in its height, as the step
 wide card (D151), and the poster is a whole 2:3 poster; "In your list" stays under the text. The
 shape comes with its content: until the buttons do (M3 step 3), the poster is 5rem wide.
 
-- **In your list:** "In your list · Watching · S04 E12" in accent, with a check icon, in the row
-  at the bottom, and no buttons. The link goes to `/shows/:showId`.
+- **In your list:** a label with the status – accent text on `--color-accent-soft`, no check –
+  and the episode beside it in the text colour: "[Watching] S04 E12", "[Want to watch]" (D189).
+  It stands in the row at the bottom, with no buttons. Screen readers get "In your list:
+  Watching, season 4, episode 12" as hidden text, and the visible episode is `aria-hidden`, as on
+  the card. The link goes to `/shows/:showId`.
 - **Not in your list:** two icon buttons in the row at the bottom, each half of it, above the
   link; on a wide result each is `--touch-target` square, beside the text. The bookmark adds the
   show to Want to watch, and the plus adds it to Watching without progress (D100). One is
@@ -438,7 +446,7 @@ shape comes with its content: until the buttons do (M3 step 3), the poster is 5r
   accessible names carry the title and year: "Add The Office (2001) to Watching".
   The link goes to `/shows/tmdb/:tmdbId`.
 - **While adding:** the pressed button is busy (`aria-disabled`, so it keeps focus). Once the
-  server answers, the result switches to "In your list · Watching · Not started", and the message
+  server answers, the result switches to its label – "[Watching] Not started" – and the message
   below appears.
 
 ### First-visit tip
@@ -485,10 +493,11 @@ The not-found guard (D53) moves here from the edit route. The page has two parts
 
 - **The show:** TMDB's backdrop across the top, fading into the background, then the poster, the
   title (`<h1 tabindex="-1">`), the years and state ("Returning series"), seasons and episodes,
-  genres and the TMDB score. After that come About (the overview) and Seasons, with one row per
+  genres and TMDB's score – from 1 to 10 with one decimal, named as TMDB's, with its number of
+  votes (D189). After that come About (the overview) and Seasons, with one row per
   season showing its episodes and year, and "You're at E07 of 10" on yours.
-  - From M4: Where to watch in Norway, as text chips, with "Included with a subscription · Data
-    from JustWatch". TMDB requires the JustWatch credit.
+  - From M4: Where to watch in Norway, as text chips, with "Included with a subscription" and
+    "Data from JustWatch" in two tones, no dot between (D189). TMDB requires the JustWatch credit.
   - Both images are decorative (`alt=""`). On phones the title sits below the image, so it never
     lands on a light picture.
   - Not here: cast, trailers, reviews, similar shows (§1).
@@ -504,7 +513,7 @@ early, as you usually come from the list to update. From 48rem the poster is on 
 info in the middle, and Your show and Where to watch are in a right column that stays in view
 (`position: sticky`).
 
-A manual show has no images and no TMDB parts. It says "Added manually · not linked to TMDB", with
+A manual show has no images and no TMDB parts. It says "Added manually, not linked to TMDB", with
 a "Find on TMDB" link that links the show to TMDB (M3).
 
 **Saving in Your show (D102):**

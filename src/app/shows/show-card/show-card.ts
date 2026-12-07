@@ -20,7 +20,6 @@ import {ProgressPipe, toSpokenSeasonAndEpisode} from '../progress-pipe';
     :host {
       display: block;
       height: 100%;
-      --show-details-separator-size: 3px;
     }
 
     .show-card {
@@ -95,20 +94,11 @@ import {ProgressPipe, toSpokenSeasonAndEpisode} from '../progress-pipe';
       color: var(--color-text-muted);
     }
 
-    .show-details-separator {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      flex-shrink: 0;
-      width: var(--show-details-separator-size);
-      height: var(--show-details-separator-size);
-      border-radius: 50%;
-      background: var(--color-text-muted);
-    }
-
-    // Truncate the service, not the date – the date is the shorter, fixed-length part.
+    // In the text colour beside the muted date: two tones, no sign between (D189). Truncate the
+    // service, not the date – the date is the shorter, fixed-length part.
     .streaming-service {
       min-width: 0;
+      color: var(--color-text);
       overflow: hidden;
       text-overflow: ellipsis;
     }
@@ -129,7 +119,6 @@ import {ProgressPipe, toSpokenSeasonAndEpisode} from '../progress-pipe';
           <div class="show-details">
             @if (show().service; as service) {
               <span class="streaming-service">{{ serviceName(service) }}</span>
-              <div class="show-details-separator"></div>
             }
 
             <time class="updated-at" [dateTime]="show().updatedAt">
