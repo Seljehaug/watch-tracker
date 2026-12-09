@@ -1,11 +1,14 @@
 import {Component, computed, input} from '@angular/core';
 import {TmdbShow} from '../tmdb/tmdb-show';
+import {toYears} from '../tmdb/tmdb-show-format';
 import {provideTmdbPosterLoader} from '../tmdb/tmdb-poster-loader';
 import {NgOptimizedImage} from '@angular/common';
+import {SearchResultDetails} from './search-result-details';
 
 @Component({
   imports: [
-    NgOptimizedImage
+    NgOptimizedImage,
+    SearchResultDetails
   ],
   selector: 'app-search-result',
   providers: [provideTmdbPosterLoader()],
@@ -14,6 +17,7 @@ import {NgOptimizedImage} from '@angular/common';
     @use 'search-result-layout' as result;
 
     @include result.layout;
+    @include result.details;
 
     :host {
       display: block;
@@ -33,12 +37,6 @@ import {NgOptimizedImage} from '@angular/common';
       font-weight: 600;
       line-height: card.$title-line-height;
     }
-
-    .result-meta {
-      font-size: var(--font-size-small);
-      color: var(--color-text-muted);
-      font-variant-numeric: tabular-nums;
-    }
   `,
   template: `
     <article class="search-result card">
@@ -51,16 +49,26 @@ import {NgOptimizedImage} from '@angular/common';
       <div class="result-info">
         <h2 class="result-title">{{ result().title }}</h2>
 
-        @if (firstYear(); as year) {
-          <p class="result-meta">
-            <time [dateTime]="result().firstAirDate">{{ year }}</time>
-          </p>
-        }
+        @defer (on viewport) {
+          <app-search-result-details
+            [tmdbId]="result().tmdbId"
+            [firstAirDate]="result().firstAirDate"
+            [genres]="result().genres"
+          />
+        } @placeholder {
+          <div class="result-details">
+            @if (firstYear(); as year) {
+              <p class="result-meta result-years">
+                <time [dateTime]="result().firstAirDate">{{ year }}</time>
+              </p>
+            }
 
-        @if (genres(); as genres) {
-          <p class="result-meta">
-            {{ genres }}
-          </p>
+            @if (genreLine(); as genres) {
+              <p class="result-meta">{{ genres }}</p>
+            }
+
+            <p class="result-meta result-services"></p>
+          </div>
         }
       </div>
     </article>
@@ -70,8 +78,6 @@ export class SearchResult {
   readonly result = input.required<TmdbShow>();
   readonly priority = input(false);
 
-  // The date is in the format of "2008-01-20", and missing when TMDB has none.
-  protected readonly firstYear = computed(() => this.result().firstAirDate?.slice(0, 4));
-
-  protected readonly genres = computed(() => this.result().genres.join(', '));
+  protected readonly firstYear = computed(() => toYears(this.result().firstAirDate));
+  protected readonly genreLine = computed(() => this.result().genres.join(', '));
 }

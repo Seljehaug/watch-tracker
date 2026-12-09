@@ -2,6 +2,7 @@ import {Service, Signal} from '@angular/core';
 import {httpResource} from '@angular/common/http';
 
 import {TmdbShow} from './tmdb-show';
+import {TmdbShowDetails} from './tmdb-show-details';
 
 @Service()
 export class TmdbApi {
@@ -10,6 +11,12 @@ export class TmdbApi {
       const searchTerm = query();
       if (!searchTerm) return undefined; // No query, no request
       return { url: '/api/tmdb/shows', params: { query: searchTerm } };
+    });
+  }
+
+  details(tmdbId: Signal<number>) {
+    return httpResource<TmdbShowDetails>(() => {
+      return { url: `/api/tmdb/shows/${tmdbId()}` };
     });
   }
 }

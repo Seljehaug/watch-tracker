@@ -4,7 +4,7 @@
 > code and `git log`, and update it when a task is finished or a decision is made. If the plan and
 > the code disagree, the code is the truth – fix the plan.
 
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-08
 **Current milestone:** M3 – Search and show details (TMDB), started 2026-12-02 (D169–D171):
 search stays a page, the API calls TMDB with the token as a secret, and M3 goes in five steps.
 A search result fetches its show's details when it scrolls into view and shows the streaming
@@ -26,7 +26,8 @@ on a phone and beside the text on a wide result (D187), and the placeholder rows
 shape; the details line comes next, its form settled the same day (D188), and a second round
 gave the result genres and "In your list" as a label, and took the dots out of the app
 (D189). The genres keep TMDB's names, from a fixed list in the API (D190), and a result shows
-all of them (D191). M2 is done but for E1
+all of them (D191). On 2026-12-08 the details line's deferred part was settled: it shows the
+years', the genres' and the services' lines (D192). M2 is done but for E1
 and E3; E3 is best done after M3's posters (step 4).
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
@@ -1883,9 +1884,27 @@ Five steps first, each deployed on its own (D171):
       seen failing on each of five breaks in a copy. Then the genres line: `SearchResult` shows
       all of a show's genres on a line of their own, wrapping, and none when it has none (D191),
       and the placeholder rows have a bar for it, written by Claude when asked. No new tests:
-      nothing in it can break unnoticed. Next: the details line – the type and `TmdbApi.details`,
-      the line's text as functions, `SearchResultDetails` with an `httpResource`, and
-      `@defer (on viewport)` in `SearchResult`; your own shows first; and "Add manually".
+      nothing in it can break unnoticed. On 2026-12-08 and 09 the details line's first two
+      parts: `TmdbShowDetails` (`src/app/tmdb/`), with TMDB's six statuses as the type
+      `TmdbShowStatus` and the services as `TmdbStreamingService`, and `TmdbApi.details(tmdbId)`,
+      an `httpResource` on `/api/tmdb/shows/{tmdbId}`; and the lines' text in
+      `tmdb-show-format.ts` – `toYears`, `toSeasons` and `toServices`, each taking the
+      details or nothing before they come. A show counts as running for `Returning Series` and
+      `In Production` only, so a status TMDB adds is shown as ended. Claude fixed `toServices`,
+      `toYears` and `toSeasons` when asked. Tests by Claude: `tmdb-show-format.spec.ts`;
+      262 pass, and each new one was seen failing on its own bug (sixteen breaks in a copy).
+      The same day the details line itself: `SearchResultDetails` (`src/app/search/`), started by
+      the developer and finished by Claude when asked, fetches the details with
+      `TmdbApi.details` and shows the three lines – the years in the text colour and the seasons
+      muted, the genres, and the services, a line that keeps its height empty (`min-height: 1lh`).
+      `SearchResult` wraps it in `@defer (on viewport)`; the `@placeholder`, written by Claude when
+      asked, shows the first year, the genres and the services' line empty, with the same classes
+      from a `details` mixin in `_search-result-layout.scss`, so nothing moves when the part
+      comes (D192). The part is a lazy chunk of its own. Tried by the developer: only the results
+      in view fetch their details, and more as they scroll in. No new tests: in TestBed the
+      viewport trigger never fires, and `search.spec.ts`'s `verify()` fails when a result fetches
+      at once – as three of its tests did before the `@defer`. Next: your own shows first; and
+      "Add manually".
 - [ ] 3. Adding from Search: a migration with `TmdbId`, `PosterPath` and `BackdropPath` on
       `Show` (D115), the two icon buttons (Want to watch, Watching), the result switching to "In
       your list", the message after adding – its "Set progress" goes to the edit page until the
@@ -2217,6 +2236,7 @@ reversed, mark it as superseded instead of deleting it.
 | D189 | 2026-12-07 | **Its genres amended by D190 and D191: TMDB's names, and all of them.** A search result's content, second round, chosen by the developer from sketches at 390px after comparing with a streaming guide they use (amends D100, D187, D188 and DESIGN.md): the title; the years and the seasons on one line in two tones – the years in the text colour, the seasons muted – with no sign between ("2019–2022  3 seasons"); up to two genres, the first in TMDB's order, by short names on a line of their own ("Action, Sci-Fi"); the services; and the row at the bottom. A show in your list has a label with its status – `--color-accent-soft` behind accent text, no check – and its episode beside it in the text colour ("[Watching] S03 E02", "[Want to watch]"). The genres' short names come from a fixed list of TMDB's 16 TV genre ids – Action for Action & Adventure, Sci-Fi for Sci-Fi & Fantasy, War for War & Politics, the rest as TMDB names them – in the API, which sends them with the search; an id not in the list is left out. No rating in a result: the show page shows TMDB's, from 1 to 10 with one decimal, named as TMDB's and with its number of votes. No dots anywhere in the app: the card's meta line has the service in the text colour and the date muted, as the years and the seasons. | The developer wanted a result to say what kind of show it is, and the seasons when there is room. TMDB's genre names for TV are long – a cut "Action & Adven…" looked bad – and the 16 ids haven't changed in years, so a fixed list costs less than fetching TMDB's list and gives short names. The genres come with the search, so their own line never moves; on the years' line the end year would push them along when the details come. The dot between parts was disliked; two tones separate without a sign, and the same rule on the card keeps the app alike. A label reads as a status, not a link – accent text alone looks like one – and the episode beside it in the text colour reads as the card's progress; a second label for the episode looked like a piece of the stepper. TMDB's rating is its users' vote, not IMDb's, which needs IMDb's own paid API; shown as a lone star it would be read as IMDb's, it must be hidden when few have voted – many Norwegian shows – so it couldn't always be there, and the show page has room to say whose it is and how many voted. Rejected: the rating on the poster, the description (D188's sketch), and everything on one line. |
 | D190 | 2026-12-07 | **"Up to two" amended by D191: all of them.** A search result's genres are TMDB's names – "Sci-Fi & Fantasy", "Action & Adventure" and "War & Politics" as well as the 13 short ones – not short names of the app's own, chosen by the developer (amends D189 and DESIGN.md). Up to two, wrapping rather than cut. The API keeps TMDB's 16 TV genre ids and names in a fixed list, `TmdbGenres`, rather than fetching TMDB's genre list (`/3/genre/tv/list`), also chosen by the developer; an id not in it is left out. | TMDB has merged genres for TV: the data says a show is sci-fi or fantasy, not which. "Sci-Fi" for Game of Thrones was wrong, and "War" for a show about politics would be; splitting a merged genre in two would claim both of every show. The other 13 names are short already. Fetching the list is usual where the names come in several languages or should keep up without upkeep; here TMDB is asked in English (D174), the 16 ids haven't changed in years, and an id TMDB adds is left out without failing the search. Fetching would take a second call, a cache, a choice of what a search does when the list fails, and a fake TMDB that answers per address. Worth a second look if the genres are ever shown in Norwegian. |
 | D191 | 2026-12-07 | A search result shows all of a show's genres, in TMDB's order, on their line, which wraps when they don't fit; no line when it has none. Chosen by the developer, after counting with real searches (amends D189, D190 and DESIGN.md). | TMDB's order doesn't put the main genre first: Stranger Things is "Action & Adventure, Mystery, Sci-Fi & Fantasy", and Severance's Sci-Fi & Fantasy is third too, so the first two would drop what says most about them, and TMDB doesn't say which matter most. Among the first five results of 25 searches, 109 in all, two thirds had two genres or fewer and the rest three or four – the big sci-fi and action shows, with the long names, which take two lines on a phone and sometimes three at 320px. Results differ in height already (D183), the genres come with the search so nothing moves, and nothing is cut. Accepted: the services' line one line further down on those results. |
+| D192 | 2026-12-08 | A search result's deferred part, `SearchResultDetails`, shows all three lines under the title – the years and the seasons, the genres, and the services – chosen by the developer. It takes `tmdbId`, `firstAirDate` and `genres` as inputs and fetches the details itself with an `httpResource`. The `@defer (on viewport)` block's `@placeholder` in `SearchResult` shows the same three lines from the search – the first year, the genres and the services' line empty – as the part does while it loads and when the fetch fails, so nothing changes when it is created. | The genres sit between the two lines the details fill (D189), and a `@defer` block holds what stands together; one part per result keeps it to one fetch. The order chosen from the sketches stays. Accepted: the first year and the genres written in two templates. Rejected: the genres moved under the title, so only the years' and the services' lines are deferred – it would change the order for the code's sake; and two deferred parts, which would fetch twice. |
 
 ## 7. Open questions
 

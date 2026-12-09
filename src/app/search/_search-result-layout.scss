@@ -35,3 +35,32 @@
     padding: var(--spacing-1);
   }
 }
+
+@mixin details {
+  .result-details {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-half);
+  }
+
+  .result-meta {
+    font-size: var(--font-size-small);
+    line-height: card.$details-line-height;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .result-years {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--spacing-half);
+
+    time {
+      color: var(--color-text);
+    }
+  }
+
+  .result-services {
+    min-height: 1lh;
+  }
+}
