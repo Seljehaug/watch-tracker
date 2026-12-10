@@ -4,7 +4,7 @@
 > code and `git log`, and update it when a task is finished or a decision is made. If the plan and
 > the code disagree, the code is the truth – fix the plan.
 
-**Last updated:** 2026-12-08
+**Last updated:** 2026-12-10
 **Current milestone:** M3 – Search and show details (TMDB), started 2026-12-02 (D169–D171):
 search stays a page, the API calls TMDB with the token as a secret, and M3 goes in five steps.
 A search result fetches its show's details when it scrolls into view and shows the streaming
@@ -27,7 +27,9 @@ shape; the details line comes next, its form settled the same day (D188), and a 
 gave the result genres and "In your list" as a label, and took the dots out of the app
 (D189). The genres keep TMDB's names, from a fixed list in the API (D190), and a result shows
 all of them (D191). On 2026-12-08 the details line's deferred part was settled: it shows the
-years', the genres' and the services' lines (D192). M2 is done but for E1
+years', the genres' and the services' lines (D192). On 2026-12-09 your own shows in Search were
+settled: matched in the browser by the start of a word of the title, first, with the label (D193),
+and on 2026-12-10 they came, shown at once while TMDB searches and when it fails. M2 is done but for E1
 and E3; E3 is best done after M3's posters (step 4).
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
@@ -1903,11 +1905,27 @@ Five steps first, each deployed on its own (D171):
       comes (D192). The part is a lazy chunk of its own. Tried by the developer: only the results
       in view fetch their details, and more as they scroll in. No new tests: in TestBed the
       viewport trigger never fires, and `search.spec.ts`'s `verify()` fails when a result fetches
-      at once – as three of its tests did before the `@defer`. Next: your own shows first; and
-      "Add manually".
+      at once – as three of its tests did before the `@defer`. On 2026-12-09 how your own shows
+      come into Search was settled in a round of questions (D193): matched in the browser in
+      `ShowStore`'s list by the start of a word of the title, all of them first in the one list,
+      best match first, with the label and no TMDB lines until step 3 merges a show with TMDB's
+      id into its TMDB result. On 2026-12-10 your own shows came (D193): `matchShows`
+      (`src/app/search/match-shows.ts`), a pure function written by Claude when asked, which
+      lowers the case, leaves out apostrophes and reads anything else but letters and digits as a
+      space; `ShowStore.sortedShows`, latest changed first; and `SearchResultOwnShow`, finished by
+      Claude when asked – the empty poster place, the title linking to the edit page, and the
+      label from `toStatusLabel` with the episode for Watching and Dropped, read out once as "In
+      your list: Watching, season 4, episode 12". The card's stretched link, focus and hover are
+      a mixin, `link-over-card` in `_show-card-sizes.scss`, which the card and your result
+      include. `SearchResults` holds both kinds in one list and shows none when it would be
+      empty; `Search` shows your matches while it searches, above the error and with TMDB's,
+      counts both in `resultCount`, and is still searching until your list has come. Tests by
+      Claude: `match-shows.spec.ts`, `search-result-own-show.spec.ts` and five in
+      `search.spec.ts`; 284 pass, and each new one was seen failing on its own bug (27 breaks in
+      copies). Next: "Add manually" with `?title=`, and JustWatch's credit.
 - [ ] 3. Adding from Search: a migration with `TmdbId`, `PosterPath` and `BackdropPath` on
       `Show` (D115), the two icon buttons (Want to watch, Watching), the result switching to "In
-      your list", the message after adding – its "Set progress" goes to the edit page until the
+      your list", a show of yours with TMDB's id merged with its TMDB result (D193), the message after adding – its "Set progress" goes to the edit page until the
       show page exists – and the first-visit tip in `localStorage`.
 - [ ] 4. Posters on the card (D115): `NgOptimizedImage` with a TMDB image loader, and the
       show's initials where there is no poster (the slot says "N/A" today). Shows typed in by
@@ -2237,6 +2255,7 @@ reversed, mark it as superseded instead of deleting it.
 | D190 | 2026-12-07 | **"Up to two" amended by D191: all of them.** A search result's genres are TMDB's names – "Sci-Fi & Fantasy", "Action & Adventure" and "War & Politics" as well as the 13 short ones – not short names of the app's own, chosen by the developer (amends D189 and DESIGN.md). Up to two, wrapping rather than cut. The API keeps TMDB's 16 TV genre ids and names in a fixed list, `TmdbGenres`, rather than fetching TMDB's genre list (`/3/genre/tv/list`), also chosen by the developer; an id not in it is left out. | TMDB has merged genres for TV: the data says a show is sci-fi or fantasy, not which. "Sci-Fi" for Game of Thrones was wrong, and "War" for a show about politics would be; splitting a merged genre in two would claim both of every show. The other 13 names are short already. Fetching the list is usual where the names come in several languages or should keep up without upkeep; here TMDB is asked in English (D174), the 16 ids haven't changed in years, and an id TMDB adds is left out without failing the search. Fetching would take a second call, a cache, a choice of what a search does when the list fails, and a fake TMDB that answers per address. Worth a second look if the genres are ever shown in Norwegian. |
 | D191 | 2026-12-07 | A search result shows all of a show's genres, in TMDB's order, on their line, which wraps when they don't fit; no line when it has none. Chosen by the developer, after counting with real searches (amends D189, D190 and DESIGN.md). | TMDB's order doesn't put the main genre first: Stranger Things is "Action & Adventure, Mystery, Sci-Fi & Fantasy", and Severance's Sci-Fi & Fantasy is third too, so the first two would drop what says most about them, and TMDB doesn't say which matter most. Among the first five results of 25 searches, 109 in all, two thirds had two genres or fewer and the rest three or four – the big sci-fi and action shows, with the long names, which take two lines on a phone and sometimes three at 320px. Results differ in height already (D183), the genres come with the search so nothing moves, and nothing is cut. Accepted: the services' line one line further down on those results. |
 | D192 | 2026-12-08 | A search result's deferred part, `SearchResultDetails`, shows all three lines under the title – the years and the seasons, the genres, and the services – chosen by the developer. It takes `tmdbId`, `firstAirDate` and `genres` as inputs and fetches the details itself with an `httpResource`. The `@defer (on viewport)` block's `@placeholder` in `SearchResult` shows the same three lines from the search – the first year, the genres and the services' line empty – as the part does while it loads and when the fetch fails, so nothing changes when it is created. | The genres sit between the two lines the details fill (D189), and a `@defer` block holds what stands together; one part per result keeps it to one fetch. The order chosen from the sketches stays. Accepted: the first year and the genres written in two templates. Rejected: the genres moved under the title, so only the years' and the services' lines are deferred – it would change the order for the code's sake; and two deferred parts, which would fetch twice. |
+| D193 | 2026-12-09 | Your own shows in Search, chosen by the developer after a round of questions (amends D100, D189 and DESIGN.md). Search also looks in your list, in the browser in `ShowStore`'s shows – no call of its own – so a show added by hand ("Jul i Blåfjell") is found too. A show matches when the query starts a word of its title: case aside, apostrophes left out ("greys" finds Grey's Anatomy) and anything else but letters and digits read as a space in both ("spider man" and "man" find Spider-Man, "o" finds The O.C.), "å" not the same as "a", and "the" not ignored. All your matches show, of every status, first in the one list – no headings – titles starting with the query before those where it starts a later word, each group in the list's order (latest changed first). Each is a result in the result's shape with an empty grey poster place, the title and the label in the bottom row, with the episode beside it for Watching ("Not started" without one) and Dropped, not for Want to watch and Finished, linking to the edit page as the card does. They show at once – above the placeholder rows while TMDB searches, and above the error when it fails – the count counts them, and "No shows match" shows only when neither has any. Until your list has come – the page opened with a query – the page is still searching, even when TMDB has answered (added 2026-12-10). From step 3 a show with TMDB's id is merged with its TMDB result instead – one result with TMDB's poster and lines and your label – and a show added by hand keeps matching by title. | Search answers "do I have it already?" (§1), also for a show TMDB doesn't have, and the list is in the browser already. Marking TMDB's results by title would mark the wrong The Office among four, so they are marked by id only, which shows get when added from Search. Words are how TMDB matches – it finds "office" in "The Office" – and "king" finding Breaking Bad would be noise. An apostrophe read as a space would make "greys", as many type it on a phone, miss Grey's Anatomy; both `'` and the phone's `’` are left out. Checked against TMDB through the API: "the" gives its most popular "The …" shows, so ignoring it would differ from TMDB and need a rule of its own; with the best match first, "the office" puts The Office first. One list keeps the phone's screen for results, and the label says which are yours. TMDB may answer before your list has come; the count would then be read out twice, or "No shows match" before your show. Accepted until step 3: a show added by hand before it, and on TMDB, shows twice – yours and TMDB's – and is counted twice. |
 
 ## 7. Open questions
 

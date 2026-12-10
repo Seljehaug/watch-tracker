@@ -54,6 +54,8 @@ export class ShowStore {
 
   private readonly loadRequests = new Subject<LoadRequest>();
 
+  readonly sortedShows = computed(() => this.sortShows(this.shows()));
+
   readonly watching = computed(() => {
     const filtered = this.shows().filter((show) => show.status === 'watching');
     return this.sortShows(filtered);

@@ -34,6 +34,12 @@
     gap: var(--spacing-half);
     padding: var(--spacing-1);
   }
+
+  .result-title {
+    font-size: var(--font-size-medium);
+    font-weight: 600;
+    line-height: card.$title-line-height;
+  }
 }
 
 @mixin details {

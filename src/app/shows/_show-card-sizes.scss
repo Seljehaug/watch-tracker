@@ -37,6 +37,33 @@ $title-min-width: 10rem;
 $stepper-on-right-from: $thumbnail-max-width + 3 * sizes.$spacing-1 + $stepper-width +
   $title-min-width;
 
+// The title's link covers the whole card, and the card shows its focus and hover (D51).
+@mixin link-over-card {
+  position: relative;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+
+  &:has(a:focus-visible) {
+    border-color: var(--color-accent);
+
+    a:focus {
+      outline: none;
+    }
+  }
+
+  @media (hover: hover) {
+    &:has(a:hover) {
+      background-color: color-mix(in srgb, var(--color-surface), var(--color-text) 6%);
+    }
+  }
+
+  a::after {
+    display: block;
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+}
+
 // The poster at the card's edge, and the text column: .show-heading (the title and the meta line)
 // at the top, the stepper or the plain text at the bottom.
 @mixin layout {

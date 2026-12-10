@@ -23,27 +23,8 @@ import {ProgressPipe, toSpokenSeasonAndEpisode} from '../progress-pipe';
     }
 
     .show-card {
-      position: relative;
+      @include card.link-over-card;
       height: 100%;
-
-      &:has(a:focus-visible) {
-        border-color: var(--color-accent);
-
-        a:focus {
-          outline: none;
-        }
-      }
-
-    }
-
-    .show-card {
-      transition: background-color 150ms ease-out, border-color 150ms ease-out;
-    }
-
-    @media (hover: hover) {
-      .show-card:has(.show-title a:hover) {
-        background-color: color-mix(in srgb, var(--color-surface), var(--color-text) 6%);
-      }
     }
 
     // Above the card's link, so a tap that misses − or + does nothing (D161).
@@ -75,13 +56,6 @@ import {ProgressPipe, toSpokenSeasonAndEpisode} from '../progress-pipe';
       font-size: var(--font-size-medium);
       font-weight: 600;
       line-height: card.$title-line-height;
-
-      a::after {
-        display: block;
-        content: '';
-        position: absolute;
-        inset: 0;
-      }
     }
 
     .show-details {

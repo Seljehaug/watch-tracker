@@ -11,3 +11,7 @@ export const SHOW_STATUSES = [
 export type ShowStatus = (typeof SHOW_STATUSES)[number]['id'];
 
 export type LibraryStatus = Exclude<ShowStatus, 'watching'>;
+
+export function toStatusLabel(status: ShowStatus): string {
+  return SHOW_STATUSES.find((showStatus) => showStatus.id === status)?.label ?? status;
+}

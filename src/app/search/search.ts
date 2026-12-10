@@ -6,6 +6,8 @@ import {TmdbApi} from '../tmdb/tmdb-api';
 import {ShowListEmpty} from '../shows/show-list-empty/show-list-empty';
 import {SearchResults} from './search-results';
 import {SearchResultsSkeleton} from './search-results-skeleton';
+import {ShowStore} from '../shows/show-store';
+import {matchShows} from './match-shows';
 
 type SearchState = 'idle' | 'searching' | 'failed' | 'no-results' | 'results';
 
@@ -51,9 +53,11 @@ type SearchState = 'idle' | 'searching' | 'failed' | 'no-results' | 'results';
         />
       }
       @case ('searching') {
+        <app-search-results [ownShows]="ownShowsMatchingSearch()" />
         <app-search-results-skeleton />
       }
       @case ('failed') {
+        <app-search-results [ownShows]="ownShowsMatchingSearch()" />
         <app-show-list-empty
           role="alert"
           iconName="alert-circle"
@@ -73,12 +77,13 @@ type SearchState = 'idle' | 'searching' | 'failed' | 'no-results' | 'results';
         />
       }
       @case ('results') {
-        <app-search-results [results]="results()" />
+        <app-search-results [ownShows]="ownShowsMatchingSearch()" [results]="results()" />
       }
     }
   `,
 })
 export class Search {
+  private readonly showStore = inject(ShowStore);
   private readonly tmdbApi = inject(TmdbApi);
   private readonly document = inject(DOCUMENT);
 
@@ -86,17 +91,23 @@ export class Search {
 
   protected readonly query = computed(() => this.q()?.trim() ?? '');
 
+  protected readonly ownShowsMatchingSearch = computed(() =>
+    matchShows(this.showStore.sortedShows(), this.query())
+  );
+
   protected readonly searchResource = this.tmdbApi.search(this.query);
 
   protected readonly results = computed(() =>
     this.searchResource.hasValue() ? this.searchResource.value() : []
   );
 
+  protected readonly resultCount = computed(() => this.ownShowsMatchingSearch().length + this.results().length);
+
   protected readonly state = computed<SearchState>(() => {
     if (this.searchResource.status() === 'idle') return 'idle';
-    if (this.searchResource.isLoading()) return 'searching';
+    if (this.showStore.initialLoad() === 'loading' || this.searchResource.isLoading()) return 'searching';
     if (this.searchResource.error()) return 'failed';
-    return this.results().length > 0 ? 'results' : 'no-results';
+    return this.resultCount() > 0 ? 'results' : 'no-results';
   });
 
   protected readonly noResultsText = computed(() => `No shows match “${this.query()}”`);
@@ -108,10 +119,8 @@ export class Search {
         return 'Searching…';
       case 'no-results':
         return this.noResultsText();
-      case 'results': {
-        const count = this.results().length;
-        return `${count} ${count === 1 ? 'show' : 'shows'}`;
-      }
+      case 'results':
+        return `${this.resultCount()} ${this.resultCount() === 1 ? 'show' : 'shows'}`;
       default:
         return '';
     }

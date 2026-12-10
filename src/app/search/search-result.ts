@@ -13,7 +13,6 @@ import {SearchResultDetails} from './search-result-details';
   selector: 'app-search-result',
   providers: [provideTmdbPosterLoader()],
   styles: `
-    @use '../shows/show-card-sizes' as card;
     @use 'search-result-layout' as result;
 
     @include result.layout;
@@ -30,12 +29,6 @@ import {SearchResultDetails} from './search-result-details';
       img {
         object-fit: cover;
       }
-    }
-
-    .result-title {
-      font-size: var(--font-size-medium);
-      font-weight: 600;
-      line-height: card.$title-line-height;
     }
   `,
   template: `

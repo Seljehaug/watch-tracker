@@ -386,16 +386,19 @@ hidden: it can't be reached with Tab and is far smaller than `--touch-target` (D
 
 - **Before typing:** "Search to add a show to your list, or to check if it's already there." and
   the outlined button "Add a show manually".
-- **Loading:** "Searching…" and placeholder rows. Shows already in your list are matched locally
-  in `ShowStore` and can show at once; TMDB's results follow.
-- **Results:** the count ("4 shows") in a polite live region, with "Add manually" on the same
-  line, then the results, then "Can't find it? Add “the office” manually".
-- **No results:** "No shows match “…”", "Check the spelling, or add the show yourself." and the
-  accent button "Add “…” manually".
+- **Loading:** "Searching…" and placeholder rows. Shows already in your list are matched in the
+  browser, in `ShowStore`'s list, and show at once above the placeholder rows; TMDB's results
+  follow under them (D193). Until your list has come – the page opened with a query – it is
+  still searching, even when TMDB has answered.
+- **Results:** the count ("4 shows", your matches and TMDB's together) in a polite live region,
+  with "Add manually" on the same line, then the results, then "Can't find it? Add “the office”
+  manually".
+- **No results:** when neither your list nor TMDB has a match: "No shows match “…”", "Check the
+  spelling, or add the show yourself." and the accent button "Add “…” manually".
 - **Error:** "Search isn't working right now", "Check your connection and try again." and "Try
   again", in `role="alert"`, as on Watching. "Try again" searches again and moves focus to the
-  page's hidden `<h1>`, so a phone's keyboard stays down while the results come (D181). Shows in
-  your list still match.
+  page's hidden `<h1>`, so a phone's keyboard stays down while the results come (D181). Your
+  matches still show, above it (D193).
 
 "Searching…", the count and "No shows match “…”" are one status line, always in the DOM, so each
 is read out once; on no results it is visually hidden, as the empty state's heading shows the same
@@ -434,10 +437,19 @@ wide card (D151), and the poster is a whole 2:3 poster; "In your list" stays und
 shape comes with its content: until the buttons do (M3 step 3), the poster is 5rem wide.
 
 - **In your list:** a label with the status – accent text on `--color-accent-soft`, no check –
-  and the episode beside it in the text colour: "[Watching] S04 E12", "[Want to watch]" (D189).
-  It stands in the row at the bottom, with no buttons. Screen readers get "In your list:
-  Watching, season 4, episode 12" as hidden text, and the visible episode is `aria-hidden`, as on
-  the card. The link goes to `/shows/:showId`.
+  and, for Watching and Dropped, the episode beside it in the text colour: "[Watching] S04 E12",
+  "[Dropped] S02 E04", "[Want to watch]", "[Finished]" (D189, D193). It stands in the row at the
+  bottom, with no buttons. Screen readers get "In your list: Watching, season 4, episode 12" as
+  hidden text, and the visible episode is `aria-hidden`, as on the card. The link goes to the
+  show's edit page until the show page exists, then to `/shows/:showId`.
+- **Matching your list (D193):** a show in your list matches when the query starts a word of its
+  title – case aside, with apostrophes left out and anything else but letters and digits read as
+  a space in both, so "greys" finds Grey's Anatomy and "spider man" finds Spider-Man – and "the"
+  counts like any word. All your matches show, of every status,
+  first: titles that start with the query, then the rest, each in the list's order. Until it has
+  TMDB's id, a show of yours is its own result, with an empty grey poster place and no lines from
+  TMDB. From M3 step 3 a show with TMDB's id is merged with its TMDB result instead – TMDB's
+  poster and lines, and your label – and a show added by hand keeps its own.
 - **Not in your list:** two icon buttons in the row at the bottom, each half of it, above the
   link; on a wide result each is `--touch-target` square, beside the text. The bookmark adds the
   show to Want to watch, and the plus adds it to Watching without progress (D100). One is
