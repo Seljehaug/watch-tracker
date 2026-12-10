@@ -264,6 +264,6 @@ describe('Home', () => {
 
     // Content that matches no <ng-content select> is dropped without a warning
     const emptyState = (fixture.nativeElement as HTMLElement).querySelector('app-show-list-empty');
-    expect(emptyState?.querySelector('a[href="/shows/add"]')).not.toBeNull();
+    expect(emptyState?.querySelector('a[href="/search"]')).not.toBeNull();
   });
 });

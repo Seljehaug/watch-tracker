@@ -28,7 +28,7 @@ import { ShowListMessages } from '../shows/show-list-messages/show-list-messages
           heading="Nothing on the go yet"
           description="Add the shows you're watching, and you'll always know where you stopped – and where to pick up."
         >
-          <a routerLink="/shows/add" class="button button-primary">
+          <a routerLink="/search" class="button button-primary">
             <app-svg-icon name="plus" />
             Add your first show
           </a>

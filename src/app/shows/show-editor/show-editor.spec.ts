@@ -159,6 +159,13 @@ describe('ShowEditor', () => {
     expect(fieldValues()).toEqual(EMPTY_FORM);
   });
 
+  // Search's "Add “…” manually" sends the query along (D100).
+  it('fills in the title from the address in add mode', async () => {
+    await open('/shows/add?title=Jul%20i%20Bl%C3%A5fjell');
+
+    expect(fieldValues()).toEqual({ ...EMPTY_FORM, title: 'Jul i Blåfjell' });
+  });
+
   it('follows the URL to another show, leaving unsaved edits behind', async () => {
     const editor = await open('/shows/1/edit');
     type('Title', 'Slow Horses (edited)');

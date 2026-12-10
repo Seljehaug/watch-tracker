@@ -115,7 +115,12 @@ import {AlertError} from '../../shared/alert-error/alert-error';
         }
 
         <div class="button-group">
-          <a routerLink="/" class="button button-secondary">Cancel</a>
+          <!-- The add page is reached from Search, so it goes back to the same search (D195). -->
+          @if (isNewShow()) {
+            <a routerLink="/search" [queryParams]="{ q: title() }" class="button button-secondary">Cancel</a>
+          } @else {
+            <a routerLink="/" class="button button-secondary">Cancel</a>
+          }
           <button type="submit" [attr.aria-disabled]="form().submitting() || null">
             <span class="button-labels">
               <span [class.button-label-hidden]="form().submitting()">Save changes</span>
@@ -145,6 +150,7 @@ export class ShowEditor {
 
   // Inputs
   readonly showId = input(undefined, { transform: toShowId });
+  readonly title = input<string>();
 
   // State
   protected readonly isNewShow = computed(() => !this.showId());
@@ -159,7 +165,7 @@ export class ShowEditor {
   // The form's editable copy of the show, empty when there is none. Starts over when the show changes.
   protected readonly model = linkedSignal(() => {
     const show = this.storedShow();
-    return show ? toShowEditorFormModel(show) : EMPTY_SHOW_FORM_MODEL;
+    return show ? toShowEditorFormModel(show) : {...EMPTY_SHOW_FORM_MODEL, title: this.title() ?? ''};
   });
 
   protected readonly hasTriedToSave = signal(false);

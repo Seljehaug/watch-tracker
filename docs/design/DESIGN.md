@@ -180,9 +180,9 @@ On the login page the header has only the brand. The page says so itself, with `
 route, and the header hides its links until the first page is shown, so they never flash before
 the login page while the login is checked (D140).
 
-Until Search comes (M3), "Add show" stays in the header, left of the account icon, and both are
-hidden on the login page. At 320px they don't fit on one line and the icon wraps below "Add show"
-– accepted until "Add show" leaves.
+Until the header's search field comes (M3 step 5), "Add show" stays in the header from 48rem,
+left of the account icon, and goes to Search; below 48rem it is hidden, as the bottom navigation
+has Search (D195). Both are hidden on the login page.
 
 ### Bottom navigation (phone)
 
@@ -392,20 +392,28 @@ hidden: it can't be reached with Tab and is far smaller than `--touch-target` (D
   still searching, even when TMDB has answered.
 - **Results:** the count ("4 shows", your matches and TMDB's together) in a polite live region,
   with "Add manually" on the same line, then the results, then "Can't find it? Add “the office”
-  manually".
+  manually". Under it, centred and muted, JustWatch's credit: "Streaming info is provided by
+  JustWatch." – whenever one of TMDB's results shows (D173, D194).
 - **No results:** when neither your list nor TMDB has a match: "No shows match “…”", "Check the
-  spelling, or add the show yourself." and the accent button "Add “…” manually".
+  spelling, or add the show yourself." and the accent button "Add “…” manually". The button keeps
+  to one line, as wide as the page at most; a long query in it ends in an ellipsis, as the heading
+  shows it whole (D194). The heading, and "Can't find it?", wrap a long query anywhere, so even
+  one long word stays on the screen.
 - **Error:** "Search isn't working right now", "Check your connection and try again." and "Try
   again", in `role="alert"`, as on Watching. "Try again" searches again and moves focus to the
   page's hidden `<h1>`, so a phone's keyboard stays down while the results come (D181). Your
-  matches still show, above it (D193).
+  matches still show, above it (D193), and "Add manually" stays on the status line (D194).
 
 "Searching…", the count and "No shows match “…”" are one status line, always in the DOM, so each
 is read out once; on no results it is visually hidden, as the empty state's heading shows the same
 (D181). Before typing, no results and the error are laid out as the empty state.
 
 The manual way is always visible (D100). Every "Add … manually" goes to `/shows/add?title=…`, with
-the query as the title.
+the query as the title. "Add manually" stands on the status line's right from the first query –
+while it searches, with the results and when the search fails – so it doesn't come and go as you
+type; not on no results, where the accent button is. It is beside the `role="status"` paragraph,
+not in it, so it isn't read out with the count. Its label is short for the line's sake; the add
+page shows the title filled in (D194).
 
 ### Search result
 
@@ -422,7 +430,7 @@ wraps rather than cuts, and none when it has none (D189–D191). Under them, whe
 in Norway". The details come when the result scrolls into view (D172, D173); the services' line
 keeps its height, empty, while they load and if the fetch fails, so nothing under it moves (D188).
 No channel, no rating (the show page has TMDB's, D189), and no dots. Shows in your list come first,
-and JustWatch is credited on the page.
+and JustWatch is credited under the results (D194).
 
 The poster is TMDB's, at the result's edge as on the card: `NgOptimizedImage` in `fill` mode,
 cropped with `object-fit: cover` when the title makes the result taller, and `alt=""`, since the
@@ -597,7 +605,8 @@ the query. There is no edit page any more: a show is changed in Your show on the
 
 The page title is "Add show", with the fields Title, Status, Where I watch it and Last watched
 episode. The form keeps an explicit button, as it creates something. A bottom action bar holds
-"Cancel" (outlined, 1/3; a link back to the search) and "Add show" (accent, 2/3;
+"Cancel" (outlined, 1/3; a link back to the search, `/search?q=` with the title from the address,
+D195) and "Add show" (accent, 2/3;
 `type="submit"`), 52px high. The bar must be inside the `<form>` (or the submit button must use
 the `form` attribute), so Enter and the button submit the form. Cancel is the page's one way out
 (D52). The bottom navigation shows on this page too (D167); when the action bar is built, decide
@@ -650,7 +659,7 @@ deleted on another device counts as deleted (D119).
 Centred in the list area: 96×96 soft accent tile with the TV icon in accent, title
 "Nothing on the go yet", text "Add the shows you're watching, and you'll always know where you
 stopped – and where to pick up.", accent button "Add your first show". The button links to Search
-(D100), and to `/shows/add` until Search exists (M3). The navigation stays.
+(D100, D195). The navigation stays.
 Inside a Library tab with no shows: just "Nothing here yet." in muted text.
 Built (M1) with the `big` TV icon in a `--color-accent-soft` tile sized by its `--spacing-1`
 padding; the "Add your first show" button comes with the add form, when `/shows/add` exists.
@@ -714,7 +723,7 @@ Reached from the account icon (D98). The `<h1>` is "Account". It has two parts:
   action, not a link.
 - **About**: one line on what the app is; TMDB's logo with "This product uses the TMDB API but is
   not endorsed or certified by TMDB." (TMDB asks for its credit in an About or Credits part); and
-  "Where-to-watch data comes from JustWatch."
+  "Streaming info is provided by JustWatch." (D194)
 
 Later: My subscriptions and export (Later, D78). One column, the narrow one
 (`--container-inner-centered-max-width`, D130).

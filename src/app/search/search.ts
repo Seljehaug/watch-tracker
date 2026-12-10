@@ -8,8 +8,13 @@ import {SearchResults} from './search-results';
 import {SearchResultsSkeleton} from './search-results-skeleton';
 import {ShowStore} from '../shows/show-store';
 import {matchShows} from './match-shows';
+import {RouterLink} from '@angular/router';
+import {SvgIcon} from '../shared/svg-icon/svg-icon';
 
 type SearchState = 'idle' | 'searching' | 'failed' | 'no-results' | 'results';
+
+// The states with "Add manually" on the status line
+const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results', 'failed'];
 
 @Component({
   imports: [
@@ -17,7 +22,9 @@ type SearchState = 'idle' | 'searching' | 'failed' | 'no-results' | 'results';
     SearchField,
     ShowListEmpty,
     SearchResults,
-    SearchResultsSkeleton
+    SearchResultsSkeleton,
+    RouterLink,
+    SvgIcon
   ],
   selector: 'app-search',
   styles: `
@@ -27,11 +34,65 @@ type SearchState = 'idle' | 'searching' | 'failed' | 'no-results' | 'results';
       margin-inline: auto;
     }
 
+    // As tall as the link, so the row doesn't change height when it comes.
+    .search-status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--spacing-1);
+      min-height: var(--touch-target);
+      margin-top: var(--spacing-half);
+    }
+
     .search-status {
-      margin-top: var(--spacing-1);
       font-size: var(--font-size-small);
       color: var(--color-text-muted);
       font-variant-numeric: tabular-nums;
+    }
+
+    .add-manually {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--spacing-half);
+      min-height: var(--touch-target);
+      font-size: var(--font-size-small);
+      font-weight: 600;
+      color: var(--color-accent);
+    }
+
+    .cant-find,
+    .credit {
+      text-align: center;
+      font-size: var(--font-size-small);
+      color: var(--color-text-muted);
+    }
+
+    .cant-find {
+      margin-top: var(--spacing-2);
+      overflow-wrap: anywhere;
+
+      // Bold, since the accent is only 1.4:1 against the muted text around it (WCAG 1.4.1).
+      a {
+        color: var(--color-accent);
+        font-weight: 700;
+      }
+    }
+
+    .credit {
+      margin-top: var(--spacing-1);
+    }
+
+    // One line, as wide as the page: a long query is cut short here, as the heading shows it whole.
+    .add-query-manually {
+      max-width: 100%;
+      gap: 0;
+      white-space: nowrap;
+    }
+
+    .query {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   `,
   template: `
@@ -39,10 +100,19 @@ type SearchState = 'idle' | 'searching' | 'failed' | 'no-results' | 'results';
 
     <app-search-field />
 
-    <!-- Outside the @switch, so its live region is in the DOM before its text changes. -->
-    <p class="search-status" role="status" [class.visually-hidden]="state() === 'no-results'">
-      {{ statusText() }}
-    </p>
+    <div class="search-status-row">
+      <!-- Outside the @switch, so its live region is in the DOM before its text changes. -->
+      <p class="search-status" role="status" [class.visually-hidden]="state() === 'no-results'">
+        {{ statusText() }}
+      </p>
+
+      @if (showsAddManually()) {
+        <a class="add-manually" routerLink="/shows/add" [queryParams]="{ title: query() }">
+          <app-svg-icon name="plus" size="small" />
+          Add manually
+        </a>
+      }
+    </div>
 
     @switch (state()) {
       @case ('idle') {
@@ -50,7 +120,9 @@ type SearchState = 'idle' | 'searching' | 'failed' | 'no-results' | 'results';
           iconName="search"
           heading="Find a show"
           description="Search to add a show to your list, or to check if it's already there."
-        />
+        >
+          <a routerLink="/shows/add" class="button button-secondary">Add a show manually</a>
+        </app-show-list-empty>
       }
       @case ('searching') {
         <app-search-results [ownShows]="ownShowsMatchingSearch()" />
@@ -74,10 +146,27 @@ type SearchState = 'idle' | 'searching' | 'failed' | 'no-results' | 'results';
           iconName="search"
           [heading]="noResultsText()"
           description="Check the spelling, or add the show yourself."
-        />
+        >
+          <a
+            routerLink="/shows/add"
+            [queryParams]="{ title: query() }"
+            class="button button-primary add-query-manually"
+          >
+            Add “<span class="query">{{ query() }}</span>” manually
+          </a>
+        </app-show-list-empty>
       }
       @case ('results') {
         <app-search-results [ownShows]="ownShowsMatchingSearch()" [results]="results()" />
+
+        <p class="cant-find">
+          Can't find it?
+          <a routerLink="/shows/add" [queryParams]="{ title: query() }">Add “{{ query() }}” manually</a>
+        </p>
+
+        @if (results().length > 0) {
+          <p class="credit">Streaming info is provided by JustWatch.</p>
+        }
       }
     }
   `,
@@ -109,6 +198,10 @@ export class Search {
     if (this.searchResource.error()) return 'failed';
     return this.resultCount() > 0 ? 'results' : 'no-results';
   });
+
+  protected readonly showsAddManually = computed(() =>
+    STATES_WITH_ADD_MANUALLY.includes(this.state())
+  );
 
   protected readonly noResultsText = computed(() => `No shows match “${this.query()}”`);
 

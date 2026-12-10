@@ -25,7 +25,7 @@ import { navigationVisible } from '../navigation-visible';
         </nav>
 
         <div class="content-right">
-          <a routerLink="/shows/add" class="app-header-link button button-primary">
+          <a routerLink="/search" class="app-header-link button button-primary add-show-link">
             <app-svg-icon name="plus"/>
             Add show
           </a>
@@ -148,6 +148,18 @@ import { navigationVisible } from '../navigation-visible';
 
       &:active {
         background-color: var(--color-text-soft);
+      }
+    }
+
+    // Hidden on a phone, where the bottom navigation has Search. From 48rem it is the way to Search
+    // until the header's search field replaces it in M3 step 5 (D195).
+    .add-show-link {
+      display: none;
+    }
+
+    @media (min-width: sizes.$breakpoint-wide) {
+      .add-show-link {
+        display: inline-flex;
       }
     }
   `

@@ -26,6 +26,8 @@ import {IconName, SvgIcon} from '../../shared/svg-icon/svg-icon';
 
     .show-list-empty h2 {
       font-size: var(--font-size-medium);
+      // Search's query can be one long word. break-word, from the reset, still widens the heading to it.
+      overflow-wrap: anywhere;
     }
 
     .show-list-empty p {
