@@ -162,7 +162,7 @@ export class ShowEditor {
 
   protected readonly pageTitle = computed(() => this.isNewShow() ? 'Add show' : 'Edit show');
 
-  // The form's editable copy of the show, empty when there is none. Starts over when the show changes.
+  // The form's editable copy of the show. A new show is empty but for the title from the address.
   protected readonly model = linkedSignal(() => {
     const show = this.storedShow();
     return show ? toShowEditorFormModel(show) : {...EMPTY_SHOW_FORM_MODEL, title: this.title() ?? ''};

@@ -4,7 +4,7 @@
 > code and `git log`, and update it when a task is finished or a decision is made. If the plan and
 > the code disagree, the code is the truth – fix the plan.
 
-**Last updated:** 2026-12-10
+**Last updated:** 2026-12-11
 **Current milestone:** M3 – Search and show details (TMDB), started 2026-12-02 (D169–D171):
 search stays a page, the API calls TMDB with the token as a secret, and M3 goes in five steps.
 A search result fetches its show's details when it scrolls into view and shows the streaming
@@ -29,8 +29,11 @@ gave the result genres and "In your list" as a label, and took the dots out of t
 all of them (D191). On 2026-12-08 the details line's deferred part was settled: it shows the
 years', the genres' and the services' lines (D192). On 2026-12-09 your own shows in Search were
 settled: matched in the browser by the start of a word of the title, first, with the label (D193),
-and on 2026-12-10 they came, shown at once while TMDB searches and when it fails. M2 is done but for E1
-and E3; E3 is best done after M3's posters (step 4).
+and on 2026-12-10 they came, shown at once while TMDB searches and when it fails. The same day
+"Add manually" came on the status line from the first query, JustWatch's credit under TMDB's
+results, and "Add show" in the header went to Search (D194, D195). Step 2 was deployed the same
+day and tried in production, and is done 2026-12-11. Next: step 3, adding from Search. M2 is done
+but for E1 and E3; E3 is best done after M3's posters (step 4).
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
 is done: the app is live at `https://watch.cseljehaug.no` since 2026-11-11 (M2 A2–A5) and on
@@ -165,19 +168,19 @@ goal (D63): it should take as little time from Angular as possible.
   and is a flex column itself, so a page fills it with `flex: 1` on its own `:host` – the router
   inserts the page's host after `<router-outlet>`, out of reach of `App`'s styles. `.container`
   has `width: 100%`: its `margin-inline: auto` turns off stretching in a flex column, which
-  shrank `main` to its content. Seven pages, each lazy-loaded with `loadComponent` and with a
+  shrank `main` to its content. Eight pages, each lazy-loaded with `loadComponent` and with a
   page `title`. `login` → `Login` comes first, with `canActivate: [loggedOutGuard]` (D133) and
   `data: { hideNavigation: true }`, which hides the header's links and the bottom navigation
   (D140, D167). Then a
   parent route with `path: ''`, no component and `canActivateChild: [loggedInGuard]` (D132) holds
-  the other five as `children` – their paths count from the parent's, which adds nothing, and they
+  the others as `children` – their paths count from the parent's, which adds nothing, and they
   show in `App`'s `<router-outlet>` as before: `''` → `Home` (`src/app/home/`, inline template),
   `library` – no component, its `children` a redirect from `''` to `want-to-watch`
   (`pathMatch: 'full'`, or every URL under it would match) and one route per status,
   `want-to-watch`, `finished` and `dropped`, each → `Library` with
   `data: { status: … satisfies LibraryStatus }` and the title "Library - Watch Tracker" – so a
   tab is a new `Library`, and an unknown status falls through to `**`,
-  `account` → `Account` (D138),
+  `account` → `Account` (D138), `search` → `Search` (`src/app/search/`, D178),
   `shows/add` and
   `shows/:showId/edit` → `ShowEditor`, which gets the id through component input binding (D38),
   and `**` last → `PageNotFound` (the router takes the first match). `login` must stay above the
@@ -201,8 +204,10 @@ goal (D63): it should take as little time from Angular as possible.
   top and Back restores the position. `App` moves focus after every navigation but the first
   (the app load): it listens to `router.events` (`filter` on `NavigationEnd`, `skip(1)`,
   `takeUntilDestroyed()`) and, after the next render, focuses `main h1` with
-  `preventScroll: true`. After a switch of Library's tabs – `info` on the navigation, read from
-  `router.lastSuccessfulNavigation()` – it focuses the new page's current tab instead (D166),
+  `preventScroll: true` – on the search page its field, `main input[type="search"]`, instead
+  (D178), and nothing at all after a navigation the field made while typing, whose `info` is
+  `SEARCH_FIELD_TYPING` (D180). After a switch of Library's tabs – `info` on the navigation,
+  read from `router.lastSuccessfulNavigation()` – it focuses the new page's current tab instead (D166),
   found as the tab whose `href` is the new URL: `RouterLinkActive` sets `aria-current` in a
   microtask after the render, so it isn't there yet. Each page's `<h1>` has `tabindex="-1"` – through `PageHeader` on Home,
   written by hand in the editor and on the not-found page; a page that forgets it silently
@@ -218,7 +223,7 @@ goal (D63): it should take as little time from Angular as possible.
   While the first load runs it shows `ShowListSkeleton` (D113), or, when it failed,
   `ShowListLoadError` (D159); after that the list stays, since `initialLoad` never leaves
   `'succeeded'` (D112, D124) – but for a logout, when Home is on its way out (D136). With no show being watched it shows the empty state instead
-  (DESIGN.md "Empty state", with an "Add your first show" link to `/shows/add`). Under the
+  (DESIGN.md "Empty state", with an "Add your first show" link to `/search`, D195). Under the
   title a muted "N shows in progress" (singular for one), counted in the store's `watching`,
   only once the first load has succeeded;
   while it loads the same line says "Loading…", so the list doesn't move when the count comes,
@@ -239,6 +244,65 @@ goal (D63): it should take as little time from Angular as possible.
   its end from a `switch` on the status – "Loading…" while it loads and none after a failure.
   `StatusTabs` is projected into the `PageHeader`, so the tabs are there in every state. Last
   in the template, outside the `@if`s, `ShowListMessages` (D157).
+- `Search` (`src/app/search/search.ts`, `app-search`, D178–D184, D193–D195): the search page,
+  one centred column as wide as the add page (D183), with a visually hidden `PageHeader`
+  "Search" (D178) and `SearchField`. The `q` input comes from the address through component
+  input binding and is trimmed into `query`; `searchResource` is `TmdbApi.search(query)`,
+  `results` its value or `[]`, and `ownShowsMatchingSearch` is `matchShows` over
+  `ShowStore.sortedShows`. `resultCount` counts both. `state` – `idle`, `searching`, `failed`,
+  `no-results` or `results` (D181) – is still `searching` while the store's first load runs, so
+  a page opened with a query counts once, with your shows (D193). Under the field a row holds
+  the `role="status"` paragraph, outside the `@switch` so it is in the DOM before its text
+  changes – "Searching…", "1 show", "4 shows", or "No shows match “…”" visually hidden, as the
+  heading shows it – and, while searching, with results and on an error, "Add manually" beside
+  it, to `/shows/add?title=…` (D194); the row is as tall as the link, so it doesn't move. The
+  `@switch` shows a `ShowListEmpty` before typing ("Find a show", with "Add a show manually");
+  your matches and `SearchResultsSkeleton` while searching; your matches and a `ShowListEmpty`
+  with `role="alert"` and "Try again" after an error – which reloads the resource and moves
+  focus to `main h1`, as the button goes away; on no results a `ShowListEmpty` with an accent
+  "Add “…” manually" on one line, the query cut short with an ellipsis; and with results
+  `SearchResults`, then "Can't find it? Add “…” manually" – the link bold, as the accent is too
+  close to the muted text around it (WCAG 1.4.1) – and "Streaming info is provided by
+  JustWatch." whenever one of TMDB's results shows (D173, D194).
+- `SearchField` (`src/app/search/search-field.ts`, `app-search-field`, D179, D180): a `<search>`
+  with a form, the search icon, a visually hidden label "Search shows" and an
+  `<input type="search">`, and a "Clear search" button while there is a query. It reads `q`
+  itself (`ActivatedRoute.queryParamMap`, `toSignal` with `requireSync`) into `query`, a
+  `linkedSignal`. Typing goes through a `Subject` with `debounceTime(300)` and
+  `distinctUntilChanged()` to `router.navigate(['/search'])` with `q` (or `null`, which drops
+  it), `replaceUrl: true`, so Back leaves the search in one step, and `info:
+  SEARCH_FIELD_TYPING`, so `App` leaves focus in the field. Enter goes at once; clearing goes at
+  once too, puts `''` in the queue, so a query still waiting can't fill the field again, and
+  focuses the input.
+- `SearchResults` (`src/app/search/search-results.ts`, `app-search-results`, D193): one
+  `<ul role="list">` with your shows first (`ownShows`, required) as `SearchResultOwnShow` and
+  then TMDB's (`results`, `[]` by default) as `SearchResult`, the first with `priority`, as its
+  poster is the LCP when the page opens with a query. No list when both are empty.
+- `SearchResult` (`src/app/search/search-result.ts`, `app-search-result`, D183–D189, D192): an
+  `<article class="card">` in the card's shape – the poster's place at its edge, 5rem wide, with
+  TMDB's poster through `NgOptimizedImage` (`fill`, `sizes="5rem"`, `alt=""`) and
+  `provideTmdbPosterLoader()` in its `providers` – and the title as an `<h2>`. The rest is
+  `SearchResultDetails` in `@defer (on viewport)`, a lazy chunk of its own, so only the results
+  in view fetch their details; the `@placeholder` shows the first year in a `<time>`, the genres
+  and the services' line empty, with the same classes, so nothing moves when the part comes.
+- `SearchResultDetails` (`src/app/search/search-result-details.ts`, D188, D191, D192): fetches
+  `TmdbApi.details(tmdbId)` and shows three lines from `tmdb-show-format.ts` – the years in the
+  text colour and the seasons muted, all the genres, and the services, a line that keeps its
+  height empty (`min-height: 1lh`) while it loads and when the fetch fails.
+- `SearchResultOwnShow` (`src/app/search/search-result-own-show.ts`, D193): a show from your
+  list in a result's shape – the poster's place empty, the title a link to its edit page,
+  stretched over the card with the card's `link-over-card` mixin (`_show-card-sizes.scss`), and
+  "In your list" as the status label from `toStatusLabel`, with the episode for Watching and
+  Dropped. Both are `aria-hidden`; a visually hidden text reads them once, "In your list:
+  Watching, season 4, episode 12".
+- `SearchResultsSkeleton` (`src/app/search/search-results-skeleton.ts`): four `aria-hidden`
+  placeholder rows in a result's shape while it searches. `_search-result-layout.scss` holds the
+  mixins `list`, `layout` and `details`, which the results, the rows and the placeholder share,
+  as the card's do (D153).
+- `matchShows` (`src/app/search/match-shows.ts`, D193): a pure function that keeps the shows
+  where the query starts a word of the title, those starting with it first, each in the order
+  given. Both are lowered, apostrophes left out and anything else but letters and digits read as
+  one space, so "greys" finds "Grey's" and "man" finds "Spider-Man".
 - `PageHeader` (`src/app/shared/page-header/`): the page's `<h1 tabindex="-1">` from the
   required `heading` input and an optional muted `<p>` from `description`, in a `<div>`, then
   an `<ng-content />` – Library's tabs. Its host is a block; from `$breakpoint-wide` (48rem) a
@@ -248,7 +312,9 @@ goal (D63): it should take as little time from Angular as possible.
   a `--color-accent-soft` tile, an `<h2>` from the required `heading`, an optional muted `<p>`
   from `description`, and the action projected with `<ng-content select="a, button">` – anything
   else is dropped without a warning. The tile is a `<div>` around the icon: padding on
-  `app-svg-icon` itself eats its fixed size (`border-box`) and the SVG ends up 0×0.
+  `app-svg-icon` itself eats its fixed size (`border-box`) and the SVG ends up 0×0. The `<h2>`
+  has `overflow-wrap: anywhere`, so Search's query wraps even when it is one long word – the
+  reset's `break-word` still widened the column to it.
 - `ShowListLoadError` (`src/app/shows/show-list-load-error/`, `app-show-list-load-error`, D159):
   the error in a list's place after a failed first load, on Home and Library. A `ShowListEmpty`
   with `role="alert"`, the `alert-circle` icon, "Couldn't load your shows", "Check your
@@ -379,12 +445,15 @@ goal (D63): it should take as little time from Angular as possible.
   `showId()` once into a `const` (TypeScript narrows variables, not the results of calls) and
   looks it up with
   `ShowStore.getShowById`, or is `null` in add mode. The model is a `linkedSignal` over it – the
-  stored show mapped with `toShowEditorFormModel`, or the empty model when there is none (D48).
+  stored show mapped with `toShowEditorFormModel`, or the empty model when there is none (D48),
+  with the `title` input as its title: Search's "Add manually" sends `?title=…`, and the router
+  sets the input to `undefined` without one, so it falls back to `''` (D194).
   An unknown id never reaches the editor (the guard, D53), so the empty model is only add mode –
   and a show removed while the form is open. A save goes to Home with `Router.navigateByUrl('/')`
-  once the server has answered (D49); "Cancel" next to Save is a `RouterLink` to `/` styled as a
-  button (D52). In edit mode, "Delete show" (`.button-danger-text`, `type="button"`, inside the
-  form) opens `DeleteShowDialog` through a `viewChild` query; the dialog sits after the form in
+  once the server has answered (D49); "Cancel" next to Save is a `RouterLink` styled as a
+  button (D52) – to `/` in edit mode, and in add mode back to the same search,
+  `/search?q=` with the title from the address (D195). In edit mode, "Delete show"
+  (`.button-danger-text`, `type="button"`, inside the form) opens `DeleteShowDialog` through a `viewChild` query; the dialog sits after the form in
   its own `@if (storedShow(); as show)`, and its `deleted` output takes the editor to Home with
   `Router` too.
 - `DeleteShowDialog` (`src/app/shows/delete-show-dialog/`, `app-delete-show-dialog`, D59): a
@@ -472,8 +541,9 @@ goal (D63): it should take as little time from Angular as possible.
   `<h1>` – pages own their heading), then `<nav aria-label="Main">` with Watching (`/`, with
   `routerLinkActiveOptions` `exact`, or it is current on every page) and Library (`/library`,
   current on all three tabs), and on the right an "Add show" link (plus icon + text) to
-  `/shows/add` – at every width until Search (D50, D98) – and the account link to `/account`
-  (D140): the `account` icon only, `aria-label="Account"`, `aria-current="page"` on the account
+  `/search` – from `$breakpoint-wide` only, hidden below it, where the bottom navigation has
+  Search, until the header's search field replaces it in M3 step 5 (D195) – and the account
+  link to `/account` (D140): the `account` icon only, `aria-label="Account"`, `aria-current="page"` on the account
   page through `routerLinkActive` with `ariaCurrentWhenActive` and no class, at least
   `--touch-target` both ways, moved into the container's padding but 4px short of the edge, so
   the focus ring isn't cut off. The `<nav>` is `display: none` below `$breakpoint-wide`, which
@@ -488,8 +558,7 @@ goal (D63): it should take as little time from Angular as possible.
   transitions slide it from Watching to Library and back; the account icon's has none and fades
   with the page, as the way across the header was too long. The account icon gets
   `--color-text-soft` on hover and while pressed, but no hover on its own page: the hover is lost
-  during the page change and came back after it, so it blinked. At 320px the two don't fit on
-  one line and the icon wraps below "Add show" – accepted until "Add show" leaves in M3. The
+  during the page change and came back after it, so it blinked. The
   links after the brand are in one `@if` on `linksVisible`, from `navigationVisible()`. The
   full-width bottom line is a border on `:host` in `--color-divider`.
 - `navigationVisible()` (`src/app/layout/navigation-visible.ts`, D140, D167): a function that
@@ -505,8 +574,8 @@ goal (D63): it should take as little time from Angular as possible.
   `<nav aria-label="Main">` – the same name as the header's, as only one of them shows at any
   width – with Watching (`/`, `tv`, `exact`) and Library (`/library`, `library`), router links
   with `routerLinkActive` and `ariaCurrentWhenActive="page"`, each the icon over a visible
-  label, and Search disabled until M3 (D168). No item is current on the add, edit, account and
-  not-found pages. The `:host` is the bar: `position: sticky; bottom: 0` as the last child of
+  label, and Search (`/search`, `search`), a link since M3 step 2 (D168). No item is current on
+  the add, edit, account and not-found pages. The `:host` is the bar: `position: sticky; bottom: 0` as the last child of
   `App`'s flex column, so it stays in the flow and the page ends above it, `z-index: 2` over the
   card's buttons, `--color-surface` with a `--color-divider` top line,
   `env(safe-area-inset-bottom)` under it (0 today, as `index.html` has no `viewport-fit=cover`),
@@ -569,7 +638,8 @@ goal (D63): it should take as little time from Angular as possible.
   `updatedAt` descending with `Date.parse`, since the server's timestamps have up to six decimals
   and none on a whole second. `showsByStatus` is a `computed` typed `Record<LibraryStatus,
   TrackedShow[]>` with Library's three lists, sorted the same way (D155) by the private
-  `sortShows`, which copies before it sorts. Every fetch goes through a private `Subject`, `loadRequests`, which
+  `sortShows`, which copies before it sorts; `sortedShows` is the whole list sorted so, for
+  Search (D193). Every fetch goes through a private `Subject`, `loadRequests`, which
   the constructor subscribes to once, through `switchMap` and `takeUntilDestroyed()`, so a new
   fetch cancels the one on its way (D123). It carries a `LoadRequest`, `'fetch' | 'stop'` (a type
   in the file, not exported): `'fetch'` goes to `ShowApi.getShows()`, `'stop'` to `EMPTY`, which
@@ -619,6 +689,22 @@ goal (D63): it should take as little time from Angular as possible.
   `deleteShow`, `stepToNextEpisode` and `stepToPreviousEpisode` (each a `POST` without a body). The URLs are relative
   (`/api/shows`), the same locally and in production. The answers are typed with the hand-written
   `TrackedShow` and not checked at runtime (D109).
+- `TmdbApi` (`src/app/tmdb/tmdb-api.ts`, `@Service()`, D181): the API's TMDB endpoints as
+  `httpResource`s, as a page reads them rather than writes – `search(query)` on
+  `/api/tmdb/shows?query=…`, which sends nothing while the query is empty, and
+  `details(tmdbId)` on `/api/tmdb/shows/{tmdbId}`. The answers are typed by hand, as `ShowApi`'s
+  are: `TmdbShow` (`tmdb-show.ts`), and `TmdbShowDetails` with TMDB's six statuses as
+  `TmdbShowStatus` and the services as `TmdbStreamingService` (`tmdb-show-details.ts`).
+- `tmdb-poster-loader.ts` (`src/app/tmdb/`, D185): `tmdbPosterLoader`, an `NgOptimizedImage`
+  loader that asks for the smallest of TMDB's poster widths that is wide enough – `w185`
+  without a width, never more than `w780` – and `provideTmdbPosterLoader()`, which gives a
+  component the loader and those widths as `IMAGE_CONFIG`'s breakpoints. `index.html` has a
+  preconnect to `image.tmdb.org`.
+- `tmdb-show-format.ts` (`src/app/tmdb/`, D188): a result's details as text, each taking the
+  details or nothing before they come – `toYears` ("2019", "2019–2022", "2020–" for a running
+  show, which is `Returning Series` or `In Production` only, so a status TMDB adds shows as
+  ended), `toSeasons` ("3 seasons", nothing for none) and `toServices` (the names in the API's
+  order, "(free)" after a free one or one with ads, and "Not streaming in Norway" for none).
 - `AuthApi` (`src/app/auth/auth-api.ts`, C2) is `ShowApi`'s kind for login: `getUser`
   (`GET /api/auth/user`), `login` (`POST /api/auth/login` with a `LoginPostModel`) and `logout`
   (`POST /api/auth/logout`), no state. The types carry the server's names (D128): `UserModel`
@@ -681,9 +767,9 @@ goal (D63): it should take as little time from Angular as possible.
   router.url } })`, not awaited (`void`); every error, the `401` too, goes on to the caller with
   `throwError`, so each caller's own handling still runs. A later `401` – on the login page, say –
   leaves the first `returnUrl` alone.
-- Tests: 231, in `app.spec.ts` (focus moves to the new page's heading after a navigation, but not
-  on the first one; after a tab switch to the new page's current tab, and to the heading on Back
-  to a tab a switch opened, which catches `state` in place of `info` (D166) – the router answers
+- Tests: 285, in `app.spec.ts` (focus moves to the new page's heading after a navigation, but not
+  on the first one, and to the field on the search page; after a tab switch to the new page's
+  current tab, and to the heading on Back to a tab a switch opened, which catches `state` in place of `info` (D166) – the router answers
   Back in a `setTimeout`, and `setUpLocationChangeListener()` stands in for the app's start;
   stand-in pages instead of the real ones, the Library one with the real `StatusTabs`),
   `status-tabs.spec.ts` (each status's count, following the store; none while the list loads or
@@ -761,7 +847,8 @@ goal (D63): it should take as little time from Angular as possible.
   describe the control, the hint hidden meanwhile) and
   `number-stepper.spec.ts` (steps by button and key, keys it lets through, typing and parse
   errors, ARIA state, announcements, label through the wrapper, focus) and `show-editor.spec.ts`
-  (edit mode loads the show by the number in the URL, empty form in add mode, follows a new id
+  (edit mode loads the show by the number in the URL, empty form in add mode but for the title
+  from the address, follows a new id
   when the router reuses the page, `PUT` with every field and `POST` with the new one, Home only
   once the server has answered; a failed save keeps the page and the values and shows the alert
   in view, Save sends the same values again without the alert meanwhile, and the alert goes when
@@ -773,7 +860,22 @@ goal (D63): it should take as little time from Angular as possible.
   `DELETE` on a press, and Cancel and Close do nothing, with
   `closedby="none"` for Escape; a failed delete keeps the dialog open and the show in the list,
   emits nothing, shows the alert in view and frees the buttons, the next try clears the alert and
-  deletes, and opening again shows no alert). The specs with HTTP use
+  deletes, and opening again shows no alert), and Search's: `search-field.spec.ts` (the query
+  from the address, and what is typed there after 300 ms; Back leaves the search in one step;
+  clearing empties the field and the address at once, and a query still waiting stays cleared,
+  as it is when the page is left), `search.spec.ts` (the query trimmed, and nothing sent for
+  spaces; the status in the page before typing, "Searching…" and then the count, or that nothing
+  matches; your shows counted, latest changed first, shown while TMDB searches and when it
+  fails; searching until your list has come; "Try again" searches again, says it is searching
+  rather than failed and moves focus to the heading), `match-shows.spec.ts` (any case; the start
+  of a later word but not inside one; letters beyond a–z, with "å" apart from "a"; "the" as a
+  word; nothing for a query of only signs; titles starting with the query first),
+  `search-result-own-show.spec.ts` (what is read out for each status, with and without an
+  episode), `tmdb-poster-loader.spec.ts` (a width TMDB has, the next one up, never above `w780`,
+  `w185` without one) and `tmdb-show-format.spec.ts` (the first year before the details come, a
+  range closed once ended or cancelled and open while running, one year when it ended the same
+  year; the seasons; the services in the API's order with "(free)", and "Not streaming in Norway"
+  for none). The specs with HTTP use
   `provideHttpClientTesting` and `HttpTestingController`, answer the store's first load before
   the page opens – and, on the app's real routes, `GET /api/auth/user` too, since every page
   waits for it – and end with `verify()` in a `try`/`finally` around
@@ -1830,7 +1932,7 @@ Five steps first, each deployed on its own (D171):
       and `TmdbEndpointsTests` checks the details' login, request, mapping, empty list, `404` and
       cache header; 69 pass, and each new one was seen failing on its own bug (twelve breaks in
       a copy). The show page and D102 add what they need to the same endpoint later.
-- [ ] 2. The search page, reading only (D100, D172, D173): `/search?q=…`, results as you type
+- [x] 2. The search page, reading only (D100, D172, D173): `/search?q=…`, results as you type
       (debounced, `replaceUrl`), your own shows first, loading, no results and error, and "Add
       manually" in three places. A result shows the poster, title, first year and country at
       once; its line with the streaming services in Norway and the seasons and episodes comes
@@ -1842,7 +1944,7 @@ Five steps first, each deployed on its own (D171):
       way, and in DESIGN.md's result and button names today). So is how a service's type is
       shown – free, with ads or subscription (D176); DESIGN.md's line has names only today.
       Search's item in the bottom navigation, disabled until then (D168), becomes a link.
-      _In progress 2026-12-04:_ the route and the page (`src/app/search/`), Search in the bottom
+      _Progress from 2026-12-04:_ the route and the page (`src/app/search/`), Search in the bottom
       navigation, and `SearchField` (D178–D180): `q` in the address 300 ms after typing, at once
       on Enter and when cleared, and focus on the field. Tests by Claude: `search-field.spec.ts`
       and one in `app.spec.ts`; 237 pass, and each new one was seen failing on its own bug (seven
@@ -1931,7 +2033,8 @@ Five steps first, each deployed on its own (D171):
       The template and styles were finished by Claude when asked. "Add show" in the header and
       Watching's empty state go to Search, and the add page's Cancel back to it (D195). Tests by
       Claude: one in `show-editor.spec.ts`; 285 pass, and the new one was seen failing on two
-      breaks in a copy. Next: close step 2 and deploy.
+      breaks in a copy. Deployed 2026-12-10 (`f1c21c4`) and tried in production by the
+      developer. _Done 2026-12-11._
 - [ ] 3. Adding from Search: a migration with `TmdbId`, `PosterPath` and `BackdropPath` on
       `Show` (D115), the two icon buttons (Want to watch, Watching), the result switching to "In
       your list", a show of yours with TMDB's id merged with its TMDB result (D193), the message after adding – its "Set progress" goes to the edit page until the
