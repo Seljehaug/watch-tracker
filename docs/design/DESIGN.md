@@ -442,7 +442,10 @@ narrower on the narrowest (D164); the title and the lines under it at the top; a
 bottom, at least `--touch-target` high, with the two buttons or "In your list". From about 26rem
 wide the buttons go to the right of the text, centred in its height, as the stepper does on a
 wide card (D151), and the poster is a whole 2:3 poster; "In your list" stays under the text. The
-shape comes with its content: until the buttons do (M3 step 3), the poster is 5rem wide.
+26rem is where the text keeps the card's 10rem beside the widest poster and both buttons. The
+shape is two mixins in `src/app/search/_search-result-layout.scss`, `layout` and `actions`,
+which the placeholder rows include too, with the buttons' room left empty: grey blocks there
+were heavier than the outlined buttons they stood for.
 
 - **In your list:** a label with the status – accent text on `--color-accent-soft`, no check –
   and, for Watching and Dropped, the episode beside it in the text colour: "[Watching] S04 E12",

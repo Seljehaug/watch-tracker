@@ -3,7 +3,7 @@ import { Component, input } from '@angular/core';
 export type IconSize = 'small' | 'medium' | 'big' | 'logo';
 
 export type IconName =
-  'account' | 'alert-circle' | 'check' | 'chevron-down' | 'chevron-left' | 'close' | 'delete' | 'library' | 'logo' | 'minus' | 'page-not-found' | 'plus' | 'search' | 'tv';
+  'account' | 'alert-circle' | 'bookmark' | 'check' | 'chevron-down' | 'chevron-left' | 'close' | 'delete' | 'library' | 'logo' | 'minus' | 'page-not-found' | 'plus' | 'search' | 'tv';
 
 @Component({
   selector: 'app-svg-icon',
@@ -30,6 +30,9 @@ export type IconName =
         @case ('alert-circle') {
           <circle cx="12" cy="12" r="9" />
           <path d="M12 7.5v5.5M12 16.5v.01" />
+        }
+        @case ('bookmark') {
+          <path d="M6.5 5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v15l-5.5-3.5L6.5 20z" />
         }
         @case ('check') {
           <path d="M5 12.5l4.5 4.5L19 7.5" />

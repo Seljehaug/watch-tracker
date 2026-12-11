@@ -24,9 +24,8 @@ const STATUSES_WITH_PROGRESS: readonly ShowStatus[] = ['watching', 'dropped'];
       @include card.link-over-card;
     }
 
-    // At the bottom, as tall as the row the buttons get (D187).
+    // As tall as the row the buttons get (D187).
     .in-your-list {
-      margin-top: auto;
       min-height: var(--touch-target);
       display: flex;
       flex-wrap: wrap;

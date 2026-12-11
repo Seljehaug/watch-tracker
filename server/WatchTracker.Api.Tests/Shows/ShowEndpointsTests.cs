@@ -123,6 +123,9 @@ public class ShowEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
               "status": "watching",
               "service": "apple-tv-plus",
               "lastWatched": { "season": 2, "episode": 5 },
+              "tmdbId": 95396,
+              "posterPath": "/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg",
+              "backdropPath": "/ixgFmf1X59PUZam2qbAfskx2gQr.jpg",
               "addedAt": "2020-01-01T00:00:00+00:00"
             }
             """);
@@ -147,6 +150,9 @@ public class ShowEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
               "status": "watching",
               "service": "apple-tv-plus",
               "lastWatched": { "season": 2, "episode": 5 },
+              "tmdbId": 95396,
+              "posterPath": "/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg",
+              "backdropPath": "/ixgFmf1X59PUZam2qbAfskx2gQr.jpg",
               "addedAt": {{created["addedAt"]!.ToJsonString()}},
               "updatedAt": {{created["updatedAt"]!.ToJsonString()}}
             }
@@ -169,6 +175,7 @@ public class ShowEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [InlineData("""{ "title": "Severance", "status": "watching", "lastWatched": { "season": 0, "episode": 1 } }""", "LastWatched.Season")]
     [InlineData("""{ "title": "Severance", "status": "watching", "lastWatched": { "season": 1, "episode": 0 } }""", "LastWatched.Episode")]
     [InlineData("""{ "title": "Severance", "status": "watching", "lastWatched": { "season": 1 } }""", "LastWatched.Episode")]
+    [InlineData("""{ "title": "Severance", "status": "watching", "tmdbId": 0 }""", "TmdbId")]
     public async Task PostShow_WithAFieldBroken_Is400ForThatField_AndSavesNothing(string body, string field)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -236,6 +243,28 @@ public class ShowEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Null(saved.Service);
         Assert.Null(saved.LastWatchedSeason);
         Assert.Null(saved.LastWatchedEpisode);
+    }
+
+    // Only POST sets TMDB's id and images. The edit page sends the user's fields alone, and a save
+    // there must not take the show's poster away.
+    [Fact]
+    public async Task PutShow_KeepsTheTmdbIdAndImages()
+    {
+        var user = await factory.CreateUserAsync();
+        var client = await factory.CreateLoggedInClientAsync(user);
+        var show = NewShow(user, "Severance");
+        show.TmdbId = 95396;
+        show.PosterPath = "/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg";
+        show.BackdropPath = "/ixgFmf1X59PUZam2qbAfskx2gQr.jpg";
+        await AddShowsAsync(show);
+
+        var response = await PutShowAsync(client, show.Id, """{ "title": "Severance", "status": "finished" }""");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var saved = await FindShowAsync(show.Id);
+        Assert.Equal(95396, saved.TmdbId);
+        Assert.Equal("/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg", saved.PosterPath);
+        Assert.Equal("/ixgFmf1X59PUZam2qbAfskx2gQr.jpg", saved.BackdropPath);
     }
 
     // Another user's show is a 404, as if it didn't exist (D67), and stays as it was.

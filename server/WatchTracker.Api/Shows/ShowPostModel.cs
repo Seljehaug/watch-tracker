@@ -20,4 +20,9 @@ public record ShowPostModel(
     string? Service,
 
     // Null when the show isn't started. The numbers are checked in EpisodeRef.
-    EpisodeRef? LastWatched);
+    EpisodeRef? LastWatched,
+
+    [Range(1, int.MaxValue, ErrorMessage = "Unknown TMDB id.")]
+    int? TmdbId,
+    string? PosterPath,
+    string? BackdropPath);

@@ -20,6 +20,11 @@ public class Show
     public string? Service { get; set; }
     public int? LastWatchedSeason { get; set; }
     public int? LastWatchedEpisode { get; set; }
+
+    public int? TmdbId { get; set; }
+    public string? PosterPath { get; set; }
+    public string? BackdropPath { get; set; }
+
     public DateTimeOffset AddedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 }

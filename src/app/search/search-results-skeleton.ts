@@ -9,6 +9,7 @@ import { Component } from '@angular/core';
 
     @include result.list;
     @include result.layout;
+    @include result.actions;
 
     :host {
       display: block;
@@ -39,6 +40,11 @@ import { Component } from '@angular/core';
     .skeleton-genres {
       width: 7rem;
     }
+
+    // The buttons' room, empty, so the list doesn't move when the results come.
+    .result-actions {
+      min-height: var(--touch-target);
+    }
   `,
   template: `
     <div class="search-results" aria-hidden="true">
@@ -46,9 +52,12 @@ import { Component } from '@angular/core';
         <div class="search-result card">
           <div class="poster"></div>
           <div class="result-info">
-            <div class="skeleton-line skeleton-title"></div>
-            <div class="skeleton-line skeleton-year"></div>
-            <div class="skeleton-line skeleton-genres"></div>
+            <div class="result-text">
+              <div class="skeleton-line skeleton-title"></div>
+              <div class="skeleton-line skeleton-year"></div>
+              <div class="skeleton-line skeleton-genres"></div>
+            </div>
+            <div class="result-actions"></div>
           </div>
         </div>
       }

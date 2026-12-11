@@ -118,11 +118,17 @@ namespace WatchTracker.Api.Migrations
                     b.Property<DateTimeOffset>("AddedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("BackdropPath")
+                        .HasColumnType("text");
+
                     b.Property<int?>("LastWatchedEpisode")
                         .HasColumnType("integer");
 
                     b.Property<int?>("LastWatchedSeason")
                         .HasColumnType("integer");
+
+                    b.Property<string>("PosterPath")
+                        .HasColumnType("text");
 
                     b.Property<string>("Service")
                         .HasColumnType("text");
@@ -134,6 +140,9 @@ namespace WatchTracker.Api.Migrations
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<int?>("TmdbId")
+                        .HasColumnType("integer");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");

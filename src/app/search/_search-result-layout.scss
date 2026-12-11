@@ -1,4 +1,10 @@
+@use '../../styles/sizes';
 @use '../shows/show-card-sizes' as card;
+
+// From this width the buttons go to the right of the text, which keeps the card's
+// $title-min-width beside them (D187): the widest poster, the padding, the gap and both buttons.
+$actions-beside-text-from: card.$thumbnail-max-width + 3 * sizes.$spacing-1 + 2 * sizes.$touch-target +
+  sizes.$spacing-half + card.$title-min-width;
 
 @mixin list {
   .search-results {
@@ -12,13 +18,15 @@
 
 @mixin layout {
   .search-result {
+    container-type: inline-size;
     display: flex;
   }
 
-  // Against the result's edge, as on the card. At least 2:3 tall, and taller when the title wraps.
+  // Against the result's edge and as wide as on the card (D150, D164). At least 2:3 tall, and
+  // taller when the text is.
   .poster {
     flex: none;
-    width: card.$thumbnail-min-width;
+    width: min(clamp(card.$thumbnail-min-width, 28%, card.$thumbnail-max-width), 100% - card.$info-min-width);
     aspect-ratio: 2 / 3;
     // The result's radius less its border.
     border-start-start-radius: calc(var(--border-radius) - 1px);
@@ -26,11 +34,13 @@
     background: var(--color-placeholder);
   }
 
+  // The text at the top, and the buttons or "In your list" at the bottom.
   .result-info {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
     gap: var(--spacing-half);
     padding: var(--spacing-1);
   }
@@ -39,6 +49,50 @@
     font-size: var(--font-size-medium);
     font-weight: 600;
     line-height: card.$title-line-height;
+  }
+
+  @container (width < #{card.$without-thumbnail-below}) {
+    .poster {
+      display: none;
+    }
+  }
+}
+
+// The title and the lines under it in .result-text, and the two buttons in .result-actions: in a
+// row at the bottom, each half of it, or beside the text on a wide result (D187).
+@mixin actions {
+  .result-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-half);
+  }
+
+  .result-actions {
+    display: flex;
+    gap: var(--spacing-half);
+
+    > * {
+      flex: 1;
+      height: var(--touch-target);
+    }
+  }
+
+  @container (width >= #{$actions-beside-text-from}) {
+    .result-info {
+      flex-direction: row;
+      align-items: center;
+      gap: var(--spacing-1);
+    }
+
+    .result-text {
+      flex: 1;
+    }
+
+    .result-actions > * {
+      flex: none;
+      width: var(--touch-target);
+    }
   }
 }
 

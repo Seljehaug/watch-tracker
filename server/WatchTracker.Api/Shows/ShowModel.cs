@@ -10,6 +10,9 @@ public record ShowModel(
     string Status,
     string? Service,
     EpisodeRef? LastWatched,
+    int? TmdbId,
+    string? PosterPath,
+    string? BackdropPath,
     DateTimeOffset AddedAt,
     DateTimeOffset UpdatedAt)
 {
@@ -21,6 +24,9 @@ public record ShowModel(
         show is { LastWatchedSeason: int season, LastWatchedEpisode: int episode }
             ? new EpisodeRef(season, episode)
             : null,
+        show.TmdbId,
+        show.PosterPath,
+        show.BackdropPath,
         show.AddedAt,
         show.UpdatedAt);
 
