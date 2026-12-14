@@ -1,10 +1,13 @@
 @use '../../styles/sizes';
 @use '../shows/show-card-sizes' as card;
 
-// From this width the buttons go to the right of the text, which keeps the card's
-// $title-min-width beside them (D187): the widest poster, the padding, the gap and both buttons.
-$actions-beside-text-from: card.$thumbnail-max-width + 3 * sizes.$spacing-1 + 2 * sizes.$touch-target +
-  sizes.$spacing-half + card.$title-min-width;
+// The widest status, "[Watching] Not started", measured at 170px. Wider than the two buttons.
+$status-max-width: 10.75rem;
+
+// From here the buttons or the status go beside the text (D200): the widest poster, the padding
+// and gap, the widest status, and the card's $title-min-width.
+$beside-text-from: card.$thumbnail-max-width + 3 * sizes.$spacing-1 + $status-max-width +
+  card.$title-min-width;
 
 @mixin list {
   .search-results {
@@ -22,9 +25,10 @@ $actions-beside-text-from: card.$thumbnail-max-width + 3 * sizes.$spacing-1 + 2 
     display: flex;
   }
 
-  // Against the result's edge and as wide as on the card (D150, D164). At least 2:3 tall, and
-  // taller when the text is.
+  // As wide as on the card (D150, D164) and at least 2:3 tall. A poster is cropped, never stretched.
   .poster {
+    position: relative;
+    overflow: hidden;
     flex: none;
     width: min(clamp(card.$thumbnail-min-width, 28%, card.$thumbnail-max-width), 100% - card.$info-min-width);
     aspect-ratio: 2 / 3;
@@ -32,9 +36,13 @@ $actions-beside-text-from: card.$thumbnail-max-width + 3 * sizes.$spacing-1 + 2 
     border-start-start-radius: calc(var(--border-radius) - 1px);
     border-end-start-radius: calc(var(--border-radius) - 1px);
     background: var(--color-placeholder);
+
+    img {
+      object-fit: cover;
+    }
   }
 
-  // The text at the top, and the buttons or "In your list" at the bottom.
+  // The text at the top, the buttons or the status at the bottom.
   .result-info {
     flex: 1;
     min-width: 0;
@@ -58,9 +66,9 @@ $actions-beside-text-from: card.$thumbnail-max-width + 3 * sizes.$spacing-1 + 2 
   }
 }
 
-// The title and the lines under it in .result-text, and the two buttons in .result-actions: in a
-// row at the bottom, each half of it, or beside the text on a wide result (D187).
-@mixin actions {
+// The buttons or the status at the bottom, the buttons each half of the row, or beside the text
+// on a wide result (D187, D200).
+@mixin buttons-or-status {
   .result-text {
     min-width: 0;
     display: flex;
@@ -78,15 +86,24 @@ $actions-beside-text-from: card.$thumbnail-max-width + 3 * sizes.$spacing-1 + 2 
     }
   }
 
-  @container (width >= #{$actions-beside-text-from}) {
+  // All results are as wide, so all switch at once. The buttons and the status get the same
+  // column, at the right, so the text is as wide before and after adding and keeps its height.
+  @container (width >= #{$beside-text-from}) {
     .result-info {
       flex-direction: row;
       align-items: center;
       gap: var(--spacing-1);
-    }
 
-    .result-text {
-      flex: 1;
+      .result-text {
+        flex: 1;
+      }
+
+      > :not(.result-text) {
+        flex: none;
+        width: $status-max-width;
+        display: flex;
+        justify-content: flex-end;
+      }
     }
 
     .result-actions > * {

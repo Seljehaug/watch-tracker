@@ -47,7 +47,7 @@ describe('Search', () => {
   let fixture: ComponentFixture<TestPage>;
   let httpTesting: HttpTestingController;
 
-  // Logged in, so the store asks for your list. Each test answers it.
+  // Logged in, so the store asks for the list. Each test answers it.
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClientTesting()] });
     httpTesting = TestBed.inject(HttpTestingController);
@@ -71,7 +71,7 @@ describe('Search', () => {
   const status = () => root().querySelector('[role="status"]');
   const statusText = () => status()?.textContent?.trim();
   const tryAgainButton = () => root().querySelector<HTMLButtonElement>('[role="alert"] button');
-  // Only your shows link somewhere.
+  // Only own shows link somewhere.
   const yourMatches = () =>
     Array.from(root().querySelectorAll('[role="list"] a'), (link) => link.textContent?.trim());
 
@@ -197,6 +197,7 @@ describe('Search', () => {
         posterPath: '/see-poster.jpg',
         backdropPath: '/see-backdrop.jpg',
       };
+      const seeDadRun: TmdbShow = { ...aShow(44006), title: 'See Dad Run' };
 
       // What the API answers.
       const added = (status: ShowStatus): TrackedShow => ({
@@ -210,10 +211,14 @@ describe('Search', () => {
         updatedAt: '2026-12-14T12:00:00.000Z',
       });
 
-      // By its name, so a button named for the other status, or without the year, isn't found.
+      // By name, so a wrong name finds nothing.
       const button = (name: string) =>
         root().querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
       const alert = () => root().querySelector('[role="alert"]');
+      const titles = () =>
+        Array.from(root().querySelectorAll('[role="list"] h2'), (title) =>
+          title.textContent?.trim(),
+        );
 
       function press(name: string): void {
         button(name)?.click();
@@ -221,6 +226,18 @@ describe('Search', () => {
       }
 
       const expectAdd = () => httpTesting.expectOne({ method: 'POST', url: '/api/shows' });
+
+      // The add ends after an await, so the page is drawn once more.
+      async function settle(): Promise<void> {
+        await fixture.whenStable();
+        TestBed.tick();
+      }
+
+      async function addSee(): Promise<void> {
+        press('Add See (2019) to Watching');
+        expectAdd().flush(added('watching'));
+        await settle();
+      }
 
       // jsdom has no ResizeObserver, which the floating alert needs when an add fails.
       beforeEach(async () => {
@@ -233,7 +250,7 @@ describe('Search', () => {
           },
         );
         search('see');
-        await answer('see', [see]);
+        await answer('see', [seeDadRun, see]);
       });
 
       it.each<[string, ShowStatus]>([
@@ -273,9 +290,7 @@ describe('Search', () => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
         press('Add See (2019) to Watching');
         expectAdd().flush(null, { status: 500, statusText: 'Internal Server Error' });
-        // The catch runs after an await, a step after the answer, so the page is drawn again here.
-        await fixture.whenStable();
-        TestBed.tick();
+        await settle();
 
         expect(alert()?.textContent?.trim()).toBe("Couldn't add See to Watching.");
 
@@ -284,6 +299,56 @@ describe('Search', () => {
         expectAdd().flush(added('watching'));
         await fixture.whenStable();
       });
+
+      // Moved first, the list would jump (D198).
+      it('shows the status where the result is once it is added', async () => {
+        await addSee();
+
+        expect(titles()).toEqual(['See Dad Run', 'See']);
+        expect(button('Add See (2019) to Watching')).toBeNull();
+        expect(statusText()).toBe('2 shows');
+      });
+
+      // The pressed button is gone.
+      it("moves focus to the result's title once it is added", async () => {
+        await addSee();
+
+        expect(document.activeElement?.textContent?.trim()).toBe('See');
+        expect(document.activeElement?.tagName).toBe('A');
+      });
+
+      it('puts a show added from this search first at the next query', async () => {
+        await addSee();
+
+        search('se');
+        await answer('se', [seeDadRun, see]);
+
+        expect(titles()).toEqual(['See', 'See Dad Run']);
+      });
+    });
+  });
+
+  describe('with a show added from Search before', () => {
+    const ownSee: TrackedShow = {
+      id: 7,
+      title: 'See',
+      status: 'watching',
+      tmdbId: 80752,
+      addedAt: '2026-12-01T12:00:00.000Z',
+      updatedAt: '2026-12-01T12:00:00.000Z',
+    };
+
+    beforeEach(() => answerYourList([ownSee]));
+
+    // The year is TMDB's: the own show alone has none.
+    it("shows it once, as TMDB's result with its status", async () => {
+      search('see');
+      await answer('see', [{ ...aShow(80752), title: 'See', firstAirDate: '2019-11-01' }]);
+
+      expect(statusText()).toBe('1 show');
+      expect(root().querySelector('[role="list"] time')?.textContent?.trim()).toBe('2019');
+      expect(yourMatches()).toEqual(['See']);
+      expect(root().querySelector('[role="list"] button')).toBeNull();
     });
   });
 

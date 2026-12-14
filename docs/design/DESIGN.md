@@ -439,13 +439,16 @@ title is beside it. Without one the grey place stays. Only the first result's po
 
 Its shape is the card's (D187): the poster at the edge, as wide as on the card (D150) and
 narrower on the narrowest (D164); the title and the lines under it at the top; and a row at the
-bottom, at least `--touch-target` high, with the two buttons or "In your list". From about 26rem
-wide the buttons go to the right of the text, centred in its height, as the stepper does on a
-wide card (D151), and the poster is a whole 2:3 poster; "In your list" stays under the text. The
-26rem is where the text keeps the card's 10rem beside the widest poster and both buttons. The
-shape is two mixins in `src/app/search/_search-result-layout.scss`, `layout` and `actions`,
-which the placeholder rows include too, with the buttons' room left empty: grey blocks there
-were heavier than the outlined buttons they stood for.
+bottom, at least `--touch-target` high, with the two buttons or "In your list". From about 30rem
+wide the buttons, or the label, go to the right of the text, centred in its height, as the
+stepper does on a wide card (D151), and the poster is a whole 2:3 poster (D200). Both stand in
+the same column at the right, as wide as the widest label, "[Watching] Not started" (170px), so
+the text is as wide before and after adding and the result keeps its height. The 30rem is where
+the text keeps the card's 10rem beside the widest poster and that column. Every result is as
+wide, so all switch at once, and a label never wraps. The shape is two mixins in
+`src/app/search/_search-result-layout.scss`, `layout` and `buttons-or-status`, which the
+placeholder rows include too, with the buttons' room left empty: grey blocks there were heavier
+than the outlined buttons they stood for.
 
 - **In your list:** a label with the status – accent text on `--color-accent-soft`, no check –
   and, for Watching and Dropped, the episode beside it in the text colour: "[Watching] S04 E12",
@@ -457,10 +460,15 @@ were heavier than the outlined buttons they stood for.
   title – case aside, with apostrophes left out and anything else but letters and digits read as
   a space in both, so "greys" finds Grey's Anatomy and "spider man" finds Spider-Man – and "the"
   counts like any word. All your matches show, of every status,
-  first: titles that start with the query, then the rest, each in the list's order. Until it has
-  TMDB's id, a show of yours is its own result, with an empty grey poster place and no lines from
-  TMDB. From M3 step 3 a show with TMDB's id is merged with its TMDB result instead – TMDB's
-  poster and lines, and your label – and a show added by hand keeps its own.
+  first: titles that start with the query, then the rest, each in the list's order.
+- **Merged with TMDB's (D198):** a match with TMDB's id that TMDB brings is one result – TMDB's
+  poster and lines, your label, and the title linking to the show's edit page. A TMDB result
+  that is in your list without matching by title gets the label where TMDB puts it. A match
+  alone – added by hand, not on TMDB's first page, or while TMDB searches or fails – is its own
+  result, with its stored poster or the grey place and no lines from TMDB. The matches are
+  settled when the query changes or your list comes, so a show added from Search stays where it
+  is until the next query, and a refresh moves none. On a wide result the label stands where the
+  buttons do (D200).
 - **Not in your list:** two icon buttons in the row at the bottom, each half of it, above the
   link; on a wide result each is `--touch-target` square, beside the text. The bookmark adds the
   show to Want to watch, and the plus adds it to Watching without progress (D100). One is
@@ -469,9 +477,11 @@ were heavier than the outlined buttons they stood for.
   size. Their
   accessible names carry the title and year: "Add The Office (2001) to Watching".
   The link goes to `/shows/tmdb/:tmdbId`.
-- **While adding:** the pressed button is busy (`aria-disabled`, so it keeps focus). Once the
-  server answers, the result switches to its label – "[Watching] Not started" – and the message
-  below appears.
+- **While adding:** both buttons wait (`aria-disabled`, so the pressed one keeps focus), and a
+  second press does nothing (D197). Once the server answers, the result switches to its label
+  where it is – "[Watching] Not started" – its title becomes the link, and focus moves to it
+  from the pressed button, which is gone (D198); the message below appears. A failed add shows
+  the floating error alert, "Couldn't add The Office to Watching.", and the buttons work again.
 
 ### First-visit tip
 
@@ -833,7 +843,7 @@ Screen range (D28): the layout **must work from 320px** wide with no horizontal 
 - **Search at every width (D183):** one column, centred and as wide as the add page
   (`--container-inner-centered-max-width`), with the results under each other. A result has the
   card's shape, with its buttons in a row at the bottom on a phone and beside the text from about
-  26rem (D187).
+  30rem (D187, D200).
 - **Show page from 48rem (D101):** poster · info · a right column with Your show and Where to
   watch that stays in view (`position: sticky`).
 - **Add page, account and login on tablet and desktop (D39):** one narrower column, centred, with

@@ -9,7 +9,7 @@ import { Component } from '@angular/core';
 
     @include result.list;
     @include result.layout;
-    @include result.actions;
+    @include result.buttons-or-status;
 
     :host {
       display: block;
@@ -41,7 +41,7 @@ import { Component } from '@angular/core';
       width: 7rem;
     }
 
-    // The buttons' room, empty, so the list doesn't move when the results come.
+    // Room for the buttons, so the list doesn't move when the results come.
     .result-actions {
       min-height: var(--touch-target);
     }

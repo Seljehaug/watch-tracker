@@ -1,4 +1,4 @@
-import {Component, computed, DOCUMENT, inject, input, signal} from '@angular/core';
+import {Component, computed, DOCUMENT, inject, input, linkedSignal, signal, untracked} from '@angular/core';
 
 import {PageHeader} from '../shared/page-header/page-header';
 import {SearchField} from './search-field';
@@ -8,6 +8,7 @@ import {AddShowRequest, SearchResults} from './search-results';
 import {SearchResultsSkeleton} from './search-results-skeleton';
 import {ShowStore} from '../shows/show-store';
 import {matchShows} from './match-shows';
+import {SearchItem, toSearchItems} from './search-items';
 import {RouterLink} from '@angular/router';
 import {SvgIcon} from '../shared/svg-icon/svg-icon';
 import {firstValueFrom} from 'rxjs';
@@ -131,11 +132,11 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
         </app-show-list-empty>
       }
       @case ('searching') {
-        <app-search-results [ownShows]="ownShowsMatchingSearch()"/>
+        <app-search-results [items]="ownItems()"/>
         <app-search-results-skeleton/>
       }
       @case ('failed') {
-        <app-search-results [ownShows]="ownShowsMatchingSearch()"/>
+        <app-search-results [items]="ownItems()"/>
         <app-show-list-empty
           role="alert"
           iconName="alert-circle"
@@ -164,8 +165,7 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
       }
       @case ('results') {
         <app-search-results
-          [ownShows]="ownShowsMatchingSearch()"
-          [results]="results()"
+          [items]="items()"
           [tmdbIdsBeingAdded]="tmdbIdsBeingAdded()"
           (add)="addShow($event)"
         />
@@ -198,9 +198,19 @@ export class Search {
 
   protected readonly query = computed(() => this.q()?.trim() ?? '');
 
-  protected readonly ownShowsMatchingSearch = computed(() =>
-    matchShows(this.showStore.sortedShows(), this.query())
-  );
+  // Settled when the query changes or the list comes, so an added show keeps its place (D198).
+  // Untracked, so a change to the list doesn't match again.
+  private readonly ownMatchIds = linkedSignal({
+    source: () => ({ query: this.query(), initialLoad: this.showStore.initialLoad() }),
+    computation: ({ query }) =>
+      untracked(() => matchShows(this.showStore.sortedShows(), query).map((show) => show.id)),
+  });
+
+  // The shows as they are now, so a refresh's changes show.
+  protected readonly ownShowsMatchingSearch = computed(() => {
+    const showsById = new Map(this.showStore.shows().map((show) => [show.id, show]));
+    return this.ownMatchIds().map((id) => showsById.get(id)).filter((show) => show !== undefined);
+  });
 
   protected readonly searchResource = this.tmdbApi.search(this.query);
 
@@ -208,7 +218,16 @@ export class Search {
     this.searchResource.hasValue() ? this.searchResource.value() : []
   );
 
-  protected readonly resultCount = computed(() => this.ownShowsMatchingSearch().length + this.results().length);
+  protected readonly items = computed(() =>
+    toSearchItems(this.ownShowsMatchingSearch(), this.results(), this.showStore.shows())
+  );
+
+  // While TMDB searches or fails.
+  protected readonly ownItems = computed(() =>
+    this.ownShowsMatchingSearch().map((ownShow): SearchItem => ({ source: 'own', ownShow }))
+  );
+
+  protected readonly resultCount = computed(() => this.items().length);
 
   protected readonly state = computed<SearchState>(() => {
     if (this.searchResource.status() === 'idle') return 'idle';

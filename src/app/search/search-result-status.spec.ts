@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
 import type { TrackedShow } from '../shows/tracked-show';
-import { SearchResultOwnShow } from './search-result-own-show';
+import { SearchResultStatus } from './search-result-status';
 
 const severance: TrackedShow = {
   id: 1,
@@ -11,17 +10,16 @@ const severance: TrackedShow = {
   updatedAt: '2026-11-01T12:00:00.000Z',
 };
 
-describe('SearchResultOwnShow', () => {
-  // What a screen reader gets after the title: all but what is aria-hidden.
-  function readOutAfterTitle(show: TrackedShow): string {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    const fixture = TestBed.createComponent(SearchResultOwnShow);
+describe('SearchResultStatus', () => {
+  // What a screen reader gets: all but what is aria-hidden.
+  function readOut(show: TrackedShow): string {
+    const fixture = TestBed.createComponent(SearchResultStatus);
     fixture.componentRef.setInput('show', show);
     fixture.detectChanges();
 
-    const result = (fixture.nativeElement as HTMLElement).cloneNode(true) as HTMLElement;
-    result.querySelectorAll('h2, [aria-hidden="true"]').forEach((hidden) => hidden.remove());
-    return result.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    const label = (fixture.nativeElement as HTMLElement).cloneNode(true) as HTMLElement;
+    label.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
+    return label.textContent?.replace(/\s+/g, ' ').trim() ?? '';
   }
 
   it.each<[string, Partial<TrackedShow>, string]>([
@@ -42,6 +40,6 @@ describe('SearchResultOwnShow', () => {
       'In your list: Want to watch',
     ],
   ])('reads out the label once: %s', (_, changes, spoken) => {
-    expect(readOutAfterTitle({ ...severance, ...changes })).toBe(spoken);
+    expect(readOut({ ...severance, ...changes })).toBe(spoken);
   });
 });
