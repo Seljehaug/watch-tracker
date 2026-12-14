@@ -14,6 +14,9 @@ export interface TrackedShow {
   readonly status: ShowStatus;
   readonly service?: StreamingService;
   readonly lastWatched?: EpisodeRef;
+  readonly tmdbId?: number;
+  readonly posterPath?: string;
+  readonly backdropPath?: string;
   readonly addedAt: string;
   readonly updatedAt: string;
 }

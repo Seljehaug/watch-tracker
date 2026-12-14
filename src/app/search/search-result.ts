@@ -1,4 +1,4 @@
-import {Component, computed, input} from '@angular/core';
+import {Component, computed, input, output} from '@angular/core';
 import {TmdbShow} from '../tmdb/tmdb-show';
 import {toYears} from '../tmdb/tmdb-show-format';
 import {provideTmdbPosterLoader} from '../tmdb/tmdb-poster-loader';
@@ -90,10 +90,22 @@ import {ShowStatus, toStatusLabel} from '../shows/show-status';
         </div>
 
         <div class="result-actions">
-          <button type="button" class="add-want-to-watch" [attr.aria-label]="addToWantToWatchLabel()">
+          <button
+            type="button"
+            class="add-want-to-watch"
+            (click)="addTo('want-to-watch')"
+            [attr.aria-label]="addToWantToWatchLabel()"
+            [attr.aria-disabled]="saving() || null"
+          >
             <app-svg-icon name="bookmark" />
           </button>
-          <button type="button" class="add-watching" [attr.aria-label]="addToWatchingLabel()">
+          <button
+            type="button"
+            class="add-watching"
+            (click)="addTo('watching')"
+            [attr.aria-label]="addToWatchingLabel()"
+            [attr.aria-disabled]="saving() || null"
+          >
             <app-svg-icon name="plus" />
           </button>
         </div>
@@ -104,6 +116,8 @@ import {ShowStatus, toStatusLabel} from '../shows/show-status';
 export class SearchResult {
   readonly result = input.required<TmdbShow>();
   readonly priority = input(false);
+  readonly saving = input(false);
+  readonly add = output<ShowStatus>();
 
   protected readonly firstYear = computed(() => toYears(this.result().firstAirDate));
   protected readonly genreLine = computed(() => this.result().genres.join(', '));
@@ -115,5 +129,10 @@ export class SearchResult {
     const year = this.firstYear();
     const show = year ? `${this.result().title} (${year})` : this.result().title;
     return `Add ${show} to ${toStatusLabel(status)}`;
+  }
+
+  protected addTo(status: ShowStatus): void {
+    if (this.saving()) return;
+    this.add.emit(status);
   }
 }

@@ -1,15 +1,19 @@
-import {Component, computed, DOCUMENT, inject, input} from '@angular/core';
+import {Component, computed, DOCUMENT, inject, input, signal} from '@angular/core';
 
 import {PageHeader} from '../shared/page-header/page-header';
 import {SearchField} from './search-field';
 import {TmdbApi} from '../tmdb/tmdb-api';
 import {ShowListEmpty} from '../shows/show-list-empty/show-list-empty';
-import {SearchResults} from './search-results';
+import {AddShowRequest, SearchResults} from './search-results';
 import {SearchResultsSkeleton} from './search-results-skeleton';
 import {ShowStore} from '../shows/show-store';
 import {matchShows} from './match-shows';
 import {RouterLink} from '@angular/router';
 import {SvgIcon} from '../shared/svg-icon/svg-icon';
+import {firstValueFrom} from 'rxjs';
+import {toStatusLabel} from '../shows/show-status';
+import {AlertError} from '../shared/alert-error/alert-error';
+import {AlertFloating} from '../shared/alert-floating/alert-floating';
 
 type SearchState = 'idle' | 'searching' | 'failed' | 'no-results' | 'results';
 
@@ -24,7 +28,9 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
     SearchResults,
     SearchResultsSkeleton,
     RouterLink,
-    SvgIcon
+    SvgIcon,
+    AlertError,
+    AlertFloating
   ],
   selector: 'app-search',
   styles: `
@@ -98,7 +104,7 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
   template: `
     <app-page-header heading="Search" class="visually-hidden"></app-page-header>
 
-    <app-search-field />
+    <app-search-field/>
 
     <div class="search-status-row">
       <!-- Outside the @switch, so its live region is in the DOM before its text changes. -->
@@ -108,7 +114,7 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
 
       @if (showsAddManually()) {
         <a class="add-manually" routerLink="/shows/add" [queryParams]="{ title: query() }">
-          <app-svg-icon name="plus" size="small" />
+          <app-svg-icon name="plus" size="small"/>
           Add manually
         </a>
       }
@@ -125,11 +131,11 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
         </app-show-list-empty>
       }
       @case ('searching') {
-        <app-search-results [ownShows]="ownShowsMatchingSearch()" />
-        <app-search-results-skeleton />
+        <app-search-results [ownShows]="ownShowsMatchingSearch()"/>
+        <app-search-results-skeleton/>
       }
       @case ('failed') {
-        <app-search-results [ownShows]="ownShowsMatchingSearch()" />
+        <app-search-results [ownShows]="ownShowsMatchingSearch()"/>
         <app-show-list-empty
           role="alert"
           iconName="alert-circle"
@@ -157,7 +163,12 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
         </app-show-list-empty>
       }
       @case ('results') {
-        <app-search-results [ownShows]="ownShowsMatchingSearch()" [results]="results()" />
+        <app-search-results
+          [ownShows]="ownShowsMatchingSearch()"
+          [results]="results()"
+          [tmdbIdsBeingAdded]="tmdbIdsBeingAdded()"
+          (add)="addShow($event)"
+        />
 
         <p class="cant-find">
           Can't find it?
@@ -168,6 +179,13 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
           <p class="credit">Streaming info is provided by JustWatch.</p>
         }
       }
+    }
+
+    <!-- Outside the @switch, so it stays while the state changes. -->
+    @if (failedAddMessage(); as message) {
+      <app-alert-error appAlertFloating dismissible (dismissed)="failedAddRequest.set(null)">
+        <p>{{ message }}</p>
+      </app-alert-error>
     }
   `,
 })
@@ -222,5 +240,42 @@ export class Search {
   protected tryAgain(): void {
     this.searchResource.reload();
     this.document.querySelector<HTMLElement>('main h1')?.focus();
+  }
+
+  protected readonly tmdbIdsBeingAdded = signal<ReadonlySet<number>>(new Set());
+  protected readonly failedAddRequest = signal<AddShowRequest | null>(null);
+
+  protected readonly failedAddMessage = computed(() => {
+    const failed = this.failedAddRequest();
+    if (!failed) return null;
+    return `Couldn't add ${failed.result.title} to ${toStatusLabel(failed.status)}.`;
+  });
+
+  protected async addShow(addShowRequest: AddShowRequest) {
+    const { result, status } = addShowRequest;
+
+    this.failedAddRequest.set(null);
+    this.tmdbIdsBeingAdded.update((ids) => new Set(ids).add(result.tmdbId));
+
+    try {
+      await firstValueFrom(this.showStore.add({
+        title: result.title,
+        status,
+        tmdbId: result.tmdbId,
+        posterPath: result.posterPath,
+        backdropPath: result.backdropPath
+      }))
+    }
+    catch (error: unknown) {
+      console.error(`Could not add ${result.title}`, error);
+      this.failedAddRequest.set(addShowRequest);
+    }
+    finally {
+      this.tmdbIdsBeingAdded.update((ids) => {
+        const nextIds = new Set(ids);
+        nextIds.delete(result.tmdbId);
+        return nextIds;
+      });
+    }
   }
 }

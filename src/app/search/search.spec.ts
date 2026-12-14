@@ -3,6 +3,7 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { AuthStore } from '../auth/auth-store';
+import type { ShowStatus } from '../shows/show-status';
 import { ShowStore } from '../shows/show-store';
 import type { TrackedShow } from '../shows/tracked-show';
 import type { TmdbShow } from '../tmdb/tmdb-show';
@@ -184,6 +185,105 @@ describe('Search', () => {
 
       expect(document.activeElement).toBe(root().querySelector('main h1'));
       await answer('breaking', [aShow(1)]);
+    });
+
+    describe('adding a show', () => {
+      const see: TmdbShow = {
+        tmdbId: 80752,
+        title: 'See',
+        firstAirDate: '2019-11-01',
+        originCountries: ['US'],
+        genres: ['Drama'],
+        posterPath: '/see-poster.jpg',
+        backdropPath: '/see-backdrop.jpg',
+      };
+
+      // What the API answers.
+      const added = (status: ShowStatus): TrackedShow => ({
+        id: 3,
+        title: 'See',
+        status,
+        tmdbId: 80752,
+        posterPath: '/see-poster.jpg',
+        backdropPath: '/see-backdrop.jpg',
+        addedAt: '2026-12-14T12:00:00.000Z',
+        updatedAt: '2026-12-14T12:00:00.000Z',
+      });
+
+      // By its name, so a button named for the other status, or without the year, isn't found.
+      const button = (name: string) =>
+        root().querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+      const alert = () => root().querySelector('[role="alert"]');
+
+      function press(name: string): void {
+        button(name)?.click();
+        TestBed.tick();
+      }
+
+      const expectAdd = () => httpTesting.expectOne({ method: 'POST', url: '/api/shows' });
+
+      // jsdom has no ResizeObserver, which the floating alert needs when an add fails.
+      beforeEach(async () => {
+        vi.stubGlobal(
+          'ResizeObserver',
+          class {
+            observe = (): void => undefined;
+            unobserve = (): void => undefined;
+            disconnect = (): void => undefined;
+          },
+        );
+        search('see');
+        await answer('see', [see]);
+      });
+
+      it.each<[string, ShowStatus]>([
+        ['Add See (2019) to Watching', 'watching'],
+        ['Add See (2019) to Want to watch', 'want-to-watch'],
+      ])('adds the show with TMDB\'s id and images from "%s"', async (name, status) => {
+        press(name);
+
+        const request = expectAdd();
+        expect(request.request.body).toEqual({
+          title: 'See',
+          status,
+          tmdbId: 80752,
+          posterPath: '/see-poster.jpg',
+          backdropPath: '/see-backdrop.jpg',
+        });
+        request.flush(added(status));
+        await fixture.whenStable();
+      });
+
+      // Both buttons wait, so the plus and the bookmark can't add the show twice.
+      it('sends nothing on a second press while it saves', async () => {
+        press('Add See (2019) to Watching');
+        const request = expectAdd();
+
+        press('Add See (2019) to Want to watch');
+
+        expect(button('Add See (2019) to Want to watch')?.getAttribute('aria-disabled')).toBe(
+          'true',
+        );
+        httpTesting.expectNone({ method: 'POST', url: '/api/shows' });
+        request.flush(added('watching'));
+        await fixture.whenStable();
+      });
+
+      it('says in an alert that it failed, and lets you try again', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        press('Add See (2019) to Watching');
+        expectAdd().flush(null, { status: 500, statusText: 'Internal Server Error' });
+        // The catch runs after an await, a step after the answer, so the page is drawn again here.
+        await fixture.whenStable();
+        TestBed.tick();
+
+        expect(alert()?.textContent?.trim()).toBe("Couldn't add See to Watching.");
+
+        press('Add See (2019) to Watching');
+        expect(alert()).toBeNull();
+        expectAdd().flush(added('watching'));
+        await fixture.whenStable();
+      });
     });
   });
 
