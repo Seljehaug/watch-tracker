@@ -1,5 +1,7 @@
 export interface TmdbShowDetails {
   readonly tmdbId: number;
+  readonly firstAirDate?: string;
+  readonly genres: string[];
   readonly numberOfSeasons: number;
   readonly numberOfEpisodes: number;
   readonly lastAirDate?: string;

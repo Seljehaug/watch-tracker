@@ -156,6 +156,17 @@ describe('Search', () => {
       await answer('jul', []);
     });
 
+    // So its details aren't fetched again, and its lines don't go and come back.
+    it('keeps the own matches’ results when TMDB answers', async () => {
+      search('jul');
+      const whileSearching = root().querySelector('app-search-result-own-show');
+
+      await answer('jul', [aShow(1)]);
+
+      expect(whileSearching).not.toBeNull();
+      expect(root().querySelector('app-search-result-own-show')).toBe(whileSearching);
+    });
+
     it('shows your matches when TMDB fails', async () => {
       search('jul');
       await fail('jul');
@@ -325,30 +336,6 @@ describe('Search', () => {
 
         expect(titles()).toEqual(['See', 'See Dad Run']);
       });
-    });
-  });
-
-  describe('with a show added from Search before', () => {
-    const ownSee: TrackedShow = {
-      id: 7,
-      title: 'See',
-      status: 'watching',
-      tmdbId: 80752,
-      addedAt: '2026-12-01T12:00:00.000Z',
-      updatedAt: '2026-12-01T12:00:00.000Z',
-    };
-
-    beforeEach(() => answerYourList([ownSee]));
-
-    // The year is TMDB's: the own show alone has none.
-    it("shows it once, as TMDB's result with its status", async () => {
-      search('see');
-      await answer('see', [{ ...aShow(80752), title: 'See', firstAirDate: '2019-11-01' }]);
-
-      expect(statusText()).toBe('1 show');
-      expect(root().querySelector('[role="list"] time')?.textContent?.trim()).toBe('2019');
-      expect(yourMatches()).toEqual(['See']);
-      expect(root().querySelector('[role="list"] button')).toBeNull();
     });
   });
 

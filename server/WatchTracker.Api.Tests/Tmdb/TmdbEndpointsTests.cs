@@ -9,8 +9,8 @@ public class TmdbEndpointsTests : IClassFixture<ApiFactory>
     // A show as TMDB's /3/tv/{id} answers.
     private const string ShowJson = """
         {
-          "id": 1396, "name": "Breaking Bad", "number_of_seasons": 5, "number_of_episodes": 62,
-          "last_air_date": "2013-09-29", "status": "Ended",
+          "id": 1396, "name": "Breaking Bad", "first_air_date": "2008-01-20", "genres": [{ "id": 18, "name": "Drama" }],
+          "number_of_seasons": 5, "number_of_episodes": 62, "last_air_date": "2013-09-29", "status": "Ended",
           "watch/providers": {
             "results": { "NO": { "flatrate": [{ "provider_name": "Netflix", "display_priority": 3 }] } }
           }
@@ -128,13 +128,16 @@ public class TmdbEndpointsTests : IClassFixture<ApiFactory>
     }
 
     // Norway's services with their types, by TMDB's display_priority across the lists, each once
-    // with its cheapest type; never rent or buy, nor another country's.
+    // with its cheapest type; never rent or buy, nor another country's. The genres by the app's
+    // names, as in the search, so an own show in Search has the same lines as TMDB's results.
     [Fact]
     public async Task GetShow_ReturnsTheShowWithNorwaysStreamingServices()
     {
         factory.Tmdb.ResponseJson = """
             {
-              "id": 112306, "name": "Helt ramme sporter", "number_of_seasons": 4, "number_of_episodes": 17,
+              "id": 112306, "name": "Helt ramme sporter", "first_air_date": "2019-01-04",
+              "genres": [{ "id": 35, "name": "Comedy" }, { "id": 99999, "name": "Sports" }, { "id": 10767, "name": "Talk" }],
+              "number_of_seasons": 4, "number_of_episodes": 17,
               "last_air_date": "2026-10-30", "status": "Returning Series",
               "networks": [{ "id": 1, "name": "NRK1" }],
               "watch/providers": {
@@ -164,7 +167,8 @@ public class TmdbEndpointsTests : IClassFixture<ApiFactory>
 
         AssertJsonEquals("""
             {
-              "tmdbId": 112306, "numberOfSeasons": 4, "numberOfEpisodes": 17,
+              "tmdbId": 112306, "firstAirDate": "2019-01-04", "genres": ["Comedy", "Talk"],
+              "numberOfSeasons": 4, "numberOfEpisodes": 17,
               "lastAirDate": "2026-10-30", "status": "Returning Series",
               "streamingServices": [
                 { "name": "Netflix", "type": "subscription" },
@@ -193,13 +197,13 @@ public class TmdbEndpointsTests : IClassFixture<ApiFactory>
     }
 
     // A show not streaming in Norway gets an empty list, not an error, and one that hasn't aired
-    // has no last air date.
+    // has no first or last air date.
     [Fact]
     public async Task GetShow_WithoutServicesInNorway_ReturnsAnEmptyList()
     {
         factory.Tmdb.ResponseJson = """
             {
-              "id": 300001, "number_of_seasons": 1, "number_of_episodes": 0,
+              "id": 300001, "first_air_date": "", "genres": [], "number_of_seasons": 1, "number_of_episodes": 0,
               "last_air_date": "", "status": "Planned",
               "watch/providers": {
                 "results": { "SE": { "flatrate": [{ "provider_name": "SVT Play", "display_priority": 2 }] } }
@@ -211,7 +215,7 @@ public class TmdbEndpointsTests : IClassFixture<ApiFactory>
         var json = await client.GetStringAsync("/api/tmdb/shows/300001", TestContext.Current.CancellationToken);
 
         AssertJsonEquals("""
-            { "tmdbId": 300001, "numberOfSeasons": 1, "numberOfEpisodes": 0, "status": "Planned", "streamingServices": [] }
+            { "tmdbId": 300001, "genres": [], "numberOfSeasons": 1, "numberOfEpisodes": 0, "status": "Planned", "streamingServices": [] }
             """, json);
     }
 

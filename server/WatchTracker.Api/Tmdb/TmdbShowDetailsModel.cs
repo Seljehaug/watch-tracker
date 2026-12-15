@@ -2,6 +2,8 @@ namespace WatchTracker.Api.Tmdb;
 
 public record TmdbShowDetailsModel(
     int TmdbId,
+    string? FirstAirDate,
+    List<string> Genres,
     int NumberOfSeasons,
     int NumberOfEpisodes,
     string? LastAirDate,
@@ -23,9 +25,11 @@ public record TmdbShowDetailsModel(
 
         return new(
             TmdbId: details.Id,
+            FirstAirDate: TmdbDates.OrNull(details.FirstAirDate),
+            Genres: TmdbGenres.NamesFor(details.Genres.Select(genre => genre.Id)),
             NumberOfSeasons: details.NumberOfSeasons,
             NumberOfEpisodes: details.NumberOfEpisodes,
-            LastAirDate: string.IsNullOrEmpty(details.LastAirDate) ? null : details.LastAirDate,
+            LastAirDate: TmdbDates.OrNull(details.LastAirDate),
             Status: details.Status,
             StreamingServices: services
         );

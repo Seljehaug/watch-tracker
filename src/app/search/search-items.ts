@@ -10,24 +10,16 @@ export function toSearchItems(
   tmdbShows: readonly TmdbShow[],
   ownShows: readonly TrackedShow[],
 ): SearchItem[] {
-  const tmdbShowsById = new Map(tmdbShows.map((tmdbShow) => [tmdbShow.tmdbId, tmdbShow]));
+  const ownMatchTmdbIds = new Set(ownMatches.map((ownShow) => ownShow.tmdbId));
   const ownShowsByTmdbId = new Map(ownShows.map((ownShow) => [ownShow.tmdbId, ownShow]));
-  const mergedTmdbIds = new Set<number>();
 
-  // Own matches first, each merged with its TMDB show when TMDB has it, but a TMDB show only once.
-  const ownItems = ownMatches.map((ownShow): SearchItem => {
-    const tmdbShow = ownShow.tmdbId === undefined ? undefined : tmdbShowsById.get(ownShow.tmdbId);
-    if (!tmdbShow || mergedTmdbIds.has(tmdbShow.tmdbId)) {
-      return { source: 'own', ownShow };
-    }
-
-    mergedTmdbIds.add(tmdbShow.tmdbId);
-    return { source: 'tmdb', tmdbShow, ownShow };
-  });
+  // The own matches first, always as own items, so one keeps its shape whether TMDB's page has it
+  // or not, and while TMDB searches.
+  const ownItems = ownMatches.map((ownShow): SearchItem => ({ source: 'own', ownShow }));
 
   // Then TMDB's other shows, each with the own show that has its id, such as one just added.
   const tmdbItems = tmdbShows
-    .filter((tmdbShow) => !mergedTmdbIds.has(tmdbShow.tmdbId))
+    .filter((tmdbShow) => !ownMatchTmdbIds.has(tmdbShow.tmdbId))
     .map((tmdbShow): SearchItem => ({
       source: 'tmdb',
       tmdbShow,

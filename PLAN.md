@@ -259,13 +259,16 @@ goal (D63): it should take as little time from Angular as possible.
   the `role="status"` paragraph, outside the `@switch` so it is in the DOM before its text
   changes – "Searching…", "1 show", "4 shows", or "No shows match “…”" visually hidden, as the
   heading shows it – and, while searching, with results and on an error, "Add manually" beside
-  it, to `/shows/add?title=…` (D194); the row is as tall as the link, so it doesn't move. The
+  it, to `/shows/add?title=…` (D194); the row is as tall as the link, so it doesn't move. Under
+  it one `SearchResults`, also outside the `@switch`, so a result and its details stay as the
+  state changes (D201): `listedItems` is every item with results, and only the own matches
+  (`ownItems`) while TMDB searches or has failed. The
   `@switch` shows a `ShowListEmpty` before typing ("Find a show", with "Add a show manually");
-  your matches and `SearchResultsSkeleton` while searching; your matches and a `ShowListEmpty`
+  `SearchResultsSkeleton` while searching; a `ShowListEmpty`
   with `role="alert"` and "Try again" after an error – which reloads the resource and moves
   focus to `main h1`, as the button goes away; on no results a `ShowListEmpty` with an accent
   "Add “…” manually" on one line, the query cut short with an ellipsis; and with results
-  `SearchResults`, then "Can't find it? Add “…” manually" – the link bold, as the accent is too
+  "Can't find it? Add “…” manually" – the link bold, as the accent is too
   close to the muted text around it (WCAG 1.4.1) – and "Streaming info is provided by
   JustWatch." whenever one of TMDB's results shows (D173, D194).
 - `SearchField` (`src/app/search/search-field.ts`, `app-search-field`, D179, D180): a `<search>`
@@ -292,9 +295,13 @@ goal (D63): it should take as little time from Angular as possible.
 - `SearchResultDetails` (`src/app/search/search-result-details.ts`, D188, D191, D192): fetches
   `TmdbApi.details(tmdbId)` and shows three lines from `tmdb-show-format.ts` – the years in the
   text colour and the seasons muted, all the genres, and the services, a line that keeps its
-  height empty (`min-height: 1lh`) while it loads and when the fetch fails.
-- `SearchResultOwnShow` (`src/app/search/search-result-own-show.ts`, D193): a show from your
-  list in a result's shape – the poster's place empty, the title a link to its edit page,
+  height empty (`min-height: 1lh`) while it loads and when the fetch fails. A TMDB result gives
+  it the first air date and the genres from the search; your own show gives none, so it takes
+  them from the details and keeps their lines empty (`.result-empty`) until they come (D201).
+- `SearchResultOwnShow` (`src/app/search/search-result-own-show.ts`, D193, D201): a show from
+  your list in a result's shape – its stored poster or the empty place, the title a link to its
+  edit page, for a show with TMDB's id `SearchResultDetails` for that id in `@defer (on
+  viewport)` with three empty lines as the `@placeholder`,
   stretched over the card with the card's `link-over-card` mixin (`_show-card-sizes.scss`), and
   "In your list" as the status label from `toStatusLabel`, with the episode for Watching and
   Dropped. Both are `aria-hidden`; a visually hidden text reads them once, "In your list:
@@ -1029,8 +1036,10 @@ goal (D63): it should take as little time from Angular as possible.
   `genre_ids`, in TMDB's order, from the fixed list of TMDB's 16 TV genres in
   `Tmdb/TmdbGenres.cs`, which leaves out an id it doesn't know (D189, D190). It also has `GET /api/tmdb/shows/{tmdbId:int}`, one
   show's details from `/3/tv/{id}` with `append_to_response=watch/providers` – one call – as a
-  `TmdbShowDetailsModel` (`Tmdb/TmdbShowDetailsModel.cs`): `tmdbId`, `numberOfSeasons`,
-  `numberOfEpisodes`, `lastAirDate` (left out when empty), TMDB's `status` as it is ("Returning
+  `TmdbShowDetailsModel` (`Tmdb/TmdbShowDetailsModel.cs`): `tmdbId`, `firstAirDate` and
+  `genres` – TMDB's genre ids named through `TmdbGenres`, as in the search (D201) –
+  `numberOfSeasons`, `numberOfEpisodes`, `lastAirDate` (left out when empty; TMDB's `""` becomes
+  `null` through `Tmdb/TmdbDates.cs`'s `OrNull`, for all three dates), TMDB's `status` as it is ("Returning
   Series", "Ended" …), and `streamingServices`: Norway's (`results.NO`, a dictionary key, as
   `SnakeCaseLower` doesn't touch keys) `free`, `ads` and `flatrate` as `StreamingService`s,
   `{ name, type }` with `type` `free`, `ads` or `subscription`, in TMDB's `display_priority`
@@ -2114,6 +2123,25 @@ Five steps first, each deployed on its own (D171):
       wide as the widest label, from 30rem; the mixin is `buttons-or-status`, and your own result
       alone has its title in a `.result-text` too. Measured with the real CSS at 390, 460, 520
       and 592px: the same height before and after adding at each.
+      On 2026-12-15, in the step 4 session, after the developer saw a show of theirs grow when
+      TMDB's answer came – for a query whose first page lacked it, and at every key press, as
+      `results()` is empty while TMDB searches – your matches stay your own (D201):
+      `toSearchItems` leaves TMDB's copy out instead of merging; the details endpoint also returns
+      `firstAirDate` and `genres`, typed in by the developer, with `TmdbDates.OrNull` for TMDB's
+      empty dates written by Claude when asked; and, written by Claude when asked,
+      `SearchResultOwnShow` shows `SearchResultDetails` for its own TMDB id in `@defer (on
+      viewport)`, which takes the first air date and the genres from the details when the search
+      gave none and keeps their lines empty until then. Tests by Claude: the details' mapping
+      tests in `TmdbEndpointsTests` check the two fields (72 pass; three breaks in a copy);
+      `search-items.spec.ts` has one test for the new rule in place of three for the merge, and
+      the merged result's test in `search.spec.ts` went, as it now only failed with others;
+      305 pass, and the new one was seen failing on two breaks in a copy. Tried by the developer
+      the same day, with a screen recording: the own results' lines came, went when TMDB
+      answered, and came back, at every key press – `Search` had one `SearchResults` per state in
+      its `@switch`, so going from searching to results made every own result anew, with a new
+      details call. Now one list stands outside the `@switch`, written by Claude when asked. Test
+      by Claude: one in `search.spec.ts`, that an own match's result is the same element after
+      TMDB answers; 306 pass, and it was seen failing on the per-state lists in a copy.
 - [ ] 4. Posters on the card (D115): `NgOptimizedImage` with a TMDB image loader, and the
       show's initials where there is no poster (the slot says "N/A" today). Shows typed in by
       hand get theirs by being added again from Search, or with "Find on TMDB" later.
@@ -2463,9 +2491,10 @@ reversed, mark it as superseded instead of deleting it.
 | D195 | 2026-12-10 | "Add show" in the header and Watching's empty state go to Search, chosen by the developer (amends DESIGN.md's header and empty state). Below 48rem the header's "Add show" is hidden: the bottom navigation has Search. From 48rem it stays, left of the account icon, and goes to `/search` until the header's search field takes its place in step 5. "Add your first show" on Watching goes to `/search`. The add page's Cancel goes back to the search, `/search?q=` with the title from the address, or `/search` without one; the edit page's still goes to Watching, until the show page replaces it (D102). | From 48rem the bottom navigation is hidden and the header has no way to Search before step 5; without the button a laptop couldn't add a show until then. On a phone it doubled Search in the bottom navigation, and at 320px it pushed the account icon onto a second line. The add page is reached from Search only, so Cancel goes back to where you were, with the same query. |
 | D196 | 2026-12-11 | M3 step 3 in six pieces, agreed with the developer: (1) the API – `TmdbId`, `PosterPath` and `BackdropPath` on `Show`, (2) the two buttons in the result's shape (D187), (3) adding, (4) a show of yours merged with its TMDB result (D193), (5) the message after adding, and (6) the first-visit tip. Only `POST` sets TMDB's id and images; `PUT` keeps what is saved. A `tmdbId` below 1 is a `400`; the image paths aren't checked. No rule against the same TMDB show twice in one list. | The result switches to "In your list" through the merge: `ShowStore.add` puts the new show in the list, and a result that finds its `tmdbId` there shows the label, so the switch needs no code of its own. The edit page sends only the user's fields, and `PUT` overwrites what it is given (D69), so taking the TMDB fields there would clear them at every save; "Find on TMDB" gets its own way later. A result already in your list has no buttons, so a duplicate needs two devices with old lists, and the store fetches the list again when the app comes back; a rule against it would need an error of its own in Angular. |
 | D197 | 2026-12-14 | Adding from Search, chosen by the developer: `Search` owns the save. `SearchResult` emits `add` with the status, `SearchResults` passes it up with the result, and `Search` calls `ShowStore.add` with the title, the status and TMDB's id and images, and sends down which results are saving; while one saves, both its buttons are `aria-disabled`, so they keep focus. A failed add shows the floating error alert, dismissible, as a failed step does (D121) – "Couldn't add Severance to Watching.", one sentence as the steps' – and the buttons work again. | The stepper's pattern: the buttons say what was pressed, and the page acts. A result can go while it saves – a new query replaces the list – while `Search` stays as long as the page, and the message after adding and the alert belong to the page anyway. Both buttons wait, so the plus and the bookmark can't add the show twice. The same alert as on Watching makes a failure look the same everywhere. |
-| D198 | 2026-12-14 | Your shows merged with TMDB's results, chosen by the developer (amends D193). A show of yours with TMDB's id that matches the query is one result, first, with TMDB's poster and lines and your label; a TMDB result whose show is in your list but doesn't match by title gets the label where TMDB puts it. Your matches are settled when the query changes or your list comes, so a show added from Search stays where it is, with the label, until the query changes, and a refresh doesn't move one either. When the label replaces the buttons, focus moves to the result's title, now a link to the edit page. A show of yours alone – while TMDB searches, when it fails, or when TMDB's first page doesn't have it – shows its stored poster; one added by hand keeps the grey place. | Moving the show to the top as its answer came would move the list under the thumb, as Home avoids by keeping its order (D111). Focus would otherwise fall to the page when the pressed button goes; the title is in the same result, and the message after adding says what happened. With the poster stored (D115), a show of yours looks the same before and after TMDB answers. |
+| D198 | 2026-12-14 | **Amended by D201: your matches stay your own, with TMDB's lines fetched for their own id, and TMDB's copy is left out.** Your shows merged with TMDB's results, chosen by the developer (amends D193). A show of yours with TMDB's id that matches the query is one result, first, with TMDB's poster and lines and your label; a TMDB result whose show is in your list but doesn't match by title gets the label where TMDB puts it. Your matches are settled when the query changes or your list comes, so a show added from Search stays where it is, with the label, until the query changes, and a refresh doesn't move one either. When the label replaces the buttons, focus moves to the result's title, now a link to the edit page. A show of yours alone – while TMDB searches, when it fails, or when TMDB's first page doesn't have it – shows its stored poster; one added by hand keeps the grey place. | Moving the show to the top as its answer came would move the list under the thumb, as Home avoids by keeping its order (D111). Focus would otherwise fall to the page when the pressed button goes; the title is in the same result, and the message after adding says what happened. With the poster stored (D115), a show of yours looks the same before and after TMDB answers. |
 | D199 | 2026-12-14 | Posters on the show card (M3 step 4, D115), chosen by the developer. The card shows the show's stored `posterPath` through `NgOptimizedImage` in `fill` mode with `provideTmdbPosterLoader()` (D185) and `alt=""`, and the first card in a list has `priority`. Where there is no poster, the initials: the first letter or digit of the title's first two words – a word as in `matchShows`, with apostrophes left out and anything else but letters and digits between words – in upper case: "The Office" is "TO", "Grey's Anatomy" "GA", "Severance" "S". They show when the show has no poster or its image fails to load; while it loads the place is grey. The initials are muted, `--font-size-big`, regular and spaced `0.06em`, chosen by the developer on 2026-12-15 from drawings with the card's real CSS. | Two words work in any language; leaving out a leading "The", as the mockup did, knows English only, and the first and last word gave odd pairs ("The Last of Us" as "TU"). One letter for one word, as on an avatar. Initials under the image would fall back without code, but would show before every poster and flicker as they come, and would depend on browsers drawing nothing for a failed image with `alt=""`. The first poster is likely the page's LCP on Watching and Library, as on Search (D185). At 600 the initials were the loudest text on the card, as big as the page's heading, and drew the eye before the title; at 16px the place looked empty. Two capitals side by side need a little air. |
 | D200 | 2026-12-14 | A search result's label takes the buttons' place, chosen by the developer from a sketch (amends D187 and D198). From about 30rem wide the buttons and the label – of a show you add, a merged one or your own alone – stand beside the text in the same column, at the right, as wide as the widest label, "[Watching] Not started" (170px, `$status-max-width`); below it both are in the row at the bottom. The 30rem keeps the card's 10rem for the text beside the widest poster and that column, and replaces the buttons' 26rem. | With the buttons beside the text and the label under it, a wide result grew 38px when its show was added. A label is wider than the buttons, so in a column of its own the text narrowed and a long title wrapped once more; one column for both keeps the text as wide and the result as tall. At the buttons' 26rem the label would have left the title about 90px. Every result is as wide, so all switch at once, and the label keeps its width, so it never wraps. |
+| D201 | 2026-12-15 | Your matches in Search stay your own, with TMDB's lines (amends D198), chosen by the developer after seeing a result grow. A show of yours that matches the query is always your own result – its stored poster, your label and a link to the edit page – never merged with TMDB's result, whose copy is left out. A show with TMDB's id fetches its details by its own id when it scrolls into view, as TMDB's results do, and the details endpoint now also returns the first air date and the genres, so it shows the same three lines; the year's and the genres' lines stay empty until the details come. A show added by hand keeps the short shape. Nothing more of TMDB's is stored. | Merged, your show had two shapes – alone while TMDB searched, at every key press, when it failed or when TMDB's first page didn't have it, and with TMDB's lines otherwise – so it grew and shrank as you typed and moved the list. Storing the first air date and the genres on the show would show them at once, but TMDB's terms forbid keeping its data for more than six months, so they would need a refresh; fetching them keeps nothing. Leaving TMDB's lines off your own shows was simpler, but the developer finds them worth having without opening the show page. Accepted: one more details call per match in view, cached for an hour, and a genres' or services' line that wraps to two lines makes the result grow once when the details come, as the services' line already does on TMDB's results. |
 
 ## 7. Open questions
 

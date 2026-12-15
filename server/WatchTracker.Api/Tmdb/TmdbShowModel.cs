@@ -12,10 +12,7 @@ public record TmdbShowModel(
     public static TmdbShowModel MapFrom(TmdbSearchResult result) => new(
         TmdbId: result.Id,
         Title: result.Name,
-        // TMDB sends "" when it has no date.
-        FirstAirDate: string.IsNullOrEmpty(result.FirstAirDate)
-            ? null
-            : result.FirstAirDate,
+        FirstAirDate: TmdbDates.OrNull(result.FirstAirDate),
         OriginCountries: result.OriginCountry,
         Genres: TmdbGenres.NamesFor(result.GenreIds),
         PosterPath: result.PosterPath,

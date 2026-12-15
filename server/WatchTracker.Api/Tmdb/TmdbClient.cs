@@ -59,12 +59,17 @@ public record TmdbSearchResult(
 
 public record TmdbShowDetails(
     int Id,
+    string? FirstAirDate,
+    List<TmdbGenre> Genres,
     int NumberOfSeasons,
     int NumberOfEpisodes,
     string Status,
     string? LastAirDate,
     [property: JsonPropertyName("watch/providers")] TmdbWatchProviders WatchProviders
 );
+
+// TMDB sends each genre's name too, but the app names them from its own list, as in the search.
+public record TmdbGenre(int Id);
 
 // The streaming services per country code: "NO", "SE" etc.
 public record TmdbWatchProviders(Dictionary<string, TmdbCountryProviders> Results);

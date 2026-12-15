@@ -4,9 +4,10 @@ import {TrackedShow} from '../shows/tracked-show';
 import {SearchResultStatus} from './search-result-status';
 import {NgOptimizedImage} from '@angular/common';
 import {provideTmdbPosterLoader} from '../tmdb/tmdb-poster-loader';
+import {SearchResultDetails} from './search-result-details';
 
 @Component({
-  imports: [RouterLink, SearchResultStatus, NgOptimizedImage],
+  imports: [RouterLink, SearchResultStatus, NgOptimizedImage, SearchResultDetails],
   selector: 'app-search-result-own-show',
   providers: [provideTmdbPosterLoader()],
   styles: `
@@ -15,6 +16,7 @@ import {provideTmdbPosterLoader} from '../tmdb/tmdb-poster-loader';
 
     @include result.layout;
     @include result.buttons-or-status;
+    @include result.details;
 
     :host {
       display: block;
@@ -37,6 +39,18 @@ import {provideTmdbPosterLoader} from '../tmdb/tmdb-poster-loader';
           <h2 class="result-title">
             <a [routerLink]="['/shows', show().id, 'edit']">{{ show().title }}</a>
           </h2>
+
+          @if (show().tmdbId; as tmdbId) {
+            @defer (on viewport) {
+              <app-search-result-details [tmdbId]="tmdbId" />
+            } @placeholder {
+              <div class="result-details">
+                <p class="result-meta result-empty"></p>
+                <p class="result-meta result-empty"></p>
+                <p class="result-meta result-services"></p>
+              </div>
+            }
+          }
         </div>
 
         <app-search-result-status [show]="show()" />

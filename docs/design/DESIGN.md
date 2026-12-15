@@ -467,11 +467,13 @@ than the outlined buttons they stood for.
   a space in both, so "greys" finds Grey's Anatomy and "spider man" finds Spider-Man – and "the"
   counts like any word. All your matches show, of every status,
   first: titles that start with the query, then the rest, each in the list's order.
-- **Merged with TMDB's (D198):** a match with TMDB's id that TMDB brings is one result – TMDB's
-  poster and lines, your label, and the title linking to the show's edit page. A TMDB result
-  that is in your list without matching by title gets the label where TMDB puts it. A match
-  alone – added by hand, not on TMDB's first page, or while TMDB searches or fails – is its own
-  result, with its stored poster or the grey place and no lines from TMDB. The matches are
+- **Your matches stay yours (D198, D201):** a match is always your own result – its stored
+  poster or the grey place, your label, and the title linking to the show's edit page – and
+  TMDB's copy of it is left out, so it keeps one shape whether TMDB's first page has it or not,
+  while TMDB searches and when it fails. A match with TMDB's id has TMDB's three lines too,
+  fetched for its own id when it scrolls into view; the year's and the genres' lines stay empty
+  until they come, as the services' line does. One added by hand has none. A TMDB result that
+  is in your list without matching by title gets the label where TMDB puts it. The matches are
   settled when the query changes or your list comes, so a show added from Search stays where it
   is until the next query, and a refresh moves none. On a wide result the label stands where the
   buttons do (D200).

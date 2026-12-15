@@ -121,6 +121,13 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
       }
     </div>
 
+    <!-- Outside the @switch, so a result and its details stay when TMDB's answer comes. -->
+    <app-search-results
+      [items]="listedItems()"
+      [tmdbIdsBeingAdded]="tmdbIdsBeingAdded()"
+      (add)="addShow($event)"
+    />
+
     @switch (state()) {
       @case ('idle') {
         <app-show-list-empty
@@ -132,11 +139,9 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
         </app-show-list-empty>
       }
       @case ('searching') {
-        <app-search-results [items]="ownItems()"/>
         <app-search-results-skeleton/>
       }
       @case ('failed') {
-        <app-search-results [items]="ownItems()"/>
         <app-show-list-empty
           role="alert"
           iconName="alert-circle"
@@ -164,12 +169,6 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
         </app-show-list-empty>
       }
       @case ('results') {
-        <app-search-results
-          [items]="items()"
-          [tmdbIdsBeingAdded]="tmdbIdsBeingAdded()"
-          (add)="addShow($event)"
-        />
-
         <p class="cant-find">
           Can't find it?
           <a routerLink="/shows/add" [queryParams]="{ title: query() }">Add “{{ query() }}” manually</a>
@@ -225,6 +224,10 @@ export class Search {
   // While TMDB searches or fails.
   protected readonly ownItems = computed(() =>
     this.ownShowsMatchingSearch().map((ownShow): SearchItem => ({ source: 'own', ownShow }))
+  );
+
+  protected readonly listedItems = computed(() =>
+    this.state() === 'results' ? this.items() : this.ownItems()
   );
 
   protected readonly resultCount = computed(() => this.items().length);

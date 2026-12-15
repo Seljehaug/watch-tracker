@@ -137,7 +137,8 @@ $beside-text-from: card.$thumbnail-max-width + 3 * sizes.$spacing-1 + $status-ma
     }
   }
 
-  .result-services {
+  .result-services,
+  .result-empty {
     min-height: 1lh;
   }
 }
