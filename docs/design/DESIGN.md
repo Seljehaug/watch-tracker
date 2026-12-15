@@ -36,6 +36,7 @@ the content max width, which is tied to the screen rather than the text (D28).
 | ----------------------- | ----------- | --------------------------------------------------------------------- |
 | `--color-background`    | `#0E0E10`   | Page background; text and icons on `--color-accent`                   |
 | `--color-surface`       | `#17171A`   | Cards, inputs, dialogs                                                |
+| `--color-surface-raised` | `#2C2C33` | Lighter than a card, for what floats over the page: the message after adding (D202) |
 | `--color-border`        | `#71717A`   | Borders – strong enough for form controls (3:1, §1.1)                 |
 | `--color-divider`       | `#2C2C33`   | Decorative lines: header border, separators (no contrast requirement) |
 | `--color-placeholder`   | `#2C2C33`   | Stand-ins for content: the poster slot, loading placeholders          |
@@ -63,8 +64,8 @@ amber accent (≈40°).
 `--color-placeholder` has the divider's value for now, but a job of its own – a stand-in for
 content isn't a line – so the two can part in the design pass (D103, D113).
 
-**Not tokens yet.** The mockups also use a dialog backdrop, a lighter "raised" surface and a
-heading size for dialogs and the empty state.
+**Not tokens yet.** The mockups also use a dialog backdrop and a heading size for dialogs
+and the empty state.
 
 Two reds, because one can't do both jobs: text on the dark background needs a light red
 (`--color-danger`), and light text on a fill needs a dark one (`--color-danger-fill`, the same hue).
@@ -125,8 +126,8 @@ need no contrast of their own (WCAG 1.4.11).
 | `--container-max-width`                                        | `1280px`                      | Content width on desktop, centred (D28, D130)                             |
 | `--container-inner-centered-max-width`                         | `35rem`                       | The narrow column: the add and edit page, login, account (D39, D130)      |
 
-Shadows: none yet – only floating elements (the dialog, the message after adding) and the show
-page's poster get one, added when they are built.
+Shadows: only floating elements get one. The message after adding has the first (D202); the
+dialog and the show page's poster get theirs when they are built.
 
 ### Focus
 
@@ -508,13 +509,29 @@ buttons' names say the same.
 
 ### Message after adding
 
-"Added The Office to Watching" (or "to Want to watch"), with a link, "Set progress", to the show
-page. It has `role="status"`, so screen readers hear it without focus moving. On phones it sits
-above the bottom navigation, inside the side gutters. On wider screens it is centred at the
-bottom, about 28rem wide, on the raised surface with a shadow.
+The show's title on its own line, cut with "…" when it is long, "Added to Watching" (or "to Want
+to watch") in `--color-text-muted` under it, and "Set progress" at the right: a link styled as a
+secondary button (`button button-secondary`) on the message's own colour, to the show page – to the edit page until the show page exists. No icon and
+no poster: the result just pressed shows both, and the title needs the room (D202). Screen readers
+hear one sentence, "Added The Office to Watching.", and then the link. A lighter surface lifts it,
+not a border: a dark shadow hardly shows on a dark page.
 
-It stays about 10 seconds, and as long as it is hovered or has focus (WCAG 2.2.1). It is never
-the only way on, as the result links to the show page too.
+It floats where the error alert does ("Error alert", `AlertFloating`) and looks the same on every
+size: on phones above the bottom navigation, `--spacing-half` from the window's sides, so its edges
+don't line up with the cards' under it. It is as wide as its text, up to 40rem, so a long title fits
+on a wide screen, and centred. The error
+alert keeps the gutters, as it lies flat on the page's background and reads as part of the page. It is on the
+raised surface, without a border, with `--border-radius` and a shadow, so it reads as above
+the page.
+
+`role="status"` is on a wrapper that is always in the page, so the message is heard when it comes,
+without focus moving – a live region added together with its text is often not read.
+
+One message at a time, together with the error alert: a press removes both, a success shows the
+message and a failure the alert. A new add replaces the message. It stays about 10 seconds, and as
+long as it is hovered or has focus, and the 10 seconds start again when it is left (WCAG 2.2.1).
+There is no close button, and a new query doesn't remove it. It is never the only way on, as the
+result's title links to the show too.
 
 ### Show page (`/shows/:showId`, `/shows/tmdb/:tmdbId`)
 

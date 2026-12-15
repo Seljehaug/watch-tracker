@@ -15,6 +15,8 @@ import {firstValueFrom} from 'rxjs';
 import {toStatusLabel} from '../shows/show-status';
 import {AlertError} from '../shared/alert-error/alert-error';
 import {AlertFloating} from '../shared/alert-floating/alert-floating';
+import {TrackedShow} from '../shows/tracked-show';
+import {AddedShowMessage} from './added-show-message';
 
 type SearchState = 'idle' | 'searching' | 'failed' | 'no-results' | 'results';
 
@@ -31,7 +33,8 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
     RouterLink,
     SvgIcon,
     AlertError,
-    AlertFloating
+    AlertFloating,
+    AddedShowMessage
   ],
   selector: 'app-search',
   styles: `
@@ -186,6 +189,13 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
         <p>{{ message }}</p>
       </app-alert-error>
     }
+
+    <!-- Always here, so its live region is in the DOM before the message comes. -->
+    <div role="status">
+      @if (addedShow(); as show) {
+        <app-added-show-message [show]="show" />
+      }
+    </div>
   `,
 })
 export class Search {
@@ -266,6 +276,7 @@ export class Search {
 
   protected readonly tmdbIdsBeingAdded = signal<ReadonlySet<number>>(new Set());
   protected readonly failedAddRequest = signal<AddShowRequest | null>(null);
+  protected readonly addedShow = signal<TrackedShow | null>(null);
 
   protected readonly failedAddMessage = computed(() => {
     const failed = this.failedAddRequest();
@@ -277,16 +288,18 @@ export class Search {
     const { result, status } = addShowRequest;
 
     this.failedAddRequest.set(null);
+    this.addedShow.set(null);
     this.tmdbIdsBeingAdded.update((ids) => new Set(ids).add(result.tmdbId));
 
     try {
-      await firstValueFrom(this.showStore.add({
+      const show = await firstValueFrom(this.showStore.add({
         title: result.title,
         status,
         tmdbId: result.tmdbId,
         posterPath: result.posterPath,
         backdropPath: result.backdropPath
-      }))
+      }));
+      this.addedShow.set(show);
     }
     catch (error: unknown) {
       console.error(`Could not add ${result.title}`, error);
