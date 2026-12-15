@@ -1,17 +1,20 @@
-import {Component, computed, input, output} from '@angular/core';
+import {Component, computed, input, linkedSignal, output, signal} from '@angular/core';
 import {
   EpisodeStep, statusAllowsSteps,
   TrackedShow
 } from '../tracked-show';
 import { streamingServiceDisplayName } from '../streaming-service';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgOptimizedImage } from '@angular/common';
 import {RouterLink} from '@angular/router';
 import {EpisodeStepper} from '../episode-stepper/episode-stepper';
 import {ProgressPipe, toSpokenSeasonAndEpisode} from '../progress-pipe';
+import {provideTmdbPosterLoader} from '../../tmdb/tmdb-poster-loader';
+import {toInitials} from './show-initials';
 
 @Component({
-  imports: [DatePipe, RouterLink, EpisodeStepper, ProgressPipe],
+  imports: [DatePipe, NgOptimizedImage, RouterLink, EpisodeStepper, ProgressPipe],
   selector: 'app-show-card',
+  providers: [provideTmdbPosterLoader()],
   styles: `
     @use '../show-card-sizes' as card;
 
@@ -42,10 +45,23 @@ import {ProgressPipe, toSpokenSeasonAndEpisode} from '../progress-pipe';
       font-variant-numeric: tabular-nums;
     }
 
+    // The poster fills this box, inside its rounded corners; the initials stand in without one.
     .show-thumbnail {
+      position: relative;
+      overflow: hidden;
       color: var(--color-text-muted);
-      font-size: var(--font-size-small);
-      font-weight: 700;
+      font-size: var(--font-size-big);
+
+      img {
+        object-fit: cover;
+      }
+    }
+
+    // Capitals side by side need a little air. The space after the last one is taken back, so
+    // the initials stay centred.
+    .initials {
+      letter-spacing: 0.06em;
+      margin-inline-end: -0.06em;
     }
 
     .show-title {
@@ -79,8 +95,21 @@ import {ProgressPipe, toSpokenSeasonAndEpisode} from '../progress-pipe';
   `,
   template: `
     <article class="show-card card">
-      <!-- TODO: the show's TMDB poster in M3 (D115). -->
-      <div class="show-thumbnail" [attr.aria-hidden]="true">N/A</div>
+      <div class="show-thumbnail" [attr.aria-hidden]="true">
+        @if (posterPath(); as path) {
+          <!-- The poster is at most about 6.5rem wide, so the browser picks a file that size. -->
+          <img
+            [ngSrc]="path"
+            fill
+            sizes="7rem"
+            [priority]="posterPriority()"
+            alt=""
+            (error)="failedPosterPath.set(path)"
+          />
+        } @else {
+          <span class="initials">{{ initials() }}</span>
+        }
+      </div>
 
       <div class="show-info">
         <div class="show-heading">
@@ -117,10 +146,28 @@ import {ProgressPipe, toSpokenSeasonAndEpisode} from '../progress-pipe';
 })
 export class ShowCard {
   readonly show = input.required<TrackedShow>();
+  readonly priority = input(false);
 
   readonly stepped = output<EpisodeStep>();
 
   protected readonly serviceName = streamingServiceDisplayName;
+
+  // The priority the poster got first. NgOptimizedImage throws in development when it changes, as
+  // it does when the card above leaves the list – a show started on Want to watch – and it only
+  // matters while the page opens.
+  protected readonly posterPriority = linkedSignal<boolean, boolean>({
+    source: this.priority,
+    computation: (priority, previous) => previous?.value ?? priority,
+  });
+
+  protected readonly initials = computed(() => toInitials(this.show().title));
+
+  // A poster that fails to load gives way to the initials, until the show gets another (D199).
+  protected readonly failedPosterPath = signal<string | undefined>(undefined);
+  protected readonly posterPath = computed(() => {
+    const path = this.show().posterPath;
+    return path === this.failedPosterPath() ? undefined : path;
+  });
 
   protected readonly showEpisodeStepper = computed(() => statusAllowsSteps(this.show()));
 

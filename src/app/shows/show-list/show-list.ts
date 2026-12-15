@@ -16,7 +16,12 @@ import { ShowCard } from '../show-card/show-card';
     <ul class="show-list card-grid" role="list">
       @for (show of shows(); track show.id) {
         <li>
-          <app-show-card [show]="show" (stepped)="episodeStepped.emit({ showId: show.id, step: $event })"/>
+          <!-- The first poster loads at once: it is likely the page's LCP (D199). -->
+          <app-show-card
+            [show]="show"
+            [priority]="$first"
+            (stepped)="episodeStepped.emit({ showId: show.id, step: $event })"
+          />
         </li>
       }
     </ul>

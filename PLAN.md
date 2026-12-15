@@ -4,7 +4,7 @@
 > code and `git log`, and update it when a task is finished or a decision is made. If the plan and
 > the code disagree, the code is the truth – fix the plan.
 
-**Last updated:** 2026-12-11
+**Last updated:** 2026-12-15
 **Current milestone:** M3 – Search and show details (TMDB), started 2026-12-02 (D169–D171):
 search stays a page, the API calls TMDB with the token as a secret, and M3 goes in five steps.
 A search result fetches its show's details when it scrolls into view and shows the streaming
@@ -33,7 +33,10 @@ and on 2026-12-10 they came, shown at once while TMDB searches and when it fails
 "Add manually" came on the status line from the first query, JustWatch's credit under TMDB's
 results, and "Add show" in the header went to Search (D194, D195). Step 2 was deployed the same
 day and tried in production, and is done 2026-12-11. Step 3, adding from Search, started the same
-day in six pieces (D196): the API stores TMDB's id and images on a show. M2 is done
+day in six pieces (D196): the API stores TMDB's id and images on a show. Step 4, posters on the
+card, was settled 2026-12-14 (D199) and built 2026-12-15: Watching's and Library's cards show the
+stored TMDB poster, and the show's initials where there is none; it goes to production with step
+3. M2 is done
 but for E1 and E3; E3 is best done after M3's posters (step 4).
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
@@ -357,7 +360,8 @@ goal (D63): it should take as little time from Angular as possible.
 - `ShowList` (`src/app/shows/show-list/`): a `<ul role="list">` of `<li>` + `ShowCard` in the
   global `.card-grid` (`repeat(auto-fill, minmax(min(18rem, 100%), 1fr))` – one column on phones,
   four at full width). It adds the show's id to the card's `stepped` and sends it on as
-  `episodeStepped` (an `EpisodeStepRequest`), since outputs don't bubble.
+  `episodeStepped` (an `EpisodeStepRequest`), since outputs don't bubble. The first card gets
+  `priority` (`$first`), as its poster is likely the page's LCP (D199).
 - `ShowListSkeleton` (`src/app/shows/show-list-skeleton/`, `app-show-list-skeleton`, D113): the
   placeholder cards while a list loads – four (`numberOfItems`, made an array with
   `Array.from({ length })` for the `@for`, which needs something to iterate) in `.card-grid`,
@@ -375,14 +379,23 @@ goal (D63): it should take as little time from Angular as possible.
   columns (D148–D150). The layout is the `layout` mixin in `src/app/shows/_show-card-sizes.scss`,
   shared with the placeholder cards (D153); the component adds the type, the link, the hover and
   the meta line. The `<article>` is a flex row and a container (`container-type: inline-size`).
-  The poster placeholder (`aria-hidden`, `--color-placeholder`, "N/A") fills the card's left
-  edge, top to bottom, its left corners the card's radius less the border. Its width is 28% of
+  The poster's place (`.show-thumbnail`, `aria-hidden`, `--color-placeholder`) fills the card's
+  left edge, top to bottom, its left corners the card's radius less the border. Its width is 28% of
   the card, at least 5rem and at most a whole 2:3 poster at the card's height, under a ceiling of
   the card's width less the narrowest text column, the pill and its padding (`min()` with
   `100% - $info-min-width`, D164): 74px on a 288px card, 83 at 300, 105 at 380. A container query
   drops the poster when it would be narrower than 4rem (17.25rem), and another turns the
   text column into a row on a wide card (about 31rem, D151): the title and the meta line on the
-  left and the stepper or the plain text on the right, all centred in the height. The text column
+  left and the stepper or the plain text on the right, all centred in the height. In the place
+  the show's stored TMDB poster (D199): `NgOptimizedImage` in `fill` mode with
+  `provideTmdbPosterLoader()` in the card's `providers`, `sizes="7rem"`, `alt=""` and
+  `object-fit: cover`, in a place with `position: relative` and `overflow: hidden`. Its
+  `priority` comes from the input of that name, kept as it was first (`posterPriority`, a
+  `linkedSignal`), since `NgOptimizedImage` throws in development when it changes. Without a
+  poster, or once its file fails to load – `(error)` stores the path in `failedPosterPath`, and
+  `posterPath` leaves it out – the initials from `toInitials` (`show-initials.ts`) in an
+  `.initials` span: muted, `--font-size-big`, regular, and `letter-spacing: 0.06em`, taken back
+  after the last letter so they stay centred. The text column
   has the padding and is a flex column with the minimum height of a card with a two-line title
   (D149), 159px with the border (D162); the title and the meta line are in `.show-heading` at the
   top. On a card with a stepper, the stepper is in `.quiet-row` (D161), which takes the spare room
@@ -831,7 +844,10 @@ goal (D63): it should take as little time from Angular as possible.
   `401` keeps the login page's `returnUrl`; with `inject(AuthStore)` above the check for
   `/api/auth/` the setup's `GET /api/auth/user` is never sent, so every test fails then),
   `tracked-show.spec.ts` (next episode), `show-card.spec.ts` (button
-  label, no button for Finished/Dropped, screen-reader text), `home.spec.ts` (a card stays in place after a tap – also when the list
+  label, no button for Finished/Dropped, screen-reader text, the initials when the poster fails to
+  load, and no error when the card becomes the first), `show-initials.spec.ts` (two words at most,
+  one letter for one word, upper case, apostrophes inside a word, signs between words, letters
+  beyond English, digits, nothing for only signs), `home.spec.ts` (a card stays in place after a tap – also when the list
   arrives after the page opened, and after a refetch – new shows first, empty state, the add link
   projected into it; the list stays on screen during a refetch; "Loading…" in the count's place
   and no empty state while loading; a failed load gives an alert with "Try again", which sends a new `GET`, and focus moves
@@ -2101,6 +2117,22 @@ Five steps first, each deployed on its own (D171):
 - [ ] 4. Posters on the card (D115): `NgOptimizedImage` with a TMDB image loader, and the
       show's initials where there is no poster (the slot says "N/A" today). Shows typed in by
       hand get theirs by being added again from Search, or with "Find on TMDB" later.
+      _Progress from 2026-12-14:_ settled with the developer (D199): the initials from the first
+      letter or digit of the title's first two words, shown when there is no poster or its file
+      fails, grey while it loads, and `priority` on the first card. On 2026-12-15, written by
+      Claude when asked: `toInitials` (`src/app/shows/show-card/show-initials.ts`); in `ShowCard`
+      the poster – `NgOptimizedImage` in `fill` mode with `provideTmdbPosterLoader()`,
+      `sizes="7rem"`, `alt=""` and `object-fit: cover` – and the initials where there is none or
+      its file fails, with `(error)` keeping the failed path in a signal; and `[priority]="$first"`
+      from `ShowList`. The card keeps the `priority` it got first (`posterPriority`, a
+      `linkedSignal` that returns its previous value): a show started at the top of Want to watch
+      moves to Watching, the next card becomes first, and `NgOptimizedImage` throws in development
+      when `priority` changes – seen in a test before the fix. The initials' look was chosen by the
+      developer from drawings with the card's real CSS, after trying the cards on a laptop in four
+      columns: `--font-size-big` and regular – at 600 they were the loudest text on the card – with
+      `letter-spacing: 0.06em`. Tests by Claude: `show-initials.spec.ts` and two in
+      `show-card.spec.ts`; 308 pass, and each new one was seen failing on its own bug (fourteen
+      breaks in copies). Left: trying it on the Pixel, and the deploy, with step 3 or after it.
 - [ ] 5. The header's search field from 48rem (D98).
 
 Then, in an order decided after step 5:
@@ -2432,7 +2464,7 @@ reversed, mark it as superseded instead of deleting it.
 | D196 | 2026-12-11 | M3 step 3 in six pieces, agreed with the developer: (1) the API – `TmdbId`, `PosterPath` and `BackdropPath` on `Show`, (2) the two buttons in the result's shape (D187), (3) adding, (4) a show of yours merged with its TMDB result (D193), (5) the message after adding, and (6) the first-visit tip. Only `POST` sets TMDB's id and images; `PUT` keeps what is saved. A `tmdbId` below 1 is a `400`; the image paths aren't checked. No rule against the same TMDB show twice in one list. | The result switches to "In your list" through the merge: `ShowStore.add` puts the new show in the list, and a result that finds its `tmdbId` there shows the label, so the switch needs no code of its own. The edit page sends only the user's fields, and `PUT` overwrites what it is given (D69), so taking the TMDB fields there would clear them at every save; "Find on TMDB" gets its own way later. A result already in your list has no buttons, so a duplicate needs two devices with old lists, and the store fetches the list again when the app comes back; a rule against it would need an error of its own in Angular. |
 | D197 | 2026-12-14 | Adding from Search, chosen by the developer: `Search` owns the save. `SearchResult` emits `add` with the status, `SearchResults` passes it up with the result, and `Search` calls `ShowStore.add` with the title, the status and TMDB's id and images, and sends down which results are saving; while one saves, both its buttons are `aria-disabled`, so they keep focus. A failed add shows the floating error alert, dismissible, as a failed step does (D121) – "Couldn't add Severance to Watching.", one sentence as the steps' – and the buttons work again. | The stepper's pattern: the buttons say what was pressed, and the page acts. A result can go while it saves – a new query replaces the list – while `Search` stays as long as the page, and the message after adding and the alert belong to the page anyway. Both buttons wait, so the plus and the bookmark can't add the show twice. The same alert as on Watching makes a failure look the same everywhere. |
 | D198 | 2026-12-14 | Your shows merged with TMDB's results, chosen by the developer (amends D193). A show of yours with TMDB's id that matches the query is one result, first, with TMDB's poster and lines and your label; a TMDB result whose show is in your list but doesn't match by title gets the label where TMDB puts it. Your matches are settled when the query changes or your list comes, so a show added from Search stays where it is, with the label, until the query changes, and a refresh doesn't move one either. When the label replaces the buttons, focus moves to the result's title, now a link to the edit page. A show of yours alone – while TMDB searches, when it fails, or when TMDB's first page doesn't have it – shows its stored poster; one added by hand keeps the grey place. | Moving the show to the top as its answer came would move the list under the thumb, as Home avoids by keeping its order (D111). Focus would otherwise fall to the page when the pressed button goes; the title is in the same result, and the message after adding says what happened. With the poster stored (D115), a show of yours looks the same before and after TMDB answers. |
-| D199 | 2026-12-14 | Posters on the show card (M3 step 4, D115), chosen by the developer. The card shows the show's stored `posterPath` through `NgOptimizedImage` in `fill` mode with `provideTmdbPosterLoader()` (D185) and `alt=""`, and the first card in a list has `priority`. Where there is no poster, the initials: the first letter or digit of the title's first two words – a word as in `matchShows`, with apostrophes left out and anything else but letters and digits between words – in upper case: "The Office" is "TO", "Grey's Anatomy" "GA", "Severance" "S". They show when the show has no poster or its image fails to load; while it loads the place is grey. | Two words work in any language; leaving out a leading "The", as the mockup did, knows English only, and the first and last word gave odd pairs ("The Last of Us" as "TU"). One letter for one word, as on an avatar. Initials under the image would fall back without code, but would show before every poster and flicker as they come, and would depend on browsers drawing nothing for a failed image with `alt=""`. The first poster is likely the page's LCP on Watching and Library, as on Search (D185). |
+| D199 | 2026-12-14 | Posters on the show card (M3 step 4, D115), chosen by the developer. The card shows the show's stored `posterPath` through `NgOptimizedImage` in `fill` mode with `provideTmdbPosterLoader()` (D185) and `alt=""`, and the first card in a list has `priority`. Where there is no poster, the initials: the first letter or digit of the title's first two words – a word as in `matchShows`, with apostrophes left out and anything else but letters and digits between words – in upper case: "The Office" is "TO", "Grey's Anatomy" "GA", "Severance" "S". They show when the show has no poster or its image fails to load; while it loads the place is grey. The initials are muted, `--font-size-big`, regular and spaced `0.06em`, chosen by the developer on 2026-12-15 from drawings with the card's real CSS. | Two words work in any language; leaving out a leading "The", as the mockup did, knows English only, and the first and last word gave odd pairs ("The Last of Us" as "TU"). One letter for one word, as on an avatar. Initials under the image would fall back without code, but would show before every poster and flicker as they come, and would depend on browsers drawing nothing for a failed image with `alt=""`. The first poster is likely the page's LCP on Watching and Library, as on Search (D185). At 600 the initials were the loudest text on the card, as big as the page's heading, and drew the eye before the title; at 16px the place looked empty. Two capitals side by side need a little air. |
 | D200 | 2026-12-14 | A search result's label takes the buttons' place, chosen by the developer from a sketch (amends D187 and D198). From about 30rem wide the buttons and the label – of a show you add, a merged one or your own alone – stand beside the text in the same column, at the right, as wide as the widest label, "[Watching] Not started" (170px, `$status-max-width`); below it both are in the row at the bottom. The 30rem keeps the card's 10rem for the text beside the widest poster and that column, and replaces the buttons' 26rem. | With the buttons beside the text and the label under it, a wide result grew 38px when its show was added. A label is wider than the buttons, so in a column of its own the text narrowed and a long title wrapped once more; one column for both keeps the text as wide and the result as tall. At the buttons' 26rem the label would have left the title about 90px. Every result is as wide, so all switch at once, and the label keeps its width, so it never wraps. |
 
 ## 7. Open questions

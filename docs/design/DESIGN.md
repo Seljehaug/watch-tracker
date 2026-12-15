@@ -266,10 +266,16 @@ Finished and Dropped cards have no buttons, so the whole card opens the show.
    300px, 105px on a 412px phone. Wider would crop the poster's top and bottom, where its title
    usually is. Its left corners get the card's radius less the border, so they don't poke out
    over it.
-   `--color-placeholder` with the show's initials in muted until TMDB posters arrive in M3
-   (D115); an `<img>` then fills it – `NgOptimizedImage` in `fill` mode, `alt=""` – cropped at
-   the sides with `object-fit: cover` on narrower cards. Not a background image, which can't load
-   lazily, take `srcset` or tell when it fails (D149). Decorative, so `aria-hidden`.
+   The show's TMDB poster, stored when it was added from Search (D115, D199): an `<img>` –
+   `NgOptimizedImage` in `fill` mode, `alt=""` – cropped at the sides with `object-fit: cover`
+   on narrower cards. Not a background image, which can't load lazily, take `srcset` or tell when
+   it fails (D149). The first card's poster has `priority`, as it is likely the page's largest
+   element. While it loads the place is `--color-placeholder`. Decorative, so `aria-hidden`.
+   - **No poster:** a show typed in by hand, or a poster whose file fails to load, shows the
+     show's initials on `--color-placeholder`: the first letter or digit of the title's first two
+     words, in upper case – "The Office" is TO, "Grey's Anatomy" GA, "Severance" S – muted,
+     `--font-size-big`, regular and spaced `0.06em`, centred. Regular, so the title stays the
+     strongest text on the card.
    - **Too narrow:** the card is a container, and when the poster would be narrower than 4rem
      beside the pill, it goes (a container query on the card, D164). With the default text size it
      stays down to a 320px phone; zoom or a larger text size make the card narrower in CSS
