@@ -1,12 +1,14 @@
 import { Component, signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { AuthStore } from '../auth/auth-store';
 import type { ShowStatus } from '../shows/show-status';
 import { ShowStore } from '../shows/show-store';
 import type { TrackedShow } from '../shows/tracked-show';
 import type { TmdbShow } from '../tmdb/tmdb-show';
+import { AddedShowMessage } from './added-show-message';
 import { Search } from './search';
 
 // The page as the app shows it, in <main>, with q set as the address would set it.
@@ -226,6 +228,14 @@ describe('Search', () => {
       const button = (name: string) =>
         root().querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
       const alert = () => root().querySelector('[role="alert"]');
+      // The page's second live region, after the count's.
+      const messageRegion = () => root().querySelectorAll('[role="status"]')[1];
+      // What a screen reader gets: all but what is aria-hidden.
+      const readOut = (element: Element) => {
+        const copy = element.cloneNode(true) as Element;
+        copy.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
+        return copy.textContent?.replace(/\s+/g, ' ').trim();
+      };
       const titles = () =>
         Array.from(root().querySelectorAll('[role="list"] h2'), (title) =>
           title.textContent?.trim(),
@@ -326,6 +336,39 @@ describe('Search', () => {
 
         expect(document.activeElement?.textContent?.trim()).toBe('See');
         expect(document.activeElement?.tagName).toBe('A');
+      });
+
+      // A live region added together with its text is often not read.
+      it('says what was added in a live region that was there before it', async () => {
+        const region = messageRegion();
+        expect(region?.textContent?.trim()).toBe('');
+
+        await addSee();
+
+        expect(messageRegion()).toBe(region);
+        expect(readOut(region.querySelector('p') as Element)).toBe('Added See to Watching.');
+      });
+
+      it('takes the message away when its time is up', async () => {
+        await addSee();
+
+        fixture.debugElement.query(By.directive(AddedShowMessage)).componentInstance.expired.emit();
+        TestBed.tick();
+
+        expect(messageRegion()?.textContent?.trim()).toBe('');
+      });
+
+      // One at a time: the alert alone, not under the last message.
+      it('shows only the alert when a later add fails', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        await addSee();
+
+        press('Add See Dad Run to Watching');
+        expectAdd().flush(null, { status: 500, statusText: 'Internal Server Error' });
+        await settle();
+
+        expect(alert()?.textContent?.trim()).toBe("Couldn't add See Dad Run to Watching.");
+        expect(messageRegion()?.textContent?.trim()).toBe('');
       });
 
       it('puts a show added from this search first at the next query', async () => {

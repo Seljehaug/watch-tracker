@@ -518,8 +518,9 @@ not a border: a dark shadow hardly shows on a dark page.
 
 It floats where the error alert does ("Error alert", `AlertFloating`) and looks the same on every
 size: on phones above the bottom navigation, `--spacing-half` from the window's sides, so its edges
-don't line up with the cards' under it. It is as wide as its text, up to 40rem, so a long title fits
-on a wide screen, and centred. The error
+don't line up with the cards' under it. It is as wide as its text, from 28rem, so a short title
+doesn't leave a small box, up to the results' width and the same `--spacing-half` past them, and
+centred; a longer title is cut. The error
 alert keeps the gutters, as it lies flat on the page's background and reads as part of the page. It is on the
 raised surface, without a border, with `--border-radius` and a shadow, so it reads as above
 the page.

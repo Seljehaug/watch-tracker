@@ -1,21 +1,34 @@
-import {Component, computed, input} from '@angular/core';
+import {Component, computed, effect, input, output, signal} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {TrackedShow} from '../shows/tracked-show';
 import {toStatusLabel} from '../shows/show-status';
 import {AlertFloating} from '../shared/alert-floating/alert-floating';
 
+const SHOWN_FOR_MS = 10_000;
+
 @Component({
   imports: [RouterLink],
   selector: 'app-added-show-message',
   hostDirectives: [AlertFloating],
+  host: {
+    '(mouseenter)': 'hovered.set(true)',
+    '(mouseleave)': 'hovered.set(false)',
+    '(focusin)': 'focused.set(true)',
+    '(focusout)': 'focused.set(false)',
+  },
   styles: `
     :host {
       // Out of the gutter's line, so its edges don't meet the cards' under it.
       inset-inline: var(--spacing-half);
-      // As wide as the text, so a long title fits on a wide screen. Not fit-content, which can't
-      // be narrower than the whole title, so on a phone it would push the button out.
+      // As wide as the text, from 28rem, so a short title doesn't leave a small box, up to the
+      // results' width and the same 8px past them. Not fit-content, which can't be narrower than
+      // the whole title, so on a phone it would push the button out.
       width: max-content;
-      max-width: min(40rem, 100% - 2 * var(--spacing-half));
+      min-width: min(28rem, 100% - 2 * var(--spacing-half));
+      max-width: min(
+        var(--container-inner-centered-max-width) + 2 * var(--spacing-half),
+        100% - 2 * var(--spacing-half)
+      );
       margin-inline: auto;
       display: flex;
       align-items: center;
@@ -64,10 +77,24 @@ import {AlertFloating} from '../shared/alert-floating/alert-floating';
 })
 export class AddedShowMessage {
   readonly show = input.required<TrackedShow>();
+  readonly expired = output();
 
   protected readonly statusLabel = computed(() => toStatusLabel(this.show().status));
 
   protected readonly spokenText = computed(
     () => `Added ${this.show().title} to ${this.statusLabel()}.`
   );
+
+  protected readonly hovered = signal(false);
+  protected readonly focused = signal(false);
+  private readonly paused = computed(() => this.hovered() || this.focused());
+
+  constructor() {
+    effect((onCleanup) => {
+      if (this.paused()) return;
+
+      const timeoutId = setTimeout(() => this.expired.emit(), SHOWN_FOR_MS);
+      onCleanup(() => clearTimeout(timeoutId));
+    });
+  }
 }

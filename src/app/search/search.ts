@@ -193,7 +193,7 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
     <!-- Always here, so its live region is in the DOM before the message comes. -->
     <div role="status">
       @if (addedShow(); as show) {
-        <app-added-show-message [show]="show" />
+        <app-added-show-message [show]="show" (expired)="addedShow.set(null)" />
       }
     </div>
   `,
