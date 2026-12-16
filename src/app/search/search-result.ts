@@ -23,6 +23,7 @@ import {SearchResultStatus} from './search-result-status';
   styles: `
     @use '../shows/show-card-sizes' as card;
     @use 'search-result-layout' as result;
+    @use 'add-buttons';
 
     @include result.layout;
     @include result.buttons-or-status;
@@ -42,16 +43,11 @@ import {SearchResultStatus} from './search-result-status';
     }
 
     .add-want-to-watch {
-      border-color: var(--color-border);
-      background: transparent;
-      color: var(--color-text);
+      @include add-buttons.want-to-watch;
     }
 
-    // The accent icon identifies it (7.9:1), so the tint and border need no contrast.
     .add-watching {
-      border-color: var(--color-accent-border);
-      background: var(--color-accent-soft);
-      color: var(--color-accent);
+      @include add-buttons.watching;
     }
   `,
   template: `

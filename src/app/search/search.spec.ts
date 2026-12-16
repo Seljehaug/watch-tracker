@@ -200,6 +200,32 @@ describe('Search', () => {
       await answer('breaking', [aShow(1)]);
     });
 
+    // Once dismissed, it is never seen again, so a change that breaks it would go unnoticed.
+    describe('the first-visit tip', () => {
+      afterEach(() => localStorage.clear());
+
+      const gotItButton = () =>
+        Array.from(root().querySelectorAll('button')).find(
+          (button) => button.textContent?.trim() === 'Got it',
+        );
+      const addManuallyButton = () =>
+        Array.from(root().querySelectorAll('a')).find(
+          (link) => link.textContent?.trim() === 'Add a show manually',
+        );
+
+      it('stands in place of the empty state until "Got it", which moves focus to the field', () => {
+        expect(gotItButton()).toBeDefined();
+        expect(addManuallyButton()).toBeUndefined();
+
+        gotItButton()?.click();
+        TestBed.tick();
+
+        expect(gotItButton()).toBeUndefined();
+        expect(addManuallyButton()).toBeDefined();
+        expect(document.activeElement).toBe(root().querySelector('input[type="search"]'));
+      });
+    });
+
     describe('adding a show', () => {
       const see: TmdbShow = {
         tmdbId: 80752,

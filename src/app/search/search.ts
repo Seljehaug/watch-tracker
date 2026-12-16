@@ -17,6 +17,8 @@ import {AlertError} from '../shared/alert-error/alert-error';
 import {AlertFloating} from '../shared/alert-floating/alert-floating';
 import {TrackedShow} from '../shows/tracked-show';
 import {AddedShowMessage} from './added-show-message';
+import {SearchTip} from './search-tip';
+import {SearchTipStore} from './search-tip-store';
 
 type SearchState = 'idle' | 'searching' | 'failed' | 'no-results' | 'results';
 
@@ -34,7 +36,8 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
     SvgIcon,
     AlertError,
     AlertFloating,
-    AddedShowMessage
+    AddedShowMessage,
+    SearchTip
   ],
   selector: 'app-search',
   styles: `
@@ -52,6 +55,12 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
       gap: var(--spacing-1);
       min-height: var(--touch-target);
       margin-top: var(--spacing-half);
+    }
+
+    // Nothing to say before typing, so no room; the live region stays in the page.
+    .search-status-row.before-typing {
+      min-height: 0;
+      margin-top: 0;
     }
 
     .search-status {
@@ -110,7 +119,7 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
 
     <app-search-field/>
 
-    <div class="search-status-row">
+    <div class="search-status-row" [class.before-typing]="state() === 'idle'">
       <!-- Outside the @switch, so its live region is in the DOM before its text changes. -->
       <p class="search-status" role="status" [class.visually-hidden]="state() === 'no-results'">
         {{ statusText() }}
@@ -133,13 +142,17 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
 
     @switch (state()) {
       @case ('idle') {
-        <app-show-list-empty
-          iconName="search"
-          heading="Find a show"
-          description="Search to add a show to your list, or to check if it's already there."
-        >
-          <a routerLink="/shows/add" class="button button-secondary">Add a show manually</a>
-        </app-show-list-empty>
+        @if (showSearchTip()) {
+          <app-search-tip (dismissed)="dismissSearchTip()"/>
+        } @else {
+          <app-show-list-empty
+            iconName="search"
+            heading="Find a show"
+            description="Search to add a show to your list, or to check if it's already there."
+          >
+            <a routerLink="/shows/add" class="button button-secondary">Add a show manually</a>
+          </app-show-list-empty>
+        }
       }
       @case ('searching') {
         <app-search-results-skeleton/>
@@ -193,12 +206,13 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
     <!-- Always here, so its live region is in the DOM before the message comes. -->
     <div role="status">
       @if (addedShow(); as show) {
-        <app-added-show-message [show]="show" (expired)="addedShow.set(null)" />
+        <app-added-show-message [show]="show" (expired)="addedShow.set(null)"/>
       }
     </div>
   `,
 })
 export class Search {
+  private readonly searchTipStore = inject(SearchTipStore);
   private readonly showStore = inject(ShowStore);
   private readonly tmdbApi = inject(TmdbApi);
   private readonly document = inject(DOCUMENT);
@@ -206,6 +220,8 @@ export class Search {
   readonly q = input<string>();
 
   protected readonly query = computed(() => this.q()?.trim() ?? '');
+
+  protected readonly showSearchTip = computed(() => !this.searchTipStore.dismissed());
 
   // Settled when the query changes or the list comes, so an added show keeps its place (D198).
   // Untracked, so a change to the list doesn't match again.
@@ -268,6 +284,11 @@ export class Search {
         return '';
     }
   });
+
+  protected dismissSearchTip(): void {
+    this.searchTipStore.dismiss();
+    this.document.querySelector<HTMLElement>('main input[type="search"]')?.focus();
+  }
 
   protected tryAgain(): void {
     this.searchResource.reload();

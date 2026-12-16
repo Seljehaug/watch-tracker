@@ -1,0 +1,14 @@
+// The look of a search result's two add buttons, shared with the tip that explains them (D203).
+
+@mixin want-to-watch {
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text);
+}
+
+// The accent icon identifies it (7.9:1), so the tint and border need no contrast.
+@mixin watching {
+  border: 1px solid var(--color-accent-border);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}

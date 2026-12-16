@@ -494,17 +494,22 @@ than the outlined buttons they stood for.
 
 ### First-visit tip
 
-The first time Search opens, a tip above the empty state explains the buttons:
+Until it is dismissed, Search opens with a tip in place of the empty state before typing, which
+explains the buttons (D203):
 
-- "Add shows from TMDB"
-- "Search for a show, then:", with the plus that "adds it to Watching" and the bookmark that
-  "saves it to Want to watch"
-- "Can't find a show? You can always add it manually."
+- "Find a show", the empty state's heading
+- "Search for a show, then:", with the bookmark that "adds it to Want to watch" and the plus that
+  "adds it to Watching", in the order the result shows them
+- "Can't find it? Add it manually", a link to the add page, as under the results, so adding by hand
+  is in sight before typing (D100)
 
-"Got it" hides the tip for good and moves focus to the search field. It is remembered in
-`localStorage` behind a small service, so the tip shows once per device. It moves to the server
-if a `UserSettings` table arrives with My subscriptions (D100). The tip has a quiet accent
-background and border. It is never the only explanation: the message after adding and the
+Only "Got it" hides the tip, for good, and moves focus to the search field. It is remembered in
+`localStorage` behind a small service, per device. It moves to the server
+if a `UserSettings` table arrives with My subscriptions (D100). The tip is a card, `--color-surface`
+with a `--color-divider` border (D203). Its icons look like the result's buttons – the plus on the
+quiet accent, the bookmark in a `--color-border` frame – so they are known when the results come,
+and each has a hidden name for screen readers, which don't see the icons. "Got it" is a
+secondary button on the card's colour. It is never the only explanation: the message after adding and the
 buttons' names say the same.
 
 ### Message after adding
