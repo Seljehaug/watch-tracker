@@ -2,9 +2,10 @@ import { Component } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { SvgIcon } from '../../shared/svg-icon/svg-icon';
 import { navigationVisible } from '../navigation-visible';
+import { SearchField } from '../../search/search-field';
 
 @Component({
-  imports: [RouterLink, RouterLinkActive, SvgIcon],
+  imports: [RouterLink, RouterLinkActive, SvgIcon, SearchField],
   selector: 'app-header',
   template: `
     <header class="app-header container">
@@ -25,10 +26,7 @@ import { navigationVisible } from '../navigation-visible';
         </nav>
 
         <div class="content-right">
-          <a routerLink="/search" class="app-header-link button button-primary add-show-link">
-            <app-svg-icon name="plus"/>
-            Add show
-          </a>
+          <app-search-field class="header-search-field"/>
 
           <a routerLink="/account" routerLinkActive ariaCurrentWhenActive="page" aria-label="Account"
              class="app-header-link account-link">
@@ -130,6 +128,24 @@ import { navigationVisible } from '../navigation-visible';
 
     .content-right {
       margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-1);
+    }
+
+    // On a phone the search page has its own.
+    .header-search-field {
+      display: none;
+    }
+
+    // Lower than the touch target, so the focus ring fits (D204).
+    @media (min-width: sizes.$breakpoint-wide) {
+      .header-search-field {
+        --search-field-height: 2.5rem;
+
+        display: block;
+        width: 15rem;
+      }
     }
 
     .account-link {
@@ -148,18 +164,6 @@ import { navigationVisible } from '../navigation-visible';
 
       &:active {
         background-color: var(--color-text-soft);
-      }
-    }
-
-    // Hidden on a phone, where the bottom navigation has Search. From 48rem it is the way to Search
-    // until the header's search field replaces it in M3 step 5 (D195).
-    .add-show-link {
-      display: none;
-    }
-
-    @media (min-width: sizes.$breakpoint-wide) {
-      .add-show-link {
-        display: inline-flex;
       }
     }
   `

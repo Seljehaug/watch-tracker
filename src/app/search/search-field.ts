@@ -16,9 +16,11 @@ export const SEARCH_FIELD_TYPING = 'search-field-typing';
   styles: `
     :host {
       --input-padding-sides: var(--spacing-1);
+      --search-field-height: calc(var(--touch-target) + 2px);
     }
 
     .search-box {
+      height: var(--search-field-height);
       display: flex;
       align-items: center;
       padding-inline-start: var(--input-padding-sides);
@@ -35,6 +37,7 @@ export const SEARCH_FIELD_TYPING = 'search-field-typing';
 
     .search-label {
       flex: 1;
+      align-self: stretch;
       min-width: 0;
       display: flex;
       align-items: center;
@@ -43,7 +46,9 @@ export const SEARCH_FIELD_TYPING = 'search-field-typing';
 
     input {
       flex: 1;
+      align-self: stretch;
       min-width: 0;
+      min-height: 0;
       padding: 0;
       border: none;
       background: transparent;
@@ -60,6 +65,8 @@ export const SEARCH_FIELD_TYPING = 'search-field-typing';
     }
 
     .button-close {
+      align-self: stretch;
+      min-height: 0;
       background: transparent;
 
       @media (hover: hover) {

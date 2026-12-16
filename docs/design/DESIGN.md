@@ -122,7 +122,7 @@ need no contrast of their own (WCAG 1.4.11).
 | `--border-radius`                                              | `0.5rem` (8px)                | Everything rounded. Pill tabs use `border-radius: 999px` in the component |
 | `--icon-size-small` / `--icon-size-medium` / `--icon-size-big` | `1rem` / `1.25rem` / `1.5rem` | Icons (16 / 20 / 24px), see "Icons"                                       |
 | `--logo-size`                                                  | `1.75rem` (28px)              | The logo in the header, see "App header"                                  |
-| `--touch-target`                                               | `3rem` (48px)                 | Minimum height of anything interactive (D162)                             |
+| `--touch-target`                                               | `3rem` (48px)                 | Minimum height of anything interactive (D162), but the header's search field (D204) |
 | `--container-max-width`                                        | `1280px`                      | Content width on desktop, centred (D28, D130)                             |
 | `--container-inner-centered-max-width`                         | `35rem`                       | The narrow column: the add and edit page, login, account (D39, D130)      |
 
@@ -170,20 +170,24 @@ From 48rem the header also holds the main navigation and the search field:
   slides from one link to the other with the router's View Transitions (a `view-transition-name`
   on it), with no movement under `prefers-reduced-motion`. The account icon has the same bar on
   the account page, which fades rather than slides: the way across the header is too long.
-- **Search field** on the right, before the account icon: a `<search>` element with a label
-  ("Search shows", visually hidden) and an `<input type="search">`. At rest it is wide enough to
-  read its placeholder, so it never shrinks to an icon. With focus it grows to the left, into the
-  empty space (a `width` transition, none under `prefers-reduced-motion`). Typing goes to
-  `/search?q=…` (D100), which shows the results below. <kbd>/</kbd> as a shortcut to the field is
-  optional.
+- **Search field** on the right, `--spacing-1` or `--spacing-2` before the account icon (D204):
+  the same `SearchField` as the search page's, a `<search>` element with a label ("Search shows",
+  visually hidden) and an `<input type="search">`. It is 2.5rem (40px) high, lower than
+  `--touch-target`: a field this wide is easy to hit, a box of 48px looked tall beside the links,
+  whose boxes don't show, and its focus ring gets room in the 64px header (WCAG 2.5.8 asks for
+  24px). At rest it is wide enough to read its
+  placeholder, so it never shrinks to an icon. With focus – a click or Tab – it grows to the left,
+  into the empty space (a width transition, none under `prefers-reduced-motion`), and on the
+  search page it stays wide, so it doesn't shrink when focus moves to a result. Typing goes to
+  `/search?q=…` (D100) after the pause, at once on Enter, which shows the results below. From
+  another page the first of these navigations adds a history entry, so Back returns to that page;
+  the later ones replace it. The field shows the address, so it is empty on every other page.
+  Below 48rem it is `display: none`, and the search page shows its own field. <kbd>/</kbd> as a
+  shortcut to the field may come later.
 
 On the login page the header has only the brand. The page says so itself, with `data` on its
-route, and the header hides its links until the first page is shown, so they never flash before
-the login page while the login is checked (D140).
-
-Until the header's search field comes (M3 step 5), "Add show" stays in the header from 48rem,
-left of the account icon, and goes to Search; below 48rem it is hidden, as the bottom navigation
-has Search (D195). Both are hidden on the login page.
+route, and the header hides its links and the search field until the first page is shown, so
+they never flash before the login page while the login is checked (D140).
 
 ### Bottom navigation (phone)
 
@@ -381,11 +385,12 @@ One page on every size (D100), not a dropdown under the field. Results come as y
 short pause (debounced), and the query is kept in the URL with `replaceUrl`. Back then leaves the
 search in one step, and a reload keeps the results.
 
-On phones a search field takes the header's place at the top. It has focus when the page opens, so
-the keyboard is up. From 48rem the header's field is the search field (M3 step 5; until then the
-page has its own). The page's `<h1>` ("Search") is visually hidden at every width (D178), so the
-count line is the same on all sizes. On both, focus after navigation goes to the field, not to the
-`<h1>` as on other pages.
+On phones the page's own search field stands at the top, under the header. It has focus when the
+page opens, so the keyboard is up. From 48rem the header's field is the search field, and the
+page's is `display: none`, so there is one search landmark at each width (D204). The page's
+`<h1>` ("Search") is visually hidden at every width (D178), so the count line is the same on all
+sizes. On both, focus after navigation goes to the field that is shown, not to the `<h1>` as on
+other pages; typing from another page leaves it in the header's field.
 
 While the field has text, a clear button – the `close` icon, named "Clear search" – empties the
 field and the address at once and puts focus back in the field. The browser's own clear button is
@@ -865,7 +870,7 @@ Screen range (D28): the layout **must work from 320px** wide with no horizontal 
 - **Phone (design width 390px, must work at 320px):** single column: header (brand, account icon)
   → page → bottom navigation (D98). On Library: title → tab row → card list.
 - **From 48rem:** no bottom navigation. The header holds the links, the search field and the
-  account icon (D98).
+  account icon (D98, D204).
 - **Desktop:** content max 1280px, centred. On Library the title and tabs share one row (wrapping
   when narrow). Cards sit in a grid, `repeat(auto-fill, minmax(min(18rem, 100%), 1fr))`, with a
   `--spacing-1` gap. With the 1248px list (1280px minus the container's

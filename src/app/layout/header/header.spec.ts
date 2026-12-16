@@ -61,7 +61,7 @@ describe('Header', () => {
     httpTesting.expectOne('/api/auth/user').flush({ email: 'test@example.com' });
 
     await navigate('/account');
-    expect(links()).toEqual(['/', '/', '/library', '/search', '/account']);
+    expect(links()).toEqual(['/', '/', '/library', '/account']);
 
     authStore.markAsLoggedOut();
     await navigate('/login');

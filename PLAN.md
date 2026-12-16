@@ -4,7 +4,7 @@
 > code and `git log`, and update it when a task is finished or a decision is made. If the plan and
 > the code disagree, the code is the truth – fix the plan.
 
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-16
 **Current milestone:** M3 – Search and show details (TMDB), started 2026-12-02 (D169–D171):
 search stays a page, the API calls TMDB with the token as a secret, and M3 goes in five steps.
 A search result fetches its show's details when it scrolls into view and shows the streaming
@@ -38,7 +38,7 @@ buttons add a show, which keeps its place with its label (D197, D198, D200), you
 your own (D201), and the message after adding is settled (D202). Step 4, posters on the
 card, was settled 2026-12-14 (D199) and built 2026-12-15: Watching's and Library's cards show the
 stored TMDB poster, and the show's initials where there is none; it goes to production with step
-3. M2 is done
+3. Step 5, the header's search field from 48rem, was settled 2026-12-16 (D204). M2 is done
 but for E1 and E3; E3 is best done after M3's posters (step 4).
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
@@ -252,7 +252,8 @@ goal (D63): it should take as little time from Angular as possible.
   in the template, outside the `@if`s, `ShowListMessages` (D157).
 - `Search` (`src/app/search/search.ts`, `app-search`, D178–D184, D193–D195): the search page,
   one centred column as wide as the add page (D183), with a visually hidden `PageHeader`
-  "Search" (D178) and `SearchField`. The `q` input comes from the address through component
+  "Search" (D178) and `SearchField`, `display: none` from `$breakpoint-wide`, where the
+  header's is the search field (D204). The `q` input comes from the address through component
   input binding and is trimmed into `query`; `searchResource` is `TmdbApi.search(query)`,
   `results` its value or `[]`, and `ownShowsMatchingSearch` is `matchShows` over
   `ShowStore.sortedShows`. `resultCount` counts both. `state` – `idle`, `searching`, `failed`,
@@ -282,7 +283,10 @@ goal (D63): it should take as little time from Angular as possible.
   it), `replaceUrl: true`, so Back leaves the search in one step, and `info:
   SEARCH_FIELD_TYPING`, so `App` leaves focus in the field. Enter goes at once; clearing goes at
   once too, puts `''` in the queue, so a query still waiting can't fill the field again, and
-  focuses the input.
+  focuses the input. The box takes its height from `--search-field-height`, set on `:host`
+  beside `--input-padding-sides` – `--touch-target` inside the border – and the input and the
+  clear button fill it. The header sets 2.5rem on its field (D204); its selector, a class and
+  Angular's attribute, is more specific than `:host`'s attribute alone, so it wins.
 - `SearchResults` (`src/app/search/search-results.ts`, `app-search-results`, D193): one
   `<ul role="list">` with your shows first (`ownShows`, required) as `SearchResultOwnShow` and
   then TMDB's (`results`, `[]` by default) as `SearchResult`, the first with `priority`, as its
@@ -563,9 +567,10 @@ goal (D63): it should take as little time from Angular as possible.
   `color`, M2 E2) and the app name (not an
   `<h1>` – pages own their heading), then `<nav aria-label="Main">` with Watching (`/`, with
   `routerLinkActiveOptions` `exact`, or it is current on every page) and Library (`/library`,
-  current on all three tabs), and on the right an "Add show" link (plus icon + text) to
-  `/search` – from `$breakpoint-wide` only, hidden below it, where the bottom navigation has
-  Search, until the header's search field replaces it in M3 step 5 (D195) – and the account
+  current on all three tabs), and on the right, in a flex row with `--spacing-1` between,
+  `SearchField` – from `$breakpoint-wide` only, 15rem wide, hidden below it, where the search
+  page has its own field and the bottom navigation leads there (D204), and 2.5rem high through
+  `--search-field-height` – and the account
   link to `/account` (D140): the `account` icon only, `aria-label="Account"`, `aria-current="page"` on the account
   page through `routerLinkActive` with `ariaCurrentWhenActive` and no class, at least
   `--touch-target` both ways, moved into the container's padding but 4px short of the edge, so
@@ -2207,6 +2212,24 @@ Five steps first, each deployed on its own (D171):
       `show-card.spec.ts`; 308 pass, and each new one was seen failing on its own bug (fourteen
       breaks in copies). Left: trying it on the Pixel, and the deploy, with step 3 or after it.
 - [ ] 5. The header's search field from 48rem (D98).
+      _Progress from 2026-12-16:_ settled with the developer from three sketches (D204): the field
+      in the header from 48rem, on the right, growing with focus and wide on the search page;
+      phones unchanged; "Add show" out of the header. In four pieces: (a) the field in the
+      header and "Add show" out – the header's field hidden below 48rem, the page's from it;
+      (b) the field growing with focus and wide on the search page (`isActive`); (c)
+      `SearchField` across pages – `replaceUrl` only on `/search`, a waiting query dropped by a
+      navigation the field didn't start, and the address instead of `distinctUntilChanged`; and
+      (d) focus on the field that is shown, in `App` and after "Got it". Then trying it on the
+      laptop, in a narrow window too. Piece (a), written by Claude when asked the same day:
+      `Header` has `SearchField` in place of "Add show", from 48rem and 15rem wide, `--spacing-1`
+      before the account icon, and `Search` hides its own from 48rem. Tried by the developer: the
+      focus ring was cramped in the 64px header and the 48px box looked tall, so the header's
+      field is 40px, chosen from sketches of 48, 44, 40 and 36 (D204): `SearchField` takes its
+      box's height from `--search-field-height`, today's 50px by default, with the input and the
+      clear button filling it, and the header sets 2.5rem. Measured with the real CSS: at 768 and
+      1280px the header stays one line and 64px, the bar on its line and the ring 8px from its
+      edges; on a phone the page's field is as before. Test by Claude: the header's links without
+      `/search`; 315 pass.
 
 Then, in an order decided after step 5:
 
@@ -2542,6 +2565,7 @@ reversed, mark it as superseded instead of deleting it.
 | D201 | 2026-12-15 | Your matches in Search stay your own, with TMDB's lines (amends D198), chosen by the developer after seeing a result grow. A show of yours that matches the query is always your own result – its stored poster, your label and a link to the edit page – never merged with TMDB's result, whose copy is left out. A show with TMDB's id fetches its details by its own id when it scrolls into view, as TMDB's results do, and the details endpoint now also returns the first air date and the genres, so it shows the same three lines; the year's and the genres' lines stay empty until the details come. A show added by hand keeps the short shape. Nothing more of TMDB's is stored. | Merged, your show had two shapes – alone while TMDB searched, at every key press, when it failed or when TMDB's first page didn't have it, and with TMDB's lines otherwise – so it grew and shrank as you typed and moved the list. Storing the first air date and the genres on the show would show them at once, but TMDB's terms forbid keeping its data for more than six months, so they would need a refresh; fetching them keeps nothing. Leaving TMDB's lines off your own shows was simpler, but the developer finds them worth having without opening the show page. Accepted: one more details call per match in view, cached for an hour, and a genres' or services' line that wraps to two lines makes the result grow once when the details come, as the services' line already does on TMDB's results. |
 | D202 | 2026-12-15 | The message after adding, chosen by the developer from three rounds of sketches (amends D100's). It floats where the error alert does, through `AlertFloating`, and looks the same on every size: on a phone above the bottom navigation, and as wide as its text, from 28rem up to the results' width and the same `--spacing-half` past them, centred – a fixed 28rem cut a title on a laptop where there was room for it, and a box only as wide as a short title stood alone in the middle of the page. On phones it floats `--spacing-half` from the window's sides, so its edges don't line up with the cards' under it; the error alert keeps the gutters, as it lies flat on the page's background, without a shadow, and reads as part of the page. The show's title on one line, cut with "…" when long; "Added to Watching" (or "to Want to watch") muted under it; and "Set progress" at the right, a link styled `button button-secondary` with the background made transparent, to the edit page until the show page exists. No icon and no poster. Heard as one sentence, "Added Severance to Watching.", from a `role="status"` wrapper that is always in the page. On a raised surface, `--color-surface-raised`, `#2C2C33`, without a border, with the app's first shadow. One at a time with the error alert: a press removes both, a success shows the message and a failure the alert; a new add replaces the message. It goes after about 10 seconds, paused while hovered or focused and started again when left, with no close button; a new query doesn't remove it. | The result just pressed already shows the poster and the new label, so the message only has to confirm and offer the next step – a snackbar's usual shape, text and one action. Without the poster the title gets 214px instead of 174px on a 390px phone (measured in the sketch). A bar docked to the bottom navigation kept clear of the cards' edges, but on a laptop it ran the width of the window, heavy for one short line; one look everywhere was preferred. The first sketches wrapped the sentence awkwardly, had an icon that looked out of place and laid the box's edges on a card's, so the title got its own line, the icon went and the box left the gutter's line. A live region announces changes made after it is in the page, so the wrapper stays while its content comes and goes. Two messages in one place would cover each other. 10 seconds is the top of Material's 4 to 10 for such a message, as it has an action and on a touch screen nothing pauses it; the developer wondered after trying it whether it was long, and kept it (2026-12-16). With the pause it meets WCAG 2.2.1, and the result's title links to the show too, so the message is never the only way on. Three more rounds, after the developer saw it in the app: a `--color-border` border on the mockup's `--mock-raised` (`#232328`) was the brightest line on the screen, while a dark shadow hardly shows on a dark page, so a lighter surface lifts it instead; "Set progress" as text floated beside two lines; a quiet accent button's amber tint turned brown on grey; and the secondary button's own background, the page's, was harsh on the lighter surface. Contrast on the raised surface: text 12.6:1, muted 5.4:1; the button's border 2.9:1, enough as its text says it is a button. |
 | D203 | 2026-12-16 | The first-visit tip's look, chosen by the developer from six sketches (amends D100's "quiet accent background and border"): a card, `--color-surface` with a `--color-divider` border and `--border-radius`, above the empty state, as wide as the results. Its icons look like the result's buttons – the plus in accent on the quiet accent with its border, the bookmark in a `--color-border` frame – with a hidden name each for screen readers. "Got it" is `button button-secondary` with the background made transparent, as on the message after adding (D202). While it shows, it is the empty state, and the empty state's own heading, text and button are gone: its heading is "Find a show", then "Search for a show, then:", the two lines, "Can't find it? Add it manually" – a link to the add page, as under the results – and "Got it". Only "Got it" hides it, not adding a show, so until then it shows at every visit to Search (both settled with the developer from a second sketch the same day). | The quiet accent over the page's near-black turned brown, as the developer had found on grey (D202), and read like a warning. As a card it belongs with the rest of the app, and its only colour is the plus it teaches. The raised surface is for what floats over the page, and the tip stands in it. A tip above the empty state said "search to add a show" twice, under two headings; as the empty state itself it says it once, and its link keeps adding by hand in sight before typing (D100). Hiding it after the first add was considered, as the buttons are known by then; but it holds all the empty state does, so it can stay until the user says so. The icons are not buttons; without a name a screen reader would hear "adds it to Watching" with nothing before it. |
+| D204 | 2026-12-16 | The header's search field from 48rem (M3 step 5), settled with the developer from three sketches (amends DESIGN.md's header and Search page, and ends D195's stopgap). `SearchField` stands in the header as well as on the search page, and CSS hides one of them with `display: none` – the header's below 48rem, the page's from 48rem – as the header's links and the bottom navigation do, so there is one search landmark at each width. Phones are unchanged. In the header the field sits on the right, `--spacing-1` or `--spacing-2` left of the account icon (tried in the app), and is 2.5rem (40px) high – lower than `--touch-target`, an exception to D162 the developer chose from sketches of 48, 44, 40 and 36px after trying the 48px field: at rest wide enough to read "Search shows", it grows to the left when it gets focus, by a click or Tab, with a width transition and none under `prefers-reduced-motion`, and it stays wide all the time on the search page. Typing on another page goes to `/search?q=…` after the pause, and at once on Enter, also from an empty field; the first of those navigations adds a history entry and the later ones replace it, so Back returns to the page you came from. The field shows the address, so it empties when you leave Search; a navigation the field didn't start drops a query still waiting, and the field navigates only when the address doesn't already hold its text. After a navigation to Search, `App` focuses the field that is shown, found with `checkVisibility()`, and so does the tip's "Got it". "Add show" leaves the header. `/` as a shortcut waits. | On a big screen the field is where it is used, and without "Add show" it is the header's one action. A field 240px wide is easy to hit at 40px, by a finger on a tablet too, and WCAG 2.5.8 asks for 24px; at 48px its box looked tall beside the links, whose boxes don't show, and its focus ring was 3px from the header's edges – 8px at 40, with the header still 64px. Small at rest, it leaves the links room at 768px; wide on the search page, so it doesn't shrink when focus moves to a result. One component in two places keeps the field as it is (D179) and follows the navigation's pattern, and `display: none` hides the other from screen readers too. In the header the field lives across pages and is never destroyed: `takeUntilDestroyed` no longer drops a waiting query, which would bring you back to Search 300 ms after you left, and `distinctUntilChanged` would remember the query from an earlier visit and ignore it typed again. Replacing the first history entry would drop the page you came from. `main input[type="search"]` finds the hidden field on a wide screen. |
 
 ## 7. Open questions
 

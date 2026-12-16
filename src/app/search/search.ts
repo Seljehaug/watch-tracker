@@ -41,10 +41,19 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
   ],
   selector: 'app-search',
   styles: `
+    @use '../../styles/sizes';
+
     :host {
       width: 100%;
       max-width: var(--container-inner-centered-max-width);
       margin-inline: auto;
+    }
+
+    // On wide screens the header has the field.
+    @media (min-width: sizes.$breakpoint-wide) {
+      app-search-field {
+        display: none;
+      }
     }
 
     // As tall as the link, so the row doesn't change height when it comes.
