@@ -175,10 +175,10 @@ From 48rem the header also holds the main navigation and the search field:
   visually hidden) and an `<input type="search">`. It is 2.5rem (40px) high, lower than
   `--touch-target`: a field this wide is easy to hit, a box of 48px looked tall beside the links,
   whose boxes don't show, and its focus ring gets room in the 64px header (WCAG 2.5.8 asks for
-  24px). At rest it is wide enough to read its
-  placeholder, so it never shrinks to an icon. With focus – a click or Tab – it grows to the left,
-  into the empty space (a width transition, none under `prefers-reduced-motion`), and on the
-  search page it stays wide, so it doesn't shrink when focus moves to a result. Typing goes to
+  24px). It is wide on every page, 30rem, and narrower only where the window leaves less room,
+  at least `--spacing-2` from the links. It doesn't grow with focus: there is room for it at
+  rest, and a field that grew on focus and shrank when you left Search moved for nothing.
+  Typing goes to
   `/search?q=…` (D100) after the pause, at once on Enter, which shows the results below. From
   another page the first of these navigations adds a history entry, so Back returns to that page;
   the later ones replace it. The field shows the address, so it is empty on every other page.

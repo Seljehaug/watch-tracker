@@ -126,9 +126,13 @@ import { SearchField } from '../../search/search-field';
       }
     }
 
+    // Takes the room the brand and the links leave, so only the field shrinks.
     .content-right {
-      margin-left: auto;
+      flex: 1;
+      min-width: 0;
+      padding-left: var(--spacing-2);
       display: flex;
+      justify-content: flex-end;
       align-items: center;
       gap: var(--spacing-1);
     }
@@ -144,14 +148,13 @@ import { SearchField } from '../../search/search-field';
         --search-field-height: 2.5rem;
 
         display: block;
-        width: 15rem;
+        width: 30rem;
       }
     }
 
     .account-link {
       position: relative;
       right: calc(4px - var(--spacing-1)); // into the page's edge, but 4px short, so the focus ring shows
-      margin-left: auto;
       border-radius: var(--border-radius);
 
       // Not on the account page itself: the hover is lost while the page changes and comes back
