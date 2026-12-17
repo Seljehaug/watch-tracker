@@ -38,7 +38,9 @@ buttons add a show, which keeps its place with its label (D197, D198, D200), you
 your own (D201), and the message after adding is settled (D202). Step 4, posters on the
 card, was settled 2026-12-14 (D199) and built 2026-12-15: Watching's and Library's cards show the
 stored TMDB poster, and the show's initials where there is none; it goes to production with step
-3. Step 5, the header's search field from 48rem, was settled 2026-12-16 (D204). M2 is done
+3. Step 5, the header's search field from 48rem, was settled 2026-12-16 (D204) and is done
+2026-12-17: the field in the header on wide screens, typing there from any page, and focus on
+the field that is shown; "Add show" left the header. M2 is done
 but for E1 and E3. On 2026-12-17 E3 became a demo account per visitor, started by a button on
 the login page and deleted after 7 days (D205), so the link can go on the CV soon: after step 5
 come the deploy of steps 3–5, About with TMDB's credit, E3 and the README, and then the rest of
@@ -2260,7 +2262,7 @@ Five steps first, each deployed on its own (D171):
       `letter-spacing: 0.06em`. Tests by Claude: `show-initials.spec.ts` and two in
       `show-card.spec.ts`; 308 pass, and each new one was seen failing on its own bug (fourteen
       breaks in copies). Left: trying it on the Pixel, and the deploy, with step 3 or after it.
-- [ ] 5. The header's search field from 48rem (D98).
+- [x] 5. The header's search field from 48rem (D98).
       _Progress from 2026-12-16:_ settled with the developer from three sketches (D204): the field
       in the header from 48rem, on the right and wide; phones unchanged; "Add show" out of the
       header. In four pieces: (a) the field in the header and "Add show" out – the header's
@@ -2305,7 +2307,9 @@ Five steps first, each deployed on its own (D171):
       wide screen, took focus from every page's heading. Tests by Claude, each seen failing on
       its own bug in a copy: on the search page the page's field on a phone and the header's on
       a wide screen, the heading on other pages on a wide screen, and "Got it" to the header's
-      field; 321 pass. Left: trying it on the laptop, in a narrow window too.
+      field; 321 pass. Tried by the developer on the laptop the same day, in a wide and a narrow
+      window: the header, typing from other pages, Back, a waiting query dropped, Enter, clear,
+      focus and the tab order as meant. _Done 2026-12-17._
 
 Then the deploy of steps 3–5, About (brought forward, below) and E3, the demo for the CV
 (D205); after them, in an order decided after step 5:
