@@ -281,10 +281,13 @@ goal (D63): it should take as little time from Angular as possible.
   with a form, the search icon, a visually hidden label "Search shows" and an
   `<input type="search">`, and a "Clear search" button while there is a query. It reads `q`
   itself (`ActivatedRoute.queryParamMap`, `toSignal` with `requireSync`) into `query`, a
-  `linkedSignal`. Typing goes through a `Subject` with `debounceTime(300)` and
-  `distinctUntilChanged()` to `router.navigate(['/search'])` with `q` (or `null`, which drops
-  it), `replaceUrl: true`, so Back leaves the search in one step, and `info:
-  SEARCH_FIELD_TYPING`, so `App` leaves focus in the field. Enter goes at once; clearing goes at
+  `linkedSignal`. Typing goes through a `Subject`, merged with a `null` for each
+  `NavigationStart` the field didn't start (`router.currentNavigation()?.extras.info`), with
+  `debounceTime(300)`; a `null` drops the query still waiting, and a query the address already
+  holds is dropped too (D204). The rest goes to `router.navigate(['/search'])` with `q` (or
+  `null`, which drops it), `replaceUrl` only on `/search` (`isActive`), so the first search from
+  another page adds a history entry and Back returns there, and `info: SEARCH_FIELD_TYPING`, so
+  `App` leaves focus in the field. Enter goes at once; clearing goes at
   once too, puts `''` in the queue, so a query still waiting can't fill the field again, and
   focuses the input. The box takes its height from `--search-field-height`, set on `:host`
   beside `--input-padding-sides` – `--touch-target` inside the border – and the input and the
@@ -898,11 +901,14 @@ goal (D63): it should take as little time from Angular as possible.
   deletes, and opening again shows no alert), and Search's: `search-field.spec.ts` (the query
   from the address, and what is typed there after 300 ms; Back leaves the search in one step;
   clearing empties the field and the address at once, and a query still waiting stays cleared,
-  as it is when the page is left), `search.spec.ts` (the query trimmed, and nothing sent for
-  spaces; the status in the page before typing, "Searching…" and then the count, or that nothing
-  matches; your shows counted, latest changed first, shown while TMDB searches and when it
-  fails; searching until your list has come; "Try again" searches again, says it is searching
-  rather than failed and moves focus to the heading), `match-shows.spec.ts` (any case; the start
+  as it is when the page is left; and with the field outside the pages, as in the header: Back
+  returns to the page the search was typed on, a query still waiting is dropped when another
+  page opens, and the same query searches again once Search was left), `search.spec.ts` (the
+  query trimmed, and nothing sent for spaces; the status in the page before typing,
+  "Searching…" and then the count, or that nothing matches; your shows counted, latest changed
+  first, shown while TMDB searches and when it fails; searching until your list has come; "Try
+  again" searches again, says it is searching rather than failed and moves focus to the
+  heading), `match-shows.spec.ts` (any case; the start
   of a later word but not inside one; letters beyond a–z, with "å" apart from "a"; "the" as a
   word; nothing for a query of only signs; titles starting with the query first),
   `search-result-own-show.spec.ts` (what is read out for each status, with and without an
@@ -2273,7 +2279,18 @@ Five steps first, each deployed on its own (D171):
       every page (D204). The right side takes the room the brand and the links leave, so only
       the field shrinks – first "Watch Tracker" wrapped at 768px – at least `--spacing-2` from the
       links. Measured with the real CSS: 480px at 1024 and 1280px, 283px at 768px, the header one
-      line and 64px, phones as before. No new tests: in jsdom nothing has a width.
+      line and 64px, phones as before. No new tests: in jsdom nothing has a width. Committed as
+      `837bbfb`.
+      Piece (c), written by the developer with Claude's guidance on 2026-12-17: `replaceUrl` from
+      `isActive('/search', …)`; `filter((query) => query !== this.queryInUrl())` in place of
+      `distinctUntilChanged()`; and the queue merged with a `null` for each `NavigationStart` the
+      field didn't start, so `debounceTime` sends the `null` and a query still waiting is dropped –
+      `NavigationStart`, not `NavigationEnd`, so a lazy page's load can't outlast the 300 ms. Tests
+      by Claude, with the field outside the `<router-outlet>` as in the header, each seen failing
+      on its own bug in a copy: Back returns to the page the search was typed on, a query still
+      waiting is dropped when another page opens, and the same query searches again once Search
+      was left; 318 pass. Not handled: text typed on one page stays in the field when another
+      page opens before the pause, as the address's `q` doesn't change.
 
 Then the deploy of steps 3–5, About (brought forward, below) and E3, the demo for the CV
 (D205); after them, in an order decided after step 5:

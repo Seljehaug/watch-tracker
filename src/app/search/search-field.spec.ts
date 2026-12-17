@@ -1,8 +1,8 @@
 import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
 import { Component } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router, RouterOutlet } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SearchField } from './search-field';
 
@@ -114,5 +114,93 @@ describe('SearchField', () => {
     await wait(300);
 
     expect(url()).toBe('/other');
+  });
+});
+
+// The field outside the pages, as in the header, so it stays when the page changes.
+@Component({ imports: [SearchField, RouterOutlet], template: '<app-search-field /><router-outlet />' })
+class Shell {}
+
+@Component({ template: '<h1>Search</h1>' })
+class ResultsPage {}
+
+describe('SearchField in the header', () => {
+  let fixture: ComponentFixture<Shell>;
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'search', component: ResultsPage },
+          { path: 'library', component: OtherPage },
+          { path: 'watching', component: OtherPage },
+        ]),
+        provideLocationMocks(),
+      ],
+    });
+    fixture = TestBed.createComponent(Shell);
+    await navigate('/library');
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const field = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('input[type="search"]')!;
+  const url = () => TestBed.inject(Router).url;
+
+  async function navigate(path: string): Promise<void> {
+    await TestBed.inject(Router).navigateByUrl(path);
+    await fixture.whenStable();
+  }
+
+  function type(text: string): void {
+    field().value = text;
+    field().dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  async function wait(ms: number): Promise<void> {
+    vi.advanceTimersByTime(ms);
+    await fixture.whenStable();
+  }
+
+  it('returns on Back to the page the search was typed on', async () => {
+    // The app's start does this; without it Back never reaches the router.
+    TestBed.inject(Router).setUpLocationChangeListener();
+    type('bre');
+    await wait(300);
+    type('breaking');
+    await wait(300);
+    expect(url()).toBe('/search?q=breaking');
+
+    // The router answers Back in a setTimeout.
+    TestBed.inject(Location).back();
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+
+    expect(url()).toBe('/library');
+  });
+
+  it('drops a query still waiting when another page opens', async () => {
+    type('bre');
+
+    await navigate('/watching');
+    await wait(300);
+
+    expect(url()).toBe('/watching');
+  });
+
+  it('searches again for a query typed before, once Search was left', async () => {
+    type('sev');
+    await wait(300);
+    await navigate('/library');
+    expect(field().value).toBe('');
+
+    type('sev');
+    await wait(300);
+
+    expect(url()).toBe('/search?q=sev');
   });
 });

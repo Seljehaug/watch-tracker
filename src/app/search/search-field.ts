@@ -1,8 +1,8 @@
 import {Component, inject, linkedSignal} from '@angular/core';
 import {SvgIcon} from '../shared/svg-icon/svg-icon';
-import {ActivatedRoute, Router} from '@angular/router';
+import {ActivatedRoute, isActive, NavigationStart, Router} from '@angular/router';
 import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
-import {debounceTime, distinctUntilChanged, map, Subject} from 'rxjs';
+import {debounceTime, filter, map, merge, Subject} from 'rxjs';
 
 // The router's `info` when this field updates the address (a pause in typing, Enter, clear), so
 // App doesn't move focus, which stays in the field.
@@ -106,6 +106,11 @@ export class SearchField {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
+  private readonly onSearchPage = isActive('/search', this.router, {
+    paths: 'exact',
+    queryParams: 'ignored'
+  });
+
   private readonly queryInUrl = toSignal(
     this.route.queryParamMap.pipe(map((paramMap) => paramMap.get('q') ?? '')),
     { requireSync: true}
@@ -116,13 +121,21 @@ export class SearchField {
   private readonly queryQueue = new Subject<string>();
 
   constructor() {
-    this.queryQueue
+    // A navigation that the search field did not initiate (like a click on a link) drops  a query that is still waiting
+    const otherNavigations = this.router.events.pipe(
+      filter((event) => event instanceof NavigationStart),
+      filter(() => this.router.currentNavigation()?.extras.info !== SEARCH_FIELD_TYPING),
+      map(() => null)
+    );
+
+    merge(this.queryQueue, otherNavigations)
       .pipe(
         debounceTime(300), // waits until typing has paused for 300ms
-        distinctUntilChanged(), // the same query twice in a row is returned only once
+        filter((query) => query !== null),
+        filter((query) => query !== this.queryInUrl()),
         takeUntilDestroyed()
       )
-    .subscribe(query => this.navigateTo(query))
+    .subscribe((query) => this.navigateTo(query));
   }
 
   protected onInput(value: string): void {
@@ -146,7 +159,7 @@ export class SearchField {
     // No await: nothing waits for the address to change.
     void this.router.navigate(['/search'], {
       queryParams: { q: query || null },
-      replaceUrl: true, // overwrites the history entry, so Back leaves the search in one step
+      replaceUrl: this.onSearchPage(), // a new entry from a different page, so Back returns there
       info: SEARCH_FIELD_TYPING
     });
   }
