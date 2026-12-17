@@ -8,6 +8,10 @@ import {debounceTime, filter, map, merge, Subject} from 'rxjs';
 // App doesn't move focus, which stays in the field.
 export const SEARCH_FIELD_TYPING = 'search-field-typing';
 
+export function getVisibleSearchInput(document: Document): HTMLInputElement | null {
+  return Array.from(document.querySelectorAll<HTMLInputElement>('input[type="search"]')).find((input) => input.checkVisibility()) ?? null;
+}
+
 @Component({
   imports: [
     SvgIcon

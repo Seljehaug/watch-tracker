@@ -1,12 +1,12 @@
 import {afterNextRender, Component, DOCUMENT, inject, Injector} from '@angular/core';
-import {NavigationEnd, Router, RouterOutlet} from '@angular/router';
+import {isActive, NavigationEnd, Router, RouterOutlet} from '@angular/router';
 import {Header} from './layout/header/header';
 import {filter, skip} from 'rxjs';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {STATUS_TAB_SWITCH} from './shows/status-tabs/status-tabs';
 import {BottomNav} from './layout/bottom-nav/bottom-nav';
 import {navigationVisible} from './layout/navigation-visible';
-import {SEARCH_FIELD_TYPING} from './search/search-field';
+import {getVisibleSearchInput, SEARCH_FIELD_TYPING} from './search/search-field';
 
 @Component({
   imports: [RouterOutlet, Header, BottomNav],
@@ -43,6 +43,11 @@ export class App {
 
   protected readonly navigationVisible = navigationVisible();
 
+  private readonly onSearchPage = isActive('/search', this.router, {
+    paths: 'exact',
+    queryParams: 'ignored'
+  });
+
   constructor() {
     this.router.events
       .pipe(
@@ -69,9 +74,10 @@ export class App {
   }
 
   private pageFocusTarget(): HTMLElement | null {
-    // When on the search page, give focus to the search field
-    // If not, then give focus to the h1
-    return this.document.querySelector<HTMLElement>('main input[type="search"]')
-      ?? this.document.querySelector<HTMLElement>('main h1');
+    if (this.onSearchPage()) {
+      return getVisibleSearchInput(this.document);
+    }
+
+    return this.document.querySelector<HTMLElement>('main h1');
   }
 }

@@ -213,8 +213,9 @@ goal (D63): it should take as little time from Angular as possible.
   top and Back restores the position. `App` moves focus after every navigation but the first
   (the app load): it listens to `router.events` (`filter` on `NavigationEnd`, `skip(1)`,
   `takeUntilDestroyed()`) and, after the next render, focuses `main h1` with
-  `preventScroll: true` – on the search page its field, `main input[type="search"]`, instead
-  (D178), and nothing at all after a navigation the field made while typing, whose `info` is
+  `preventScroll: true` – on the search page (`isActive('/search', …)`) the search field that is
+  shown instead, the page's on a phone and the header's on a wide screen (D178, D204), and
+  nothing at all after a navigation the field made while typing, whose `info` is
   `SEARCH_FIELD_TYPING` (D180). After a switch of Library's tabs – `info` on the navigation,
   read from `router.lastSuccessfulNavigation()` – it focuses the new page's current tab instead (D166),
   found as the tab whose `href` is the new URL: `RouterLinkActive` sets `aria-current` in a
@@ -292,7 +293,9 @@ goal (D63): it should take as little time from Angular as possible.
   focuses the input. The box takes its height from `--search-field-height`, set on `:host`
   beside `--input-padding-sides` – `--touch-target` inside the border – and the input and the
   clear button fill it. The header sets 2.5rem on its field (D204); its selector, a class and
-  Angular's attribute, is more specific than `:host`'s attribute alone, so it wins.
+  Angular's attribute, is more specific than `:host`'s attribute alone, so it wins. Beside it,
+  `getVisibleSearchInput(document)` finds the search input that is shown (`checkVisibility()`),
+  for `App` and the tip's "Got it" (D204).
 - `SearchResults` (`src/app/search/search-results.ts`, `app-search-results`, D193): one
   `<ul role="list">` with your shows first (`ownShows`, required) as `SearchResultOwnShow` and
   then TMDB's (`results`, `[]` by default) as `SearchResult`, the first with `priority`, as its
@@ -803,7 +806,9 @@ goal (D63): it should take as little time from Angular as possible.
   `throwError`, so each caller's own handling still runs. A later `401` – on the login page, say –
   leaves the first `returnUrl` alone.
 - Tests: 285, in `app.spec.ts` (focus moves to the new page's heading after a navigation, but not
-  on the first one, and to the field on the search page; after a tab switch to the new page's
+  on the first one, and on the search page to the field that is shown – the page's on a phone,
+  the header's on a wide screen, where other pages still get the heading; jsdom has neither
+  `checkVisibility` nor media queries, so the spec adds both by hand; after a tab switch to the new page's
   current tab, and to the heading on Back to a tab a switch opened, which catches `state` in place of `info` (D166) – the router answers
   Back in a `setTimeout`, and `setUpLocationChangeListener()` stands in for the app's start;
   stand-in pages instead of the real ones, the Library one with the real `StatusTabs`),
@@ -908,7 +913,8 @@ goal (D63): it should take as little time from Angular as possible.
   "Searching…" and then the count, or that nothing matches; your shows counted, latest changed
   first, shown while TMDB searches and when it fails; searching until your list has come; "Try
   again" searches again, says it is searching rather than failed and moves focus to the
-  heading), `match-shows.spec.ts` (any case; the start
+  heading; "Got it" moves focus to the field that is shown, the header's on a wide screen),
+  `match-shows.spec.ts` (any case; the start
   of a later word but not inside one; letters beyond a–z, with "å" apart from "a"; "the" as a
   word; nothing for a query of only signs; titles starting with the query first),
   `search-result-own-show.spec.ts` (what is read out for each status, with and without an
@@ -2290,7 +2296,16 @@ Five steps first, each deployed on its own (D171):
       on its own bug in a copy: Back returns to the page the search was typed on, a query still
       waiting is dropped when another page opens, and the same query searches again once Search
       was left; 318 pass. Not handled: text typed on one page stays in the field when another
-      page opens before the pause, as the address's `q` doesn't change.
+      page opens before the pause, as the address's `q` doesn't change. Committed as `c8787c4`.
+      Piece (d), on 2026-12-17: `getVisibleSearchInput` in `search-field.ts`, written by the
+      developer, finds the search input that is shown with `checkVisibility()`; "Got it" uses it,
+      and so does `App` on the search page – the page recognised by the address, `isActive`,
+      chosen by the developer over the old sign, a search field in `main`. `App`'s check was
+      written by Claude when asked: without it the header's field, shown on every page on a
+      wide screen, took focus from every page's heading. Tests by Claude, each seen failing on
+      its own bug in a copy: on the search page the page's field on a phone and the header's on
+      a wide screen, the heading on other pages on a wide screen, and "Got it" to the header's
+      field; 321 pass. Left: trying it on the laptop, in a narrow window too.
 
 Then the deploy of steps 3–5, About (brought forward, below) and E3, the demo for the CV
 (D205); after them, in an order decided after step 5:

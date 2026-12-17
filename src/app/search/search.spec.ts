@@ -202,7 +202,24 @@ describe('Search', () => {
 
     // Once dismissed, it is never seen again, so a change that breaks it would go unnoticed.
     describe('the first-visit tip', () => {
-      afterEach(() => localStorage.clear());
+      // jsdom has no checkVisibility. It reads display from the styles, but has no media queries.
+      beforeEach(() => {
+        // Shown when neither it nor an ancestor has display: none.
+        const shown = (element: Element): boolean =>
+          getComputedStyle(element).display !== 'none' &&
+          (element.parentElement === null || shown(element.parentElement));
+        Object.defineProperty(Element.prototype, 'checkVisibility', {
+          configurable: true,
+          value(this: Element): boolean {
+            return shown(this);
+          },
+        });
+      });
+
+      afterEach(() => {
+        localStorage.clear();
+        Reflect.deleteProperty(Element.prototype, 'checkVisibility');
+      });
 
       const gotItButton = () =>
         Array.from(root().querySelectorAll('button')).find(
@@ -223,6 +240,23 @@ describe('Search', () => {
         expect(gotItButton()).toBeUndefined();
         expect(addManuallyButton()).toBeDefined();
         expect(document.activeElement).toBe(root().querySelector('input[type="search"]'));
+      });
+
+      it('moves focus to the header\'s field on "Got it" on a wide screen', () => {
+        // A wide screen's rules, and a stand-in for the header's field.
+        const style = document.head.appendChild(document.createElement('style'));
+        style.textContent = 'main input[type="search"] { display: none; }';
+        const headerField = document.body.appendChild(document.createElement('input'));
+        headerField.type = 'search';
+        onTestFinished(() => {
+          style.remove();
+          headerField.remove();
+        });
+
+        gotItButton()?.click();
+        TestBed.tick();
+
+        expect(document.activeElement).toBe(headerField);
       });
     });
 

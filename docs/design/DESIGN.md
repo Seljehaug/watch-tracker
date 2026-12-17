@@ -508,7 +508,7 @@ explains the buttons (D203):
 - "Can't find it? Add it manually", a link to the add page, as under the results, so adding by hand
   is in sight before typing (D100)
 
-Only "Got it" hides the tip, for good, and moves focus to the search field. It is remembered in
+Only "Got it" hides the tip, for good, and moves focus to the search field that is shown. It is remembered in
 `localStorage` behind a small service, per device. It moves to the server
 if a `UserSettings` table arrives with My subscriptions (D100). The tip is a card, `--color-surface`
 with a `--color-divider` border (D203). Its icons look like the result's buttons – the plus on the

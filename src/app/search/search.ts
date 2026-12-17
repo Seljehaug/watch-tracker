@@ -1,7 +1,7 @@
 import {Component, computed, DOCUMENT, inject, input, linkedSignal, signal, untracked} from '@angular/core';
 
 import {PageHeader} from '../shared/page-header/page-header';
-import {SearchField} from './search-field';
+import {getVisibleSearchInput, SearchField} from './search-field';
 import {TmdbApi} from '../tmdb/tmdb-api';
 import {ShowListEmpty} from '../shows/show-list-empty/show-list-empty';
 import {AddShowRequest, SearchResults} from './search-results';
@@ -296,7 +296,7 @@ export class Search {
 
   protected dismissSearchTip(): void {
     this.searchTipStore.dismiss();
-    this.document.querySelector<HTMLElement>('main input[type="search"]')?.focus();
+    getVisibleSearchInput(this.document)?.focus();
   }
 
   protected tryAgain(): void {
