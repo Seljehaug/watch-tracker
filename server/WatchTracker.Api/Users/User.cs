@@ -6,4 +6,6 @@ namespace WatchTracker.Api.Users;
 // Identity's table AspNetUsers. The app's own fields go here.
 public class User : IdentityUser
 {
+    // When a demo user is deleted. Null for real users.
+    public DateTimeOffset? DemoExpiresAt { get; set; }
 }

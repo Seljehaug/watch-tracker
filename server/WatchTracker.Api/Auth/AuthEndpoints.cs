@@ -1,12 +1,15 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
+using WatchTracker.Api.Data;
+using WatchTracker.Api.Demo;
 using WatchTracker.Api.Users;
 
 namespace WatchTracker.Api.Auth;
 
-// Login, logout and the logged-in user (D70). No registration: users are created with the
-// create-user command.
+// Login, logout, the logged-in user and the demo. No registration: real users are
+// created with the create-user command.
 public static class AuthEndpoints
 {
     public static void MapAuthEndpoints(this IEndpointRouteBuilder app)
@@ -38,6 +41,40 @@ public static class AuthEndpoints
                 return TypedResults.Unauthorized();
             }
 
+            return TypedResults.Ok(UserModel.MapFrom(user));
+        }).AllowAnonymous();
+
+        // Open to everyone: a new demo user for this visitor alone, with the demo shows, logged in
+        // until the account is deleted 7 days from now.
+        auth.MapPost("/demo", async Task<Ok<UserModel>> (
+            UserManager<User> userManager, SignInManager<User> signInManager, WatchTrackerDbContext db,
+            ILoggerFactory loggerFactory, CancellationToken cancellationToken) =>
+        {
+            var now = Timestamps.Now();
+            // An address that can't exist, as Identity requires a unique email.
+            var email = $"demo-{Guid.NewGuid():N}@demo.invalid";
+            var user = new User { UserName = email, Email = email, DemoExpiresAt = now.AddDays(7) };
+
+            // No password, so the login endpoint never lets anyone in as this user.
+            var result = await userManager.CreateAsync(user);
+            if (!result.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    "The demo user could not be created: " + string.Join(" ", result.Errors.Select(error => error.Description)));
+            }
+
+            db.Shows.AddRange(DemoShows.For(user.Id, now));
+            await db.SaveChangesAsync(cancellationToken);
+
+            // The cookie ends when the account does, and is never renewed past it.
+            await signInManager.SignInAsync(user, new AuthenticationProperties
+            {
+                IsPersistent = true,
+                ExpiresUtc = user.DemoExpiresAt,
+                AllowRefresh = false,
+            });
+
+            loggerFactory.CreateLogger(typeof(AuthEndpoints)).LogInformation("Created a demo user.");
             return TypedResults.Ok(UserModel.MapFrom(user));
         }).AllowAnonymous();
 

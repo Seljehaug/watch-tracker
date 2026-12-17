@@ -86,6 +86,18 @@ builder.Services.ConfigureApplicationCookie(options =>
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
         return Task.CompletedTask;
     };
+
+    // Identity checks the user every 30 minutes and then renews the cookie, even one with
+    // AllowRefresh = false. A demo's cookie must end with the account.
+    var validatePrincipal = options.Events.OnValidatePrincipal;
+    options.Events.OnValidatePrincipal = async context =>
+    {
+        await validatePrincipal(context);
+        if (context.Properties.AllowRefresh == false)
+        {
+            context.ShouldRenew = false;
+        }
+    };
 });
 
 // The keys that encrypt the cookie are kept in the database. Inside the container they would

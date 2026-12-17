@@ -30,7 +30,7 @@ public static class ShowEndpoints
         shows.MapPost("/", async Task<Created<ShowModel>> (
             ShowPostModel post, ClaimsPrincipal principal, WatchTrackerDbContext db, CancellationToken cancellationToken) =>
         {
-            var now = Now();
+            var now = Timestamps.Now();
             var show = new Show
             {
                 UserId = GetUserId(principal),
@@ -67,7 +67,7 @@ public static class ShowEndpoints
             show.Service = put.Service;
             show.LastWatchedSeason = put.LastWatched?.Season;
             show.LastWatchedEpisode = put.LastWatched?.Episode;
-            show.UpdatedAt = Now();
+            show.UpdatedAt = Timestamps.Now();
             await db.SaveChangesAsync(cancellationToken);
 
             return TypedResults.Ok(ShowModel.MapFrom(show));
@@ -98,7 +98,7 @@ public static class ShowEndpoints
 
             if (StepToPreviousEpisode(show))
             {
-                show.UpdatedAt = Now();
+                show.UpdatedAt = Timestamps.Now();
                 await db.SaveChangesAsync(cancellationToken);
             }
 
@@ -118,7 +118,7 @@ public static class ShowEndpoints
 
             if (StepToNextEpisode(show))
             {
-                show.UpdatedAt = Now();
+                show.UpdatedAt = Timestamps.Now();
                 await db.SaveChangesAsync(cancellationToken);
             }
 
@@ -183,14 +183,6 @@ public static class ShowEndpoints
     // Null also when the show is someone else's, so the endpoint answers 404.
     private static Task<Show?> FindUsersShowAsync(WatchTrackerDbContext db, int id, string userId, CancellationToken cancellationToken) =>
         db.Shows.SingleOrDefaultAsync(show => show.Id == id && show.UserId == userId, cancellationToken);
-
-    // Cut to whole microseconds, all Postgres stores, so what an endpoint returns is what was
-    // saved. On Linux, .NET's clock has one more digit.
-    private static DateTimeOffset Now()
-    {
-        var now = DateTimeOffset.UtcNow;
-        return now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond));
-    }
 
     // From the login cookie. Always there, since every endpoint here requires a login.
     private static string GetUserId(ClaimsPrincipal principal)
