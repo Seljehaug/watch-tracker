@@ -45,7 +45,8 @@ but for E1 and E3. On 2026-12-17 E3 became a demo account per visitor, started b
 the login page and deleted after 7 days (D205), so the link can go on the CV soon. Steps 3–5 and
 About with TMDB's credit went to production on 2026-12-17 and were tried on the phone; next come
 E3 and the README, and then the rest of M3. E3 step 1, the API's demo account, is done
-2026-12-17: a demo cookie is never renewed past the account (D207).
+2026-12-17: a demo cookie is never renewed past the account (D207). Step 2, the hourly cleanup
+of expired demos, is done the same day.
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
 is done: the app is live at `https://watch.cseljehaug.no` since 2026-11-11 (M2 A2–A5) and on
@@ -1107,7 +1108,8 @@ goal (D63): it should take as little time from Angular as possible.
   terminal's bracketed paste and rejects a line with an escape sequence. In production they run
   through `fly ssh console`, from `/app` – the content root is the working directory; pasting
   works there since 2026-11-16. `appsettings.Development.json` is left out of the publish
-  output, so the image never holds the dev user's login.
+  output, so the image never holds the dev user's login. `Demo/DemoCleanup.cs`, a hosted
+  service, deletes demo users past `DemoExpiresAt` at start and every hour (E3 step 2).
   EF's SQL (`Microsoft.EntityFrameworkCore.Database.Command`) is logged
   at `Information` in Development only; elsewhere at `Warning`, so failed commands still show.
   `/healthz` is `MapHealthChecks` with no checks
@@ -1975,7 +1977,17 @@ again in D3 (D66). No screenshot of the Pixel's list first: the developer doesn'
      breaks in a copy). The packages went to 10.0.16 first, in their own commit.
   2. The cleanup: a `BackgroundService` that deletes demo users past `DemoExpiresAt` once an
      hour, and never a user without it. Tests: an expired demo goes with its shows; a live demo
-     and a real user stay.
+     and a real user stay. _Done 2026-12-17_, typed in by the developer after Claude built it in
+     a copy: `Demo/DemoCleanup.cs`, registered with `AddHostedService`, runs a round at start
+     and then every hour on a `PeriodicTimer`. A round makes its own scope for the `DbContext`
+     and deletes the users whose `DemoExpiresAt` has passed with one `ExecuteDeleteAsync` – a
+     null never matches, and `ON DELETE CASCADE` takes the shows – and logs "Deleted {Count}
+     expired demo users." when it deleted any. A failed round is logged and tried again next
+     hour: an exception out of a `BackgroundService` stops the whole app. The user commands stop
+     before `app.Run()`, so the cleanup never runs with them. Tried locally: a demo set expired
+     with `psql` went at the next start, with the log line. Tests by Claude: `DemoCleanupTests`
+     runs one round directly; 75 pass, and the new one was seen failing on four wrong
+     conditions (real users too, every demo, none, the live ones).
   3. The guards: the rate limit per `Fly-Client-IP` on the demo endpoint (`429`), the ceiling on
      live demo accounts (`503`), for every user a title of at most 200 characters in
      `ShowPostModel` and the form and at most 1000 shows, and a per-user limit on the TMDB

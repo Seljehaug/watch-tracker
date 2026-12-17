@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using WatchTracker.Api.Auth;
 using WatchTracker.Api.Data;
+using WatchTracker.Api.Demo;
 using WatchTracker.Api.Shows;
 using WatchTracker.Api.Tmdb;
 using WatchTracker.Api.Users;
@@ -124,6 +125,9 @@ builder.Services.AddHttpClient<TmdbClient>(client =>
     // Search runs as you type: better an error after 10 seconds than the default 100.
     client.Timeout = TimeSpan.FromSeconds(10);
 });
+
+// Deletes expired demo users when the app starts and then once an hour.
+builder.Services.AddHostedService<DemoCleanup>();
 
 // Leave null properties out of the JSON, as in Angular's models (service?: …).
 builder.Services.ConfigureHttpJsonOptions(options =>
