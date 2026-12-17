@@ -42,9 +42,9 @@ stored TMDB poster, and the show's initials where there is none; it goes to prod
 2026-12-17: the field in the header on wide screens, typing there from any page, and focus on
 the field that is shown; "Add show" left the header. M2 is done
 but for E1 and E3. On 2026-12-17 E3 became a demo account per visitor, started by a button on
-the login page and deleted after 7 days (D205), so the link can go on the CV soon: after step 5
-come the deploy of steps 3–5, About with TMDB's credit, E3 and the README, and then the rest of
-M3.
+the login page and deleted after 7 days (D205), so the link can go on the CV soon. Steps 3–5 and
+About with TMDB's credit went to production on 2026-12-17 and were tried on the phone; next come
+E3 and the README, and then the rest of M3.
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
 is done: the app is live at `https://watch.cseljehaug.no` since 2026-11-11 (M2 A2–A5) and on
@@ -984,7 +984,7 @@ goal (D63): it should take as little time from Angular as possible.
   the `Dockerfile` in the root is v2 (M2 D1, D91), in three stages. `node:24-slim` runs `npm ci`
   and `npm run build` with only the files the Angular build reads (`angular.json`, the two
   tsconfigs, `public`, `src`), so a C# change doesn't build Angular again;
-  `mcr.microsoft.com/dotnet/sdk:10.0` (SDK 10.0.404) restores from the `.csproj` alone, then
+  `mcr.microsoft.com/dotnet/sdk:10.0` (SDK 10.0.405 on 2026-12-17) restores from the `.csproj` alone, then
   `dotnet publish`es the API; `mcr.microsoft.com/dotnet/aspnet:10.0` (Ubuntu 24.04) runs it as
   the image's non-root user `app` on port 8080 (the image's `ASPNETCORE_HTTP_PORTS`), with
   Angular's build in `wwwroot` and the environment left at Production – 381 MB. `.dockerignore`
@@ -1006,13 +1006,21 @@ goal (D63): it should take as little time from Angular as possible.
   `global.json` sit in the root (D85) – the SDK pinned to 10.0.404 with
   `rollForward: latestFeature`, and `test.runner` set to Microsoft.Testing.Platform – so
   `dotnet build` and `dotnet test` run from there. `dotnet-tools.json` beside them pins
-  `dotnet-ef` 10.0.14, run as `dotnet ef …` from the root. `server/WatchTracker.Api` runs on
+  `dotnet-ef` 10.0.16, run as `dotnet ef …` from the root. The Microsoft packages and `dotnet-ef`
+  went from 10.0.14 to 10.0.16 on 2026-12-17 for two ASP.NET Core denial-of-service advisories
+  that `dotnet build` showed as NU1902/NU1903 (GHSA-fq9x-gv3c-8fxr, high; GHSA-47j5-f64q-w7xc,
+  moderate); `dotnet list package --vulnerable --include-transitive` finds none now. The fix is
+  in the runtime too: CI's `setup-dotnet` reads `latestFeature` as the newest 10.0 SDK (10.0.405,
+  runtime 10.0.16) and the floating `aspnet:10.0` tag has 10.0.16, so `global.json`'s 10.0.404
+  stays a floor. Production gets it with the next deploy, E3 step 3 at the latest –
+  `fly ssh console -C "dotnet --list-runtimes"` shows it; the Mac has runtime 10.0.15 until SDK
+  10.0.405 is installed. `server/WatchTracker.Api` runs on
   `http://localhost:5080` locally – `launchSettings.json` has only the `http` profile, and no
   browser opens on start. `ng serve` sends `/api/**` on to it through `proxy.conf.json` in the
   root (`serve.options.proxyConfig` in `angular.json`, C1), so Angular calls `/api` as in
   production and the browser sees one origin – the login cookie and the `Sec-Fetch-Site` check
   work without CORS. The dev user logs in on the login page `ng serve` serves.
-  Data: EF Core with Npgsql 10.0.3, plus `Microsoft.EntityFrameworkCore.Relational` 10.0.14 to
+  Data: EF Core with Npgsql 10.0.3, plus `Microsoft.EntityFrameworkCore.Relational` 10.0.16 to
   lift EF Core to the Design package's patch – without it the test project, which doesn't get
   Design, has a version conflict. `Shows/Show.cs` is the entity: an identity `Id` (D67),
   `Title`, `Status` and `Service` holding Angular's ids (D31), `LastWatchedSeason` and
@@ -1139,7 +1147,7 @@ goal (D63): it should take as little time from Angular as possible.
   `ConnectionStrings__Default` pointing at `Host=db`, the service's name inside Compose's
   network, after `db`'s healthcheck passes; a plain `docker compose up` still starts `db` alone.
   `server/WatchTracker.Api.Tests` is xUnit v3 on Microsoft.Testing.Platform (D86) with a
-  project reference to the API, `Microsoft.AspNetCore.Mvc.Testing` 10.0.14 and
+  project reference to the API, `Microsoft.AspNetCore.Mvc.Testing` 10.0.16 and
   `Testcontainers.PostgreSql` 4.16.0 (D90). `ApiFactory` is a `WebApplicationFactory<Program>`
   – the API in memory, with a test server instead of a port – that starts its own `postgres:18`
   container, runs the app as `Testing` so the Development seed stays out, and hands it the
@@ -1928,8 +1936,8 @@ again in D3 (D66). No screenshot of the Pixel's list first: the developer doesn'
       committed on its own (D57).
 - [ ] E3. A demo account per visitor for the CV (D205), replacing the shared demo user (D165):
       a reader presses one button and tries the app with shows of their own for 7 days. Comes
-      after M3's step 5, the deploy of steps 3–5 and About with TMDB's credit, and before the
-      rest of M3; the link goes on the CV when it is done. As since B4 (D106), Claude hands over
+      after M3's steps 3–5 and About with TMDB's credit, in production since 2026-12-17, and
+      before the rest of M3; the link goes on the CV when it is done. As since B4 (D106), Claude hands over
       the backend code a step at a time and the developer types it in; the developer writes the
       Angular part. Tests by Claude alongside each step. In five steps:
   1. The API's demo account: `DemoExpiresAt` on `User` and its migration; `POST /api/auth/demo`,
@@ -2125,7 +2133,7 @@ Five steps first, each deployed on its own (D171):
       Claude: one in `show-editor.spec.ts`; 285 pass, and the new one was seen failing on two
       breaks in a copy. Deployed 2026-12-10 (`f1c21c4`) and tried in production by the
       developer. _Done 2026-12-11._
-- [ ] 3. Adding from Search: a migration with `TmdbId`, `PosterPath` and `BackdropPath` on
+- [x] 3. Adding from Search: a migration with `TmdbId`, `PosterPath` and `BackdropPath` on
       `Show` (D115), the two icon buttons (Want to watch, Watching), the result switching to "In
       your list", a show of yours with TMDB's id merged with its TMDB result (D193), the message after adding – its "Set progress" goes to the edit page until the
       show page exists – and the first-visit tip in `localStorage`.
@@ -2243,7 +2251,9 @@ Five steps first, each deployed on its own (D171):
       which moves focus to the search field, written by the developer. Tests by Claude: two in
       `search-tip-store.spec.ts` and one in `search.spec.ts`; 315 pass, and each was seen failing on
       its own bug (seven breaks in a copy). Left: trying it in the app.
-- [ ] 4. Posters on the card (D115): `NgOptimizedImage` with a TMDB image loader, and the
+      Deployed by the developer with steps 4 and 5 and About, and tried on the phone: all as
+      meant. _Done 2026-12-17._
+- [x] 4. Posters on the card (D115): `NgOptimizedImage` with a TMDB image loader, and the
       show's initials where there is no poster (the slot says "N/A" today). Shows typed in by
       hand get theirs by being added again from Search, or with "Find on TMDB" later.
       _Progress from 2026-12-14:_ settled with the developer (D199): the initials from the first
@@ -2262,6 +2272,8 @@ Five steps first, each deployed on its own (D171):
       `letter-spacing: 0.06em`. Tests by Claude: `show-initials.spec.ts` and two in
       `show-card.spec.ts`; 308 pass, and each new one was seen failing on its own bug (fourteen
       breaks in copies). Left: trying it on the Pixel, and the deploy, with step 3 or after it.
+      Deployed by the developer with steps 3 and 5 and About, and tried on the phone: all as
+      meant. _Done 2026-12-17._
 - [x] 5. The header's search field from 48rem (D98).
       _Progress from 2026-12-16:_ settled with the developer from three sketches (D204): the field
       in the header from 48rem, on the right and wide; phones unchanged; "Add show" out of the
@@ -2309,10 +2321,11 @@ Five steps first, each deployed on its own (D171):
       a wide screen, the heading on other pages on a wide screen, and "Got it" to the header's
       field; 321 pass. Tried by the developer on the laptop the same day, in a wide and a narrow
       window: the header, typing from other pages, Back, a waiting query dropped, Enter, clear,
-      focus and the tab order as meant. _Done 2026-12-17._
+      focus and the tab order as meant. _Done 2026-12-17._ Deployed with steps 3 and 4 and About
+      the same day, and tried on the phone.
 
-Then the deploy of steps 3–5, About (brought forward, below) and E3, the demo for the CV
-(D205); after them, in an order decided after step 5:
+Steps 3–5 and About (brought forward, below) went to production on 2026-12-17. Next: E3, the
+demo for the CV (D205); after it, in an order still to be decided:
 
 - The show page (D101): `/shows/:showId` and `/shows/tmdb/:tmdbId` (sent on to `/shows/:showId`
   when the show is already in the list), info, Where to watch with the JustWatch credit (D173)
@@ -2343,8 +2356,8 @@ Then the deploy of steps 3–5, About (brought forward, below) and E3, the demo 
   was chosen by the developer from variants measured with Inter at every width from 288 to
   560px: a shorter one left "it." alone on the desktop column, and the developer preferred
   wording to `text-wrap: pretty`; the developer's "available" says what Search shows (D173),
-  and this one leaves a word alone only in windows 466–497px wide, on no phone. No tests: static markup (D131). Seen by the developer on the laptop. Left: the
-  Pixel, and the deploy before E3.
+  and this one leaves a word alone only in windows 466–497px wide, on no phone. No tests: static markup (D131). Seen by the developer on the laptop, then deployed with
+  steps 3–5 and tried on the phone. _Done 2026-12-17._
 
 **Angular concepts:** `HttpClient`/`httpResource`, interceptors, app configuration, loading/error
 states, `NgOptimizedImage` with a custom TMDB image loader, `@defer`, query parameters as state,
