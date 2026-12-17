@@ -770,9 +770,12 @@ Reached from the account icon (D98). The `<h1>` is "Account". It has two parts:
 
 - **Logged in as**, with the email and "Log out". Log out is an outlined button, since it is an
   action, not a link.
-- **About**: one line on what the app is; TMDB's logo with "This product uses the TMDB API but is
-  not endorsed or certified by TMDB." (TMDB asks for its credit in an About or Credits part); and
-  "Streaming info is provided by JustWatch." (D194)
+- **About**: one line on what the app is; TMDB's logo with "This website uses TMDB and the
+  TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.", the sentence TMDB's
+  API terms ask for (D206); and "Streaming info is provided by JustWatch." (D194). TMDB asks for
+  its credit in an About or Credits part. The logo is TMDB's Alt short, "TMDB" and its bar
+  (`public/tmdb-logo.svg`, D206): one of TMDB's approved files, unchanged in colour and shape,
+  and less prominent than the app's own logo and name.
 
 Later: My subscriptions and export (Later, D78). One column, the narrow one
 (`--container-inner-centered-max-width`, D130).

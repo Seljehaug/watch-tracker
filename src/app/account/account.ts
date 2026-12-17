@@ -4,16 +4,31 @@ import {AuthStore} from '../auth/auth-store';
 import {firstValueFrom} from 'rxjs';
 import {Router} from '@angular/router';
 import {AlertError} from '../shared/alert-error/alert-error';
+import {NgOptimizedImage} from '@angular/common';
 
 @Component({
   imports: [
     PageHeader,
-    AlertError
+    AlertError,
+    NgOptimizedImage
   ],
   selector: 'app-account',
   styles: `
     section {
       margin-top: var(--spacing-1);
+    }
+
+    .credits {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-half);
+      font-size: var(--font-size-small);
+      color: var(--color-text-muted);
+    }
+
+    .credits img {
+      width: fit-content;
+      height: 1em;
     }
   `,
   template: `
@@ -42,6 +57,17 @@ import {AlertError} from '../shared/alert-error/alert-error';
           <p>Couldn't log out.</p>
         </app-alert-error>
       }
+
+      <section>
+        <h2>About</h2>
+        <p>Keep track of your shows: which episode you're on, what you want to watch next, and where they're available to stream.</p>
+
+        <div class="credits spacing-top-2">
+          <img ngSrc="/tmdb-logo.svg" width="300" height="39" alt="TMDB" />
+          <p>This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
+          <p>Streaming info is provided by JustWatch.</p>
+        </div>
+      </section>
     </div>
   `,
 })
