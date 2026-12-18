@@ -4,13 +4,14 @@ import {AuthStore} from '../auth/auth-store';
 import {firstValueFrom} from 'rxjs';
 import {Router} from '@angular/router';
 import {AlertError} from '../shared/alert-error/alert-error';
-import {NgOptimizedImage} from '@angular/common';
+import {DatePipe, NgOptimizedImage} from '@angular/common';
 
 @Component({
   imports: [
     PageHeader,
     AlertError,
-    NgOptimizedImage
+    NgOptimizedImage,
+    DatePipe
   ],
   selector: 'app-account',
   styles: `
@@ -38,7 +39,16 @@ import {NgOptimizedImage} from '@angular/common';
       <section>
         @if (email() !== null) {
           <h2>Logged in as</h2>
-          <p>{{ email() }}</p>
+          @if (demoExpiresAt(); as expiresAt) {
+            <p>Demo account</p>
+            <p class="text-muted">
+              The account will be deleted automatically on
+              <time [dateTime]="expiresAt">{{ expiresAt | date: "EEEE d MMMM 'at' HH:mm" }}</time>.
+            </p>
+          }
+          @else {
+            <p>{{ email() }}</p>
+          }
         }
         @else if (authCheckHasFailed()) {
           <p>Couldn't check who is logged in. Reload the page to try again.</p>
@@ -76,15 +86,9 @@ export class Account {
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
 
-  protected readonly email = computed(() => {
-    const authState = this.authStore.authState();
-
-    if (authState.status === 'loggedIn') {
-      return authState.user.email;
-    }
-
-    return null;
-  });
+  private readonly loggedInUser = computed(() => this.authStore.getLoggedInUserOrNull());
+  protected readonly email = computed(() => this.loggedInUser()?.email ?? null);
+  protected readonly demoExpiresAt = computed(() => this.loggedInUser()?.demoExpiresAt ?? null);
 
   protected readonly authCheckHasFailed = computed(() => this.authStore.authState().status === 'failed');
 

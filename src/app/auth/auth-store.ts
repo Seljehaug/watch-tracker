@@ -71,6 +71,21 @@ export class AuthStore {
   markAsLoggedOut(): void {
     this.authStateSubject.next({ status: 'loggedOut' });
   }
+
+  getLoggedInUserOrNull(): UserModel | null {
+    const authState = this.authState();
+    return authState.status === 'loggedIn' ? authState.user : null;
+  }
+
+  startDemo(): Observable<UserModel> {
+    return this.authApi
+      .demo()
+      .pipe(
+        tap(user => {
+          this.authStateSubject.next({ status: 'loggedIn', user });
+        })
+      );
+  }
 }
 
 export function isUnauthorized(error: unknown): boolean {

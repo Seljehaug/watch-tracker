@@ -1,10 +1,25 @@
+import { Component } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { Home } from './home';
+import { DemoTipStore } from './demo-tip-store';
 import { AuthStore } from '../auth/auth-store';
+import type { UserModel } from '../auth/user-model';
 import { ShowStore } from '../shows/show-store';
 import type { TrackedShow } from '../shows/tracked-show';
+
+const demoUser: UserModel = {
+  email: 'demo-1@demo.invalid',
+  demoExpiresAt: '2026-12-24T15:35:06.822334+00:00',
+};
+
+// Home as the app shows it, in <main>, where the page's heading is looked for.
+@Component({
+  imports: [Home],
+  template: `<main><app-home /></main>`,
+})
+class HomeInMain {}
 
 const aShow = (id: number, title: string, updatedAt: string): TrackedShow => ({
   id,
@@ -43,16 +58,16 @@ describe('Home', () => {
     );
 
   // The store fetches only once someone is logged in, so the login check is answered first.
-  function configureLoggedIn(): void {
+  function configureLoggedIn(user: UserModel = { email: 'test@example.com' }): void {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClientTesting()] });
     httpTesting = TestBed.inject(HttpTestingController);
     TestBed.inject(AuthStore);
-    httpTesting.expectOne('/api/auth/user').flush({ email: 'test@example.com' });
+    httpTesting.expectOne('/api/auth/user').flush(user);
   }
 
   // The list is loaded before the page opens, as when coming back to Home from the editor.
-  function render(shows: TrackedShow[]): void {
-    configureLoggedIn();
+  function render(shows: TrackedShow[], user?: UserModel): void {
+    configureLoggedIn(user);
     TestBed.inject(ShowStore);
     httpTesting.expectOne('/api/shows').flush(shows);
 
@@ -265,5 +280,35 @@ describe('Home', () => {
     // Content that matches no <ng-content select> is dropped without a warning
     const emptyState = (fixture.nativeElement as HTMLElement).querySelector('app-show-list-empty');
     expect(emptyState?.querySelector('a[href="/search"]')).not.toBeNull();
+  });
+
+  describe('the demo tip', () => {
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    it('shows a demo user the tip, with when the demo is deleted', () => {
+      render([older], demoUser);
+
+      const tip = (fixture.nativeElement as HTMLElement).querySelector('app-demo-tip');
+      expect(tip).not.toBeNull();
+      expect(tip?.querySelector('time')?.getAttribute('datetime')).toBe(demoUser.demoExpiresAt);
+    });
+
+    it('hides the tip for good on "Got it", and moves focus to the page\'s heading', () => {
+      configureLoggedIn(demoUser);
+      TestBed.inject(ShowStore);
+      httpTesting.expectOne('/api/shows').flush([older]);
+      const page = TestBed.createComponent(HomeInMain);
+      page.detectChanges();
+      const root = page.nativeElement as HTMLElement;
+
+      root.querySelector<HTMLButtonElement>('app-demo-tip button')?.click();
+      page.detectChanges();
+
+      expect(root.querySelector('app-demo-tip')).toBeNull();
+      expect(new DemoTipStore().isDismissedFor(demoUser.email)).toBe(true);
+      expect(document.activeElement).toBe(root.querySelector('main h1'));
+    });
   });
 });

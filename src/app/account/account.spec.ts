@@ -5,6 +5,7 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../app.routes';
 import { AuthStore } from '../auth/auth-store';
+import type { UserModel } from '../auth/user-model';
 import { Account } from './account';
 
 // Uses the app's real routes, so the tests also catch a logout that no longer reaches the login
@@ -36,7 +37,10 @@ describe('Account', () => {
   const path = () => TestBed.inject(Location).path();
 
   // The page's guard waits for AuthStore's check, so it is answered before the first navigation.
-  async function open(check: 'loggedIn' | 'failed' = 'loggedIn'): Promise<void> {
+  async function open(
+    check: 'loggedIn' | 'failed' = 'loggedIn',
+    user: UserModel = { email: 'test@example.com' },
+  ): Promise<void> {
     TestBed.configureTestingModule({
       providers: [provideRouter(routes, withComponentInputBinding()), provideHttpClientTesting()],
     });
@@ -45,7 +49,7 @@ describe('Account', () => {
     TestBed.inject(AuthStore);
     const userRequest = httpTesting.expectOne('/api/auth/user');
     if (check === 'loggedIn') {
-      userRequest.flush({ email: 'test@example.com' });
+      userRequest.flush(user);
     } else {
       userRequest.flush(null, { status: 500, statusText: 'Internal Server Error' });
     }
@@ -119,6 +123,20 @@ describe('Account', () => {
     expect(root().textContent).toContain(
       "Couldn't check who is logged in. Reload the page to try again.",
     );
+  });
+
+  // A demo's address is made up, so the page says what the account is and when it goes.
+  it('shows a demo user "Demo account" and when it is deleted, in place of the email', async () => {
+    const demoUser: UserModel = {
+      email: 'demo-1@demo.invalid',
+      demoExpiresAt: '2026-12-24T15:35:06.822334+00:00',
+    };
+
+    await open('loggedIn', demoUser);
+
+    expect(root().textContent).toContain('Demo account');
+    expect(root().textContent).not.toContain(demoUser.email);
+    expect(root().querySelector('time')?.getAttribute('datetime')).toBe(demoUser.demoExpiresAt);
   });
 
   describe('when the logout fails', () => {

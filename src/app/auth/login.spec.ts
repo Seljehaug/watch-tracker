@@ -198,6 +198,89 @@ describe('Login', () => {
     });
   });
 
+  describe('the demo button', () => {
+    const demoButton = () =>
+      Array.from(root().querySelectorAll('button')).find((button) =>
+        button.textContent?.includes('Try it without an account'),
+      ) as HTMLButtonElement;
+
+    function startDemo(): void {
+      demoButton().click();
+      harness.detectChanges();
+    }
+
+    const demoRequest = () => httpTesting.expectOne({ method: 'POST', url: '/api/auth/demo' });
+
+    // One macrotask lets startDemo() reach its catch before rendering.
+    async function failTheDemo(status: number, statusText: string): Promise<void> {
+      demoRequest().flush(null, { status, statusText });
+      await new Promise((resolve) => setTimeout(resolve));
+      harness.detectChanges();
+    }
+
+    it('starts a demo and goes to Home once the server has made it', async () => {
+      await open();
+
+      startDemo();
+      demoRequest().flush({ email: 'demo-1@demo.invalid', demoExpiresAt: '2026-12-24T15:35:06+00:00' });
+      await settle();
+
+      expect(TestBed.inject(Router).url).toBe('/');
+      answerShows();
+    });
+
+    // The button is no form, so nothing else stops a quick second press from making two demos.
+    it('makes one demo when pressed twice while waiting', async () => {
+      await open();
+
+      startDemo();
+      startDemo();
+
+      demoRequest().flush({ email: 'demo-1@demo.invalid', demoExpiresAt: '2026-12-24T15:35:06+00:00' });
+      await settle();
+      answerShows();
+    });
+
+    describe('when the demo fails', () => {
+      beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      });
+
+      it.each([
+        [429, 'Too Many Requests', 'Too many demos from your network. Try again in an hour.'],
+        [503, 'Service Unavailable', 'The demo is full right now. Try again later.'],
+        [500, 'Internal Server Error', "Couldn't start the demo."],
+      ])('stays on the page and explains a %i', async (status, statusText, message) => {
+        await open();
+
+        startDemo();
+        await failTheDemo(status, statusText);
+
+        expect(TestBed.inject(Router).url).toBe('/login');
+        expect(root().querySelector('[role="alert"]')?.textContent?.trim()).toBe(message);
+      });
+
+      // Each message sits under its own button, and an old one would be read as the new one's.
+      it("shows only the last try's message, the login's or the demo's", async () => {
+        await open();
+        fillIn();
+        login();
+        await failTheLogin(401, 'Unauthorized');
+
+        startDemo();
+        await failTheDemo(503, 'Service Unavailable');
+
+        const alerts = () => Array.from(root().querySelectorAll('[role="alert"]'), (alert) => alert.textContent?.trim());
+        expect(alerts()).toEqual(['The demo is full right now. Try again later.']);
+
+        login();
+        await failTheLogin(401, 'Unauthorized');
+
+        expect(alerts()).toEqual(['Wrong email or password.']);
+      });
+    });
+  });
+
   describe('when the form is invalid', () => {
     it('sends nothing and focuses Email when both fields are empty', async () => {
       await open();

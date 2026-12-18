@@ -102,6 +102,24 @@ describe('AuthStore', () => {
     });
   });
 
+  describe('startDemo', () => {
+    it('is logged in as the new demo user once the server has made it', async () => {
+      const demoUser: UserModel = {
+        email: 'demo-1@demo.invalid',
+        demoExpiresAt: '2026-12-24T15:35:06.822334+00:00',
+      };
+      answerCheck(unauthorized);
+      const answer = firstValueFrom(store.startDemo());
+
+      const request = httpTesting.expectOne({ method: 'POST', url: '/api/auth/demo' });
+      expect(store.authState()).toEqual({ status: 'loggedOut' });
+      request.flush(demoUser);
+
+      expect(await answer).toEqual(demoUser);
+      expect(store.authState()).toEqual({ status: 'loggedIn', user: demoUser });
+    });
+  });
+
   describe('logout', () => {
     it('is logged out once the server has logged out', async () => {
       answerCheck(user);

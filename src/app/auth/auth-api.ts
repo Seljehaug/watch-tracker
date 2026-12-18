@@ -19,4 +19,8 @@ export class AuthApi {
   getUser(): Observable<UserModel> {
     return this.http.get<UserModel>('/api/auth/user');
   }
+
+  demo(): Observable<UserModel> {
+    return this.http.post<UserModel>('/api/auth/demo', null);
+  }
 }

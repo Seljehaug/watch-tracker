@@ -107,6 +107,8 @@ need no contrast of their own (WCAG 1.4.11).
   not tokens.
 - Episode numbers (`S02 E05`) and counts use `font-variant-numeric: tabular-nums`.
 - Inputs are at least `1rem` – smaller makes iOS Safari zoom in on focus.
+- Paragraphs have `text-wrap: pretty` (`_base.scss`, D209), so no word is left alone on the last
+  line. Centred text may use `balance` instead, as the empty state does.
 
 | Token                | Value             | Use                                            |
 | -------------------- | ----------------- | ---------------------------------------------- |
@@ -517,6 +519,19 @@ and each has a hidden name for screen readers, which don't see the icons. "Got i
 secondary button on the card's colour. It is never the only explanation: the message after adding and the
 buttons' names say the same.
 
+### Demo tip on Watching
+
+A demo user (E3, D205) sees a card at the top of Watching, under the title, until they press
+"Got it" (D209): "You're using a demo account", "Feel free to look around and try things out.
+Nobody else can see your changes." and, muted, "The account will be deleted automatically on
+Thursday 24 December at 16:35." – the date in the visitor's time zone, in a `<time>`. It looks
+like the first-visit tip: `--color-surface`, a `--color-divider` border, "Got it" as a secondary
+button on the card's colour, and no warning colour – it invites, it doesn't warn. It sits in the
+list's grid and spans two columns from 48rem, so its edge follows the second card; below that,
+it is as wide as the list. "Got it" is remembered in `localStorage` for that demo account, so a
+later demo in the same browser sees its own date, and moves focus to the page's `<h1>`. The
+account page always has the date.
+
 ### Message after adding
 
 The show's title on its own line, cut with "…" when it is long, "Added to Watching" (or "to Want
@@ -782,7 +797,9 @@ Later: My subscriptions and export (Later, D78). One column, the narrow one
 
 Built in M2 C2 without About, which comes whole with TMDB in M3 (D138). When the login check
 failed (D132) there is no email: its place says "Couldn't check who is logged in. Reload the page
-to try again.", and Log out stays. Log out says "Logging out…" while the server answers (D116),
+to try again.", and Log out stays. A demo user (D209) sees "Demo account" and, muted, "The account
+will be deleted automatically on …" in the email's place, as a demo's address is made up. Log
+out says "Logging out…" while the server answers (D116),
 then goes to the login page in the history's place of the account page, with no `returnUrl`. A
 failed logout keeps the page and shows an error alert below the section (D139).
 
@@ -798,6 +815,13 @@ which of the two was wrong; any other failure shows another message there. Both 
 (D129). After a login it goes on to the page that sent the user there (`returnUrl`), or to
 Watching, in the history's place of the login page; a logged-in user who opens it gets Watching
 (D133).
+
+Under the form, after an "or" between two `--color-divider` lines, a secondary "Try it without
+an account" (E3, D205, D209) starts a demo of the visitor's own and goes on as a login does. No
+text about the app. It says "Starting demo…" while the server answers and ignores a second
+press. Its error alert is under it, not under Log in: "Too many demos from your network. Try
+again in an hour." (429), "The demo is full right now. Try again later." (503) or "Couldn't
+start the demo.". Starting either action removes both alerts.
 
 ### Not-found page
 

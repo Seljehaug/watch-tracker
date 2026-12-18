@@ -67,7 +67,6 @@ import {SvgIcon} from '../shared/svg-icon/svg-icon';
       }
     }
 
-    // On the card's colour, not the page's.
     .got-it {
       background: transparent;
     }

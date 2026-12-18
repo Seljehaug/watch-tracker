@@ -14,6 +14,11 @@ body {
   font-size: var(--font-size-medium);
 }
 
+// No single word left alone on a paragraph's last line. Browsers without it wrap as before.
+p {
+  text-wrap: pretty;
+}
+
 .container {
   max-width: var(--container-max-width);
   width: 100%;
