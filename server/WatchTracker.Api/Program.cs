@@ -1,5 +1,7 @@
 using System.Net.Http.Headers;
+using System.Security.Claims;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpLogging;
@@ -126,6 +128,31 @@ builder.Services.AddHttpClient<TmdbClient>(client =>
     client.Timeout = TimeSpan.FromSeconds(10);
 });
 
+// Limits on what anyone with the address can do. A request over a limit gets a 429.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    // 5 demo users an hour from one address. The app sees Fly's proxy as the remote address,
+    // so the client's comes from Fly's header; locally and in the tests there is none.
+    options.AddPolicy("demo", context =>
+    {
+        var clientIp = context.Request.Headers["Fly-Client-IP"].ToString();
+        if (clientIp == "")
+        {
+            clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "";
+        }
+
+        return RateLimitPartition.GetFixedWindowLimiter(clientIp,
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromHours(1) });
+    });
+
+    // 300 calls to TMDB a minute per user, far more than anyone makes while reading the results.
+    options.AddPolicy("tmdb", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) }));
+});
+
 // Deletes expired demo users when the app starts and then once an hour.
 builder.Services.AddHostedService<DemoCleanup>();
 
@@ -241,6 +268,9 @@ app.Use(async (context, next) =>
 // Read the login cookie, then turn away requests that need a login (401).
 app.UseAuthentication();
 app.UseAuthorization();
+
+// After the login, so the TMDB limit knows the user.
+app.UseRateLimiter();
 
 // Open, and not logged: Fly calls it every 30 seconds.
 app.MapHealthChecks("/healthz").WithHttpLogging(HttpLoggingFields.None).AllowAnonymous();

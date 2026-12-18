@@ -7,7 +7,7 @@ public static class TmdbEndpoints
 {
     public static void MapTmdbEndpoints(this IEndpointRouteBuilder app)
     {
-        var tmdb = app.MapGroup("/api/tmdb");
+        var tmdb = app.MapGroup("/api/tmdb").RequireRateLimiting("tmdb");
 
         // The search page's results. If TMDB fails or doesn't answer, this is a 500.
         tmdb.MapGet("/shows", async (string query, TmdbClient tmdbClient, CancellationToken cancellationToken) =>

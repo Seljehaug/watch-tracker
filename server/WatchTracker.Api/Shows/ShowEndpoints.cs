@@ -9,6 +9,8 @@ namespace WatchTracker.Api.Shows;
 // exist.
 public static class ShowEndpoints
 {
+    public const int MaxShowsPerUser = 1000;
+
     public static void MapShowEndpoints(this IEndpointRouteBuilder app)
     {
         var shows = app.MapGroup("/api/shows");
@@ -26,11 +28,18 @@ public static class ShowEndpoints
             return ShowModel.MapListFrom(userShows);
         });
 
-        // The server sets the id and the timestamps, never the client.
-        shows.MapPost("/", async Task<Created<ShowModel>> (
+        // The server sets the id and the timestamps, never the client. A full list is a 409.
+        shows.MapPost("/", async Task<Results<Created<ShowModel>, Conflict>> (
             ShowPostModel post, ClaimsPrincipal principal, WatchTrackerDbContext db, CancellationToken cancellationToken) =>
         {
+            var userId = GetUserId(principal);
+            if (await db.Shows.CountAsync(show => show.UserId == userId, cancellationToken) >= MaxShowsPerUser)
+            {
+                return TypedResults.Conflict();
+            }
+
             var now = Timestamps.Now();
+
             var show = new Show
             {
                 UserId = GetUserId(principal),

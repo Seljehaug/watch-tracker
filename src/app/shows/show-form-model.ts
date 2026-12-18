@@ -1,7 +1,7 @@
 import {ShowStatus} from './show-status';
 import {StreamingService} from './streaming-service';
 import {ShowPostModel, TrackedShow} from './tracked-show';
-import {min, required, schema, SchemaPath, validate} from '@angular/forms/signals';
+import {maxLength, min, required, schema, SchemaPath, validate} from '@angular/forms/signals';
 
 export interface ShowEditorFormModel {
   title: string;
@@ -68,6 +68,8 @@ export const showFormModelSchema = schema<ShowEditorFormModel>((path) => {
 
     return null;
   });
+
+  maxLength(path.title, 200, { message: 'Title cannot be longer than 200 characters.'});
 
   min(path.lastWatched.season, 1, { message: 'Season cannot be lower than 1.' });
 

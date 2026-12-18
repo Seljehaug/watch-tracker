@@ -37,6 +37,28 @@ public class TmdbEndpointsTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    // Each user has their own limit, so one user's script can't use up TMDB's limit for the app.
+    [Fact]
+    public async Task TmdbEndpoints_AreLimitedTo300CallsAMinutePerUser()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        factory.Tmdb.ResponseJson = ShowJson;
+        var client = await factory.CreateLoggedInClientAsync();
+        var anotherUser = await factory.CreateLoggedInClientAsync();
+
+        for (var call = 1; call <= 300; call++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/tmdb/shows/1396", cancellationToken)).StatusCode);
+        }
+
+        // Search shares the limit with the details.
+        var overTheLimit = await client.GetAsync("/api/tmdb/shows?query=severance", cancellationToken);
+        var fromAnotherUser = await anotherUser.GetAsync("/api/tmdb/shows/1396", cancellationToken);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, overTheLimit.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, fromAnotherUser.StatusCode);
+    }
+
     // An & in the query must reach TMDB as part of it, not start a parameter of its own.
     [Fact]
     public async Task SearchShows_AsksTmdbWithTheQueryAndTheToken()

@@ -7,6 +7,7 @@ namespace WatchTracker.Api.Shows;
 public record ShowPostModel(
     // Required also refuses an empty title and one of only spaces.
     [Required(ErrorMessage = "Title is required.")]
+    [MaxLength(200, ErrorMessage = "Title cannot be longer than 200 characters.")]
     string Title,
 
     [AllowedValues(ShowStatuses.Watching, ShowStatuses.WantToWatch, ShowStatuses.Finished, ShowStatuses.Dropped,

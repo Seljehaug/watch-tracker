@@ -189,6 +189,39 @@ public class ShowEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal("[]", await client.GetStringAsync("/api/shows", cancellationToken));
     }
 
+    // 200 characters is the most a title may have.
+    [Fact]
+    public async Task PostShow_WithATitleOver200Characters_Is400ForTheTitle()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var client = await factory.CreateLoggedInClientAsync();
+
+        var at200 = await PostShowAsync(client, $$"""{ "title": "{{new string('a', 200)}}", "status": "watching" }""");
+        var at201 = await PostShowAsync(client, $$"""{ "title": "{{new string('a', 201)}}", "status": "watching" }""");
+
+        Assert.Equal(HttpStatusCode.Created, at200.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, at201.StatusCode);
+        var errors = JsonNode.Parse(await at201.Content.ReadAsStringAsync(cancellationToken))!["errors"]!.AsObject();
+        Assert.Equal("Title", Assert.Single(errors).Key);
+    }
+
+    // Another user's show first, so the limit can't pass by counting everyone's shows.
+    [Fact]
+    public async Task PostShow_WhenTheUserHas1000Shows_Is409()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await AddShowsAsync(NewShow(await factory.CreateUserAsync(), "Someone else's"));
+        var user = await factory.CreateUserAsync();
+        var client = await factory.CreateLoggedInClientAsync(user);
+        await AddShowsAsync(Enumerable.Range(1, ShowEndpoints.MaxShowsPerUser - 1).Select(number => NewShow(user, $"Show {number}")).ToArray());
+
+        var last = await PostShowAsync(client, ValidShowJson);
+        var overTheLimit = await PostShowAsync(client, ValidShowJson);
+
+        Assert.Equal(HttpStatusCode.Created, last.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, overTheLimit.StatusCode);
+    }
+
     [Fact]
     public async Task PutShow_ReplacesTheFieldsTheUserDecides_AndKeepsAddedAt()
     {

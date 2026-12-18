@@ -56,4 +56,27 @@ public class DemoTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         Assert.Equal(HttpStatusCode.Unauthorized, expired.StatusCode);
     }
+
+    // Fly's header names the address. Another address is not held back by the first one's limit.
+    [Fact]
+    public async Task Demo_FromOneAddress_IsLimitedToFiveAnHour()
+    {
+        for (var demo = 1; demo <= 5; demo++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await PostDemoAsync(clientIp: "203.0.113.1")).StatusCode);
+        }
+
+        var sixth = await PostDemoAsync(clientIp: "203.0.113.1");
+        var fromAnotherAddress = await PostDemoAsync(clientIp: "203.0.113.2");
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, sixth.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, fromAnotherAddress.StatusCode);
+    }
+
+    private async Task<HttpResponseMessage> PostDemoAsync(string clientIp)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/demo");
+        request.Headers.Add("Fly-Client-IP", clientIp);
+        return await factory.CreateClient().SendAsync(request, TestContext.Current.CancellationToken);
+    }
 }
