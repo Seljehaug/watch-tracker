@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
@@ -7,7 +8,10 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.Http.Resilience;
 using Npgsql;
+using Polly;
 using WatchTracker.Api.Auth;
 using WatchTracker.Api.Data;
 using WatchTracker.Api.Demo;
@@ -124,9 +128,36 @@ builder.Services.AddHttpClient<TmdbClient>(client =>
     // The slash at the end matters: "search/tv" is added after it.
     client.BaseAddress = new Uri("https://api.themoviedb.org/3/");
     client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tmdbToken);
-    // Search runs as you type: better an error after 10 seconds than the default 100.
+    // Search runs as you type: better an error after 10 seconds than the default 100. The 10
+    // seconds cover the whole call, with the waiting and the new tries below.
     client.Timeout = TimeSpan.FromSeconds(10);
+}).AddResilienceHandler("tmdb", pipeline =>
+{
+    // TMDB's 429 is tried again, after the wait its Retry-After asks for. Other errors fail at once.
+    pipeline.AddRetry(new HttpRetryStrategyOptions
+    {
+        MaxRetryAttempts = 3,
+        ShouldRetryAfterHeader = true,
+        ShouldHandle = arguments => ValueTask.FromResult(
+            arguments.Outcome.Result?.StatusCode == HttpStatusCode.TooManyRequests),
+    });
+
+    // At most 40 calls a second to TMDB from the whole app, under TMDB's limit; the rest wait in
+    // line. At 40 a second, number 400 in line waits the whole 10 seconds, so a call further back
+    // fails at once rather than waiting for nothing.
+    pipeline.AddRateLimiter(new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
+    {
+        PermitLimit = 40,
+        Window = TimeSpan.FromSeconds(1),
+        QueueLimit = 400,
+    }));
 });
+
+// TMDB's answers, kept in the app's memory and shared by every user: a show's details for 6 hours.
+builder.Services.AddHybridCache(options =>
+    options.DefaultEntryOptions = new HybridCacheEntryOptions { Expiration = TimeSpan.FromHours(6) });
+// At most 10 MB, counted as each answer's size in JSON, so a script can't fill the machine's memory.
+builder.Services.AddMemoryCache(options => options.SizeLimit = 10_000_000);
 
 // Limits on what anyone with the address can do. A request over a limit gets a 429.
 builder.Services.AddRateLimiter(options =>

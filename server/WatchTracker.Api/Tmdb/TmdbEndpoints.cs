@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.Caching.Hybrid;
 
 namespace WatchTracker.Api.Tmdb;
 
@@ -17,17 +18,28 @@ public static class TmdbEndpoints
         });
 
         tmdb.MapGet("/shows/{tmdbId:int}", async Task<Results<Ok<TmdbShowDetailsModel>, NotFound>> (
-            int tmdbId, TmdbClient tmdbClient, HttpResponse response, CancellationToken cancellationToken) =>
+            int tmdbId, TmdbClient tmdbClient, HybridCache cache, HttpResponse response, CancellationToken cancellationToken) =>
         {
-            var details = await tmdbClient.GetShowAsync(tmdbId, cancellationToken);
-            if (details is null)
+            // From the cache, shared by every user; TMDB is only asked when the show isn't there.
+            // A show TMDB doesn't have is kept too, as null. A failure is never kept.
+            var showDetailsModel = await cache.GetOrCreateAsync(
+                $"tmdb-show-{tmdbId}",
+                async cancel =>
+                {
+                    var details = await tmdbClient.GetShowAsync(tmdbId, cancel);
+                    return details is null ? null : TmdbShowDetailsModel.MapFrom(details);
+                },
+                cancellationToken: cancellationToken
+            );
+
+            if (showDetailsModel is null)
             {
                 return TypedResults.NotFound();
             }
 
             // The browser reuses the answer for an hour instead of asking again.
             response.Headers.CacheControl = "private, max-age=3600";
-            return TypedResults.Ok(TmdbShowDetailsModel.MapFrom(details));
+            return TypedResults.Ok(showDetailsModel);
         });
     }
 }

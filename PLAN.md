@@ -55,8 +55,10 @@ section on how it was made (D210). Left of E3: the cleanup's first deletions in 
 rounds of sketches (D211–D214): TMDB's answers are cached in the API, "Where I watch it" goes and
 the card shows TMDB's services in Norway, "Find on TMDB" moves to LATER, and the show page gets
 the next episode, what is left to watch, the original title and "Streaming in Norway". Your
-show's form, its name and a "Start watching" button wait for another round of sketches. Next:
-the cache (step 6).
+show's form, its name and a "Start watching" button wait for another round of sketches. Step 6,
+the cache, is done the same day (D215, D216): a show's details are kept in the API's memory for 6
+hours, shared by every user, a `404` too, under a 10 MB cap; and TMDB's `429` is tried again,
+with at most 40 calls a second to TMDB. Not deployed yet. Next: the card's services (step 7).
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
 is done: the app is live at `https://watch.cseljehaug.no` since 2026-11-11 (M2 A2–A5) and on
@@ -1072,7 +1074,12 @@ goal (D63): it should take as little time from Angular as possible.
   `AddHttpClient<TmdbClient>` in `Program.cs` – base address `https://api.themoviedb.org/3/`
   (the slash at the end matters), `Authorization: Bearer` with `Tmdb:ReadAccessToken` (a user
   secret locally, the Fly secret `Tmdb__ReadAccessToken` in production; the app stops at startup
-  when it is missing or blank) and a 10-second timeout. It reads TMDB's snake_case JSON with
+  when it is missing or blank) and a 10-second timeout, which covers the whole call, waiting
+  and new tries included. `AddResilienceHandler("tmdb", …)` on it (M3 step 6, D216) tries a
+  `429` again up to three times after TMDB's `Retry-After`, and other failures not at all, and
+  lets at most 40 calls a second through to TMDB from the whole app (`FixedWindowRateLimiter`,
+  a queue of 400); Polly's log lines are at `Warning`, so only a retry or a failure is logged.
+  It reads TMDB's snake_case JSON with
   `SnakeCaseLower` into records holding only the fields used, and asks in `en-US` (D174).
   `Tmdb/TmdbEndpoints.cs` has `GET /api/tmdb/shows?query=…`, TMDB's first page as
   `TmdbShowModel`s (`Tmdb/TmdbShowModel.cs`: `tmdbId`, `title`, `firstAirDate` – left out when
@@ -1090,7 +1097,12 @@ goal (D63): it should take as little time from Angular as possible.
   `{ name, type }` with `type` `free`, `ads` or `subscription`, in TMDB's `display_priority`
   order across the lists, each once with its cheapest type, never rent or buy (D176).
   `GetShowAsync` uses `GetAsync` and reads the status before the body: TMDB's `404` is `null`
-  and the endpoint's `404`, any other failure throws, a `500` (D177). Only a `200` carries
+  and the endpoint's `404`, any other failure throws, a `500` (D177). The endpoint gets the
+  details through `HybridCache.GetOrCreateAsync` with the key `tmdb-show-{tmdbId}` (M3 step 6,
+  D215): `AddHybridCache` keeps them for 6 hours in the API's memory, shared by every user, a
+  `404` too as `null`; a failure throws through the cache and is never kept. The model is
+  `sealed` with `[ImmutableObject(true)]` and `IReadOnlyList`s, so the cache keeps the object
+  itself. `AddMemoryCache` caps the cache at 10 MB counted as JSON. Only a `200` carries
   `Cache-Control: private, max-age=3600` (D172). A non-number id falls through to the `/api`
   fallback's `404`. `HttpClient`'s own log lines are at `Warning` in `appsettings.json`, so a
   search is one line (D75).
@@ -1174,16 +1186,21 @@ goal (D63): it should take as little time from Angular as possible.
   the login endpoint, on `https://localhost`, as the cookie is `Secure` – for a new user, or for
   a given one when the test needs to know who is logged in. It also sets a test TMDB token and
   puts `FakeTmdb` – an `HttpMessageHandler` that answers with a set status code (`200` by
-  default) and JSON and keeps the requests – under `TmdbClient` with `ConfigureTestServices`, so
-  no test calls the real TMDB. `Tmdb/TmdbEndpointsTests` sets the fake back to `200` in its
-  constructor, since its tests share it. It checks that both endpoints need a login, that
+  default) and JSON, after any `NextResponses` queued, and keeps the requests – under
+  `TmdbClient` with `ConfigureTestServices`, so no test calls the real TMDB; the resilience
+  handler stays above it. `Tmdb/TmdbEndpointsTests` sets the fake back to `200`, clears its
+  requests and empties the API's cache (`RemoveByTagAsync("*")`) in `InitializeAsync` before
+  each test, since its tests share both. It checks that both endpoints need a login, that
   `Law & Order` reaches `/3/search/tv` as one `query` with `Bearer test-token`, and that TMDB's
   fields become the API's, an empty date left out, and the genres TMDB's names in TMDB's order,
   an unknown id left out; and for the details, that `/3/tv/{id}` is
   asked with `append_to_response=watch/providers`, that Norway's services come with their types
   in TMDB's order, each once with its cheapest type and without rent, buy or another country's,
   that a show without Norway gets an empty list, that TMDB's `404` is a `404`, and that a `200`
-  may be cached privately for an hour.
+  may be cached privately for an hour; and for the cache and the retry, that two users asking
+  for one show are one call to TMDB with the same answer, that a failure isn't kept, and that a
+  `429` is tried again. The test server hands an exception in the API to the test rather than
+  answering `500`.
   `Shows/ShowEndpointsTests` gives every test its own users, so the tests share the database
   without emptying the table, and puts other users' shows straight into it. It checks that
   every show endpoint is `401` without a login; that `GET /api/shows` sends Angular's
@@ -2435,12 +2452,26 @@ Five steps first, each deployed on its own (D171):
 Steps 3–5 and About (brought forward, below) went to production on 2026-12-17, and E3, the
 demo for the CV (D205), on 2026-12-18. The rest, in this order (agreed 2026-12-21, D211–D214):
 
-- [ ] 6. TMDB's answers cached in the API (D211): `HybridCache`, the details by TMDB id for 6
+- [x] 6. TMDB's answers cached in the API (D211): `HybridCache`, the details by TMDB id for 6
       hours, failures never kept; and the `HttpClient` waits and tries again on TMDB's `429`
       and keeps under its limit (`Microsoft.Extensions.Http.Resilience`). The search isn't cached
       yet. Whether a `404` is kept is decided while building it. The browser's hour stays. Typed
       in by the developer one piece at a time (D106); tests by Claude: two asks for one show are
-      one call to `FakeTmdb`.
+      one call to `FakeTmdb`. _Done 2026-12-21_ (D215, D216), built and measured by Claude in a
+      copy first, then typed in by the developer in six pieces: both packages at 10.11.1;
+      `TmdbShowDetailsModel` `sealed` with `[ImmutableObject(true)]` and `IReadOnlyList`s;
+      `AddHybridCache` with 6 hours and `AddMemoryCache` with a 10 MB `SizeLimit`; the details
+      endpoint through `GetOrCreateAsync`, keeping a `404` as `null`, the developer's choice;
+      `AddResilienceHandler` with a retry on `429` only and a `FixedWindowRateLimiter` of 40 a
+      second; and `"Polly": "Warning"`. The developer asked for the comments on the retry's
+      three tries and the queue's 400 to be clearer: the retry's defaults are written out, and
+      Claude made that change and the log level at the developer's request. Tests by Claude:
+      `FakeTmdb` got `NextResponses`, answers sent once each before the usual one, and
+      `TmdbEndpointsTests` empties the cache before each test; new: two users asking for one show
+      are one call to TMDB with the same answer, a failure isn't kept, and a `429` is tried again.
+      83 pass, and each new one was seen failing on its own bug (three breaks in a copy). Not
+      tested: the limiter, the cap and the log level – the libraries' behaviour – and the
+      model's immutability, which would only show as memory. Not deployed yet.
 - [ ] 7. The card's services from TMDB (D212): the card fetches its show's details through
       `TmdbApi.details` in `@defer (on viewport)`, as a search result does, and its meta line is
       the date, then the services from `toServices`, cut at the end; "Not streaming in Norway",
@@ -2455,7 +2486,8 @@ demo for the CV (D205), on 2026-12-18. The rest, in this order (agreed 2026-12-2
       `/3/tv/{id}`: the title, the original title, the overview, both image paths, TMDB's type
       (for "Miniseries"), the score and its votes, the seasons without season 0 (number, episodes,
       first air date), and the last and next episode to air. A real call by the developer first,
-      to see whether a season's episode count includes episodes not yet aired.
+      to see whether a season's episode count includes episodes not yet aired. The model stays
+      `sealed` with `[ImmutableObject(true)]`, and new lists are `IReadOnlyList`s (D215).
 - [ ] 10. The show page (D101, D214): `/shows/:showId` and `/shows/tmdb/:tmdbId` (sent on to
       `/shows/:showId` when the show is already in the list), the show's part, Streaming in Norway
       with the JustWatch credit (D173), and Your show, `NgOptimizedImage` for the poster and
@@ -2820,6 +2852,8 @@ reversed, mark it as superseded instead of deleting it.
 | D212 | 2026-12-21 | "Where I watch it" goes (supersedes D37), chosen by the developer from sketches of the app without it: the `service` field leaves the card, the add and edit pages, Your show, the API and the database – a migration drops the column and its values. The card's meta line shows the show's streaming services in Norway from TMDB instead (amends D115 and D189): fetched with the show's details through the API when the card comes into view (`@defer (on viewport)`), as a search result does; the date first, muted, then the services in the text colour, with Search's text ("NRK TV (free), Netflix") and cut at the end; "Not streaming in Norway", muted, when there are none; the date alone for a manual show and when the fetch fails. Watching and Library credit JustWatch under the list with Search's sentence (amends D173). Rejected: keeping the field for manual shows only. | Adding from Search never set the field, so since 2026-12-17 most new cards showed the date alone; TMDB's list is fresh where a hand-set one goes stale when a show moves; and the field cost a list of ten ids in both C# and TypeScript, its half of `AngularListsTests`, a column and a second "where" on the show page. What only the field could say – a show watched outside Norway's services, a manual show, which of several services is yours – is an edge, and "My subscriptions" (LATER) gives the last back for every show. Kept for manual shows only, all of that would stay for an edge of an edge, and the card would have two sources for one line. The date comes first so nothing moves when the services arrive. "Not streaming in Norway" tells such a show from a manual one and from a failed fetch. The card now calls the API once per show, which D211's cache makes cheap for TMDB; the limit of 300 a minute per user (D208) is far above a page of cards. |
 | D213 | 2026-12-21 | Shows typed in by hand stay: "Add manually" and the add page are as they are (D100), less "Where I watch it" (D212). "Find on TMDB" moves from M3 to LATER; the developer's shows from M1 and M2 are added again from Search instead. A manual show's page says "Added manually, not linked to TMDB" with no link, and its next episode stays episode + 1 in the same season. | The developer hasn't needed to add a show by hand since Search came, but others may: TMDB lacks some small Norwegian productions, web series and brand-new shows, and while TMDB is down the add page is the only way in – "can't find it and can't add it" is a dead end (D100). Keeping it costs nothing, as it is built; linking a show to TMDB is a feature of its own, worth building only if manual shows turn out common. |
 | D214 | 2026-12-21 | The show page's content, second round, chosen by the developer from sketches with the app's real CSS (amends D101 and DESIGN.md). The facts: the years and the seasons; the original title when it differs from the English one; "Miniseries" from TMDB's type; the next episode with its date ("S03 E05  airs Fri 9 Jan", hidden once the date has passed); the genres; and TMDB's score as D189 has it – "TMDB 8.4" with its votes, small, among the facts, hidden under 25 votes. About ends with a link to the show on TMDB ("More on TMDB"); Seasons leaves out season 0. What is left to watch, from the seasons and counting aired episodes only: "3 left in season 2  7 in all", and "You're caught up" with the next episode when every aired one is watched. Where to watch is named "Streaming in Norway". Left out: the episode length, often missing in TMDB, and the age rating, rarely set for Norway. Open for the next round of sketches: Your show's name ("In your list" was sketched; "Your show" says little), its form – everything visible at once, nothing folded behind "Edit" – and a "Start watching" button for Want to watch, which the developer leans towards but not in the sketched look. | Everything comes in the call the details endpoint already makes, so no new calls. The next episode and what is left answer "where did I stop" (§1) and say whether there is more; counting aired episodes only keeps "7 in all" true while a season runs. The original title is how a Norwegian or Korean show is often heard of. The heading says which country the data is for, which a friend can't guess, and matches Search's "Not streaming in Norway". A percentage, as on TMDB's site, reads as Rotten Tomatoes' share of good reviews; 8.4 out of 10 is the scale people know from IMDb, and the name and the votes say whose it is. |
+| D215 | 2026-12-21 | The cache as built (M3 step 6; amends D211's memory estimate): `HybridCache` from `Microsoft.Extensions.Caching.Hybrid`, in memory only, with `Expiration` of 6 hours as the default entry options – which sets the memory's lifetime too; without it, 5 minutes. The details endpoint keeps the mapped `TmdbShowDetailsModel` under `tmdb-show-{tmdbId}` through `GetOrCreateAsync`, whose factory gets its own cancellation token. A `404` is kept for the 6 hours as `null`, the developer's choice. The model is `sealed` with `[ImmutableObject(true)]`, and its lists are `IReadOnlyList`s. `AddMemoryCache` caps the cache at 10 MB, counted by `HybridCache` as each answer's size in JSON, the developer's choice. Both packages at 10.11.1, not 11.x. | Measured by Claude in a test program. `HybridCache` keeps a `null` from the factory – one call for two asks – and never an exception. It counts a show as about 340 bytes of JSON, but a type it can't share it holds in a pooled buffer: about 17 KB a show, 165 MB for 20,000, against about 1.3 KB when it keeps the object itself. It trusts the attribute only on a sealed type (checked), and `IReadOnlyList` keeps code from changing a list every user shares. Keeping the `404` needs no code, and an id TMDB lacks doesn't appear within hours, as the app takes its ids from TMDB's own search; not keeping it would need an exception for "not found". Without a cap, a script with a few demo accounts (300 calls a minute each) could go through all of TMDB's ids in a couple of hours and fill the 512 MB machine; 10 MB is about 30,000 shows today and about 40 MB in memory, and when it is full the least recently used are dropped and TMDB is asked as before. With the factory's own token, when several wait for one show and the first leaves, the others still get it (checked). 11.x pulls .NET 11's `Microsoft.Extensions.*` into a .NET 10 app. |
+| D216 | 2026-12-21 | TMDB's `HttpClient` as built (M3 step 6, D211): `AddResilienceHandler("tmdb", …)` from `Microsoft.Extensions.Http.Resilience`, not `AddStandardResilienceHandler()`. Outermost a retry on `429` only – `MaxRetryAttempts = 3` and `ShouldRetryAfterHeader = true`, the defaults written out after the developer asked where the comment's numbers came from – then a `FixedWindowRateLimiter` of 40 calls a second for the whole app, with a queue of 400. `HttpClient.Timeout` stays at 10 seconds and covers it all. Polly's log lines at `Warning`. | Checked in a test program: a `429` with `Retry-After: 1` is tried again after a second, one without after about 2 seconds, and a `500` not at all; after three tries a `429` passes through, a `500` from the API. A `Retry-After: 30` ends at 10 seconds, as `HttpClient.Timeout` wraps the handler. 100 calls at once took 1.2 seconds through the limiter, which is built once for the app. The standard handler brings a 10-second try and a 30-second total of its own, which would fight `HttpClient.Timeout`. A `500` isn't tried again: a TMDB under strain gets no more calls, and the page's "Try again" shows at once. The retry outside the limiter makes every try wait for its turn. 40 is the low end of TMDB's 40–50 a second; a fixed window, as in D208, can let up to 80 through around a window's edge, and the retry covers a `429` then. At 40 a second the 400th in line waits the whole 10 seconds, so a longer line would only time out. Polly logs every call at `Information`; at `Warning` only a retry or a failure is logged, without the address or the query (checked). |
 
 ## 7. Open questions
 

@@ -1,14 +1,19 @@
+using System.ComponentModel;
+
 namespace WatchTracker.Api.Tmdb;
 
-public record TmdbShowDetailsModel(
+// Immutable: the cache keeps this object and gives every user the same one. Otherwise it keeps
+// each show as JSON, at more than ten times the memory, and makes a new object for each ask.
+[ImmutableObject(true)]
+public sealed record TmdbShowDetailsModel(
     int TmdbId,
     string? FirstAirDate,
-    List<string> Genres,
+    IReadOnlyList<string> Genres,
     int NumberOfSeasons,
     int NumberOfEpisodes,
     string? LastAirDate,
     string Status,
-    List<StreamingService> StreamingServices)
+    IReadOnlyList<StreamingService> StreamingServices)
 {
     public static TmdbShowDetailsModel MapFrom(TmdbShowDetails details)
     {

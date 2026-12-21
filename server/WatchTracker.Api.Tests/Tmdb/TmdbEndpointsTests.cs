@@ -1,10 +1,13 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text.Json.Nodes;
 using System.Web;
+using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace WatchTracker.Api.Tests.Tmdb;
 
-public class TmdbEndpointsTests : IClassFixture<ApiFactory>
+public class TmdbEndpointsTests : IClassFixture<ApiFactory>, IAsyncLifetime
 {
     // A show as TMDB's /3/tv/{id} answers.
     private const string ShowJson = """
@@ -19,12 +22,18 @@ public class TmdbEndpointsTests : IClassFixture<ApiFactory>
 
     private readonly ApiFactory factory;
 
-    // The tests share the fake TMDB, so each one starts with it answering 200.
-    public TmdbEndpointsTests(ApiFactory factory)
+    public TmdbEndpointsTests(ApiFactory factory) => this.factory = factory;
+
+    // The tests share the fake TMDB and the API's cache, so each one starts with TMDB answering 200,
+    // no requests and nothing cached.
+    public async ValueTask InitializeAsync()
     {
-        this.factory = factory;
         factory.Tmdb.StatusCode = HttpStatusCode.OK;
+        factory.Tmdb.Requests.Clear();
+        await factory.Services.GetRequiredService<HybridCache>().RemoveByTagAsync("*", TestContext.Current.CancellationToken);
     }
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     // The app's TMDB token and its share of TMDB's rate limit are for logged-in users only.
     [Theory]
@@ -254,6 +263,57 @@ public class TmdbEndpointsTests : IClassFixture<ApiFactory>
         var response = await client.GetAsync("/api/tmdb/shows/999999999", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    // The cache is shared: a show one user has seen comes from memory for the next, without asking
+    // TMDB, and is the same as TMDB's answer.
+    [Fact]
+    public async Task GetShow_AskedByTwoUsers_AsksTmdbOnce()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        factory.Tmdb.ResponseJson = ShowJson;
+        var client = await factory.CreateLoggedInClientAsync();
+        var anotherUser = await factory.CreateLoggedInClientAsync();
+
+        var fromTmdb = await client.GetStringAsync("/api/tmdb/shows/1396", cancellationToken);
+        var fromTheCache = await anotherUser.GetStringAsync("/api/tmdb/shows/1396", cancellationToken);
+
+        Assert.Single(factory.Tmdb.Requests);
+        AssertJsonEquals(fromTmdb, fromTheCache);
+    }
+
+    // A failure is never kept, so the next ask goes to TMDB again rather than failing for 6 hours.
+    [Fact]
+    public async Task GetShow_AfterTmdbFailed_AsksTmdbAgain()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        factory.Tmdb.StatusCode = HttpStatusCode.InternalServerError;
+        var client = await factory.CreateLoggedInClientAsync();
+
+        // The test server hands the API's exception to the test, where a browser gets a 500.
+        await Assert.ThrowsAsync<HttpRequestException>(() => client.GetAsync("/api/tmdb/shows/1396", cancellationToken));
+        factory.Tmdb.StatusCode = HttpStatusCode.OK;
+        factory.Tmdb.ResponseJson = ShowJson;
+        var askedAgain = await client.GetAsync("/api/tmdb/shows/1396", cancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, askedAgain.StatusCode);
+    }
+
+    // Over its limit TMDB answers 429. The API waits as long as TMDB's Retry-After says and asks
+    // again, so the user gets the show instead of an error.
+    [Fact]
+    public async Task GetShow_WhenTmdbAnswers429_AsksAgain()
+    {
+        factory.Tmdb.ResponseJson = ShowJson;
+        factory.Tmdb.NextResponses.Enqueue(new HttpResponseMessage(HttpStatusCode.TooManyRequests)
+        {
+            Headers = { RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromSeconds(1)) },
+        });
+        var client = await factory.CreateLoggedInClientAsync();
+
+        var response = await client.GetAsync("/api/tmdb/shows/1396", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     // DeepEquals ignores the order of the properties, but not of the items in a list.
