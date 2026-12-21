@@ -68,10 +68,9 @@ describe('showFormModelSchema', () => {
 });
 
 describe('toShowEditorFormModel', () => {
-  it('uses the empty values of the controls for a show without service and progress', () => {
+  it('uses the empty values of the controls for a show without progress', () => {
     const model = toShowEditorFormModel(aTrackedShow({ title: 'Ripley', status: 'want-to-watch' }));
 
-    expect(model.service).toBe('');
     expect(model.lastWatched).toEqual({ season: null, episode: null });
   });
 });
@@ -90,11 +89,6 @@ describe('toShowPostModel', () => {
     expect(toShowPostModel(aFormModel({ lastWatched })).lastWatched).toBeUndefined();
   });
 
-  // The API refuses '' with a 400; no service is a field left out.
-  it('turns "Not set" into no service', () => {
-    expect(toShowPostModel(aFormModel({ service: '' })).service).toBeUndefined();
-  });
-
   it('trims the title', () => {
     expect(toShowPostModel(aFormModel({ title: '  Severance ' })).title).toBe('Severance');
   });
@@ -105,7 +99,6 @@ describe('a round trip through the form', () => {
     {
       title: 'Severance',
       status: 'watching',
-      service: 'apple-tv-plus',
       lastWatched: { season: 2, episode: 5 },
     },
     { title: 'Ripley', status: 'want-to-watch' },

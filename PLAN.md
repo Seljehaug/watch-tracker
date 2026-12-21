@@ -62,7 +62,9 @@ with at most 40 calls a second to TMDB. It went to production the same day and w
 `fly logs`. Step 7, the card's services, is done the same day, written by Claude at the
 developer's request: the card shows its show's services in Norway from TMDB and no date, the
 API leaves out an Amazon Channel beside its own service, and JustWatch is credited under the
-cards (D217). Not deployed yet. Next: "Where I watch it" removed (step 8).
+cards (D217). Step 8 the same day: "Where I watch it" is gone from Angular, the API and the
+database (a migration drops the column). Neither is deployed yet; step 8 needs a `pg_dump`
+first. Next: the details endpoint grows for the show page (step 9).
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
 is done: the app is live at `https://watch.cseljehaug.no` since 2026-11-11 (M2 A2–A5) and on
@@ -496,7 +498,7 @@ goal (D63): it should take as little time from Angular as possible.
   alone still types it `any`. The signal is cleared when the next try starts and in `onInvalid`
   (D117). `onInvalid` sets `hasTriedToSave`
   and, once the errors are rendered, focuses
-  the first field in `errorSummary()` (D41). Fields: Title, Status, Where I watch it (optional), and
+  the first field in `errorSummary()` (D41). Fields: Title, Status ("Where I watch it" left in M3 step 8, D212), and
   a `<fieldset>`/`<legend>` "Last watched episode (optional)" with two `NumberStepper`s whose labels
   are secondary (D43, D46). The fieldset is a flex column – the `<legend>` stays outside its flex
   box, as fieldsets lay it out themselves, so it gets no `gap`. Season and Episode carry
@@ -683,10 +685,10 @@ goal (D63): it should take as little time from Angular as possible.
   `node docs/design/app-icon/export.mjs` draws the PNGs and the ICO with Chrome in the tokens'
   colours, run by hand after a change, and the PNGs are committed. The API serves
   `.webmanifest` as `application/manifest+json`. No service worker (Later).
-- Data model in `src/app/shows/`, one file per concept: `show-status.ts` and `streaming-service.ts`
-  (an `as const` list of `{ id, label }` plus the id union derived with `(typeof X)[number]['id']`,
-  D31) and `tracked-show.ts` (`TrackedShow` + `EpisodeRef`, `readonly` fields, optional `service`
-  and `lastWatched`, ISO-string timestamps – D29, D30). `TrackedShow` is the show as the API sends
+- Data model in `src/app/shows/`, one file per concept: `show-status.ts` (an `as const` list of
+  `{ id, label }` plus the id union derived with `(typeof X)[number]['id']`, D31; its sibling
+  `streaming-service.ts` went in M3 step 8, D212) and `tracked-show.ts` (`TrackedShow` +
+  `EpisodeRef`, `readonly` fields, an optional `lastWatched`, ISO-string timestamps – D29, D30). `TrackedShow` is the show as the API sends
   it, with a number id (D67) and the alias `ShowId`; `ShowPostModel` is the fields the user decides,
   what `POST` and `PUT` take (D108). Beside them the step rules as pure functions –
   `getNextEpisodeRef`, `statusAllowsSteps`, `canStepToPreviousEpisode` – and the step types,
@@ -1047,7 +1049,8 @@ goal (D63): it should take as little time from Angular as possible.
   Data: EF Core with Npgsql 10.0.3, plus `Microsoft.EntityFrameworkCore.Relational` 10.0.16 to
   lift EF Core to the Design package's patch – without it the test project, which doesn't get
   Design, has a version conflict. `Shows/Show.cs` is the entity: an identity `Id` (D67),
-  `Title`, `Status` and `Service` holding Angular's ids (D31), `LastWatchedSeason` and
+  `Title`, `Status` holding Angular's ids (D31; `Service` dropped by the `RemoveShowService`
+  migration in M3 step 8, D212), `LastWatchedSeason` and
   `LastWatchedEpisode` (both null: not started), `AddedAt` and `UpdatedAt` as `timestamptz`, and
   the owner (B4, D104): a required `UserId` with a `User` navigation that is never loaded – by
   EF's convention a foreign key to `AspNetUsers` with `ON DELETE CASCADE` and an index.
@@ -1075,11 +1078,10 @@ goal (D63): it should take as little time from Angular as possible.
   microsecond (`Now()`), and trims the title. `POST` and `PUT` take `ShowPostModel`
   (`Shows/ShowPostModel.cs`), checked before the endpoint runs by .NET 10's validation
   (`AddValidation()` in `Program.cs`): `[Required]` on the title, `[AllowedValues]` on the
-  status (the constants in `Shows/ShowStatuses.cs`) and on the service (the ids listed, and
-  `null`), and `[Range(1, int.MaxValue)]` on `EpisodeRef`'s season and episode – a `400` whose
+  status (the constants in `Shows/ShowStatuses.cs`), and `[Range(1, int.MaxValue)]` on `EpisodeRef`'s season and episode – a `400` whose
   `errors` name the field (`Title`, `LastWatched.Season`). `Program.cs` sets
-  `WhenWritingNull` for all of the API's JSON, so an empty `service` or `lastWatched` is left
-  out rather than sent as `null` (D89).
+  `WhenWritingNull` for all of the API's JSON, so an empty `lastWatched` is left out rather
+  than sent as `null` (D89). A `service` an old page still sends is ignored, as unknown fields are.
   TMDB (M3 1a and 1b, D170): `Tmdb/TmdbClient.cs` is a typed `HttpClient` registered with
   `AddHttpClient<TmdbClient>` in `Program.cs` – base address `https://api.themoviedb.org/3/`
   (the slash at the end matters), `Authorization: Bearer` with `Tmdb:ReadAccessToken` (a user
@@ -1215,17 +1217,17 @@ goal (D63): it should take as little time from Angular as possible.
   without emptying the table, and puts other users' shows straight into it. It checks that
   every show endpoint is `401` without a login; that `GET /api/shows` sends Angular's
   `TrackedShow` – a number id, camelCase, `lastWatched` as `{ season, episode }`, and no
-  `service` or `lastWatched` at all when they are null, newest first – by comparing the
+  `lastWatched` at all when it is null, newest first – by comparing the
   response with the expected JSON, and only the user's own shows; that `POST` saves for the
   user exactly what it returns (the timestamps to the microsecond), with its `Location`, a
-  trimmed title, and the client's `id` and `addedAt` ignored; ten bodies that each break one
+  trimmed title, and the client's `id` and `addedAt` ignored; nine bodies that each break one
   rule and get a `400` naming that field, with nothing saved; that `PUT` overwrites every
-  field, clears a service and `lastWatched` left out and keeps `addedAt`; that `DELETE`
+  field, clears a `lastWatched` left out and keeps `addedAt`; that `DELETE`
   removes that show only; next-episode's four cases and Finished and Dropped unchanged; and
   that `PUT`, `DELETE` and next-episode on another user's show are `404` and change nothing.
-  `Shows/AngularListsTests` reads Angular's `show-status.ts` and `streaming-service.ts` –
-  copied next to the tests by the `.csproj` – and the `[AllowedValues]` on `ShowPostModel`, and
-  fails when the ids differ (D105). `HealthCheckTests` stops its container and checks that `/healthz` still
+  `Shows/AngularListsTests` reads Angular's `show-status.ts` – copied next to the tests by the
+  `.csproj` – and the `[AllowedValues]` on `ShowPostModel`'s status, and fails when the ids
+  differ (D105). `HealthCheckTests` stops its container and checks that `/healthz` still
   answers `200 Healthy` (D75). `Auth/AuthEndpointsTests` covers login and `/api/auth/user` (only
   the email in the answer), the cookie's attributes, the same `401` for a wrong password and an
   unknown email, the lockout after five, logout, and a cookie that still works in a new instance
@@ -2519,10 +2521,27 @@ demo for the CV (D205), on 2026-12-18. The rest, in this order (agreed 2026-12-2
       `value()` read on an error; lint and 336 specs pass. _Done 2026-12-21._ Not deployed yet:
       the developer tries it on the phone first, where details the phone fetched before the
       deploy may keep their old line for up to an hour (`Cache-Control`).
-- [ ] 8. "Where I watch it" removed (D212): `service` out of `TrackedShow`, the form model, the
+- [x] 8. "Where I watch it" removed (D212): `service` out of `TrackedShow`, the form model, the
       editor and the card, and `streaming-service.ts` deleted; in the API, `Show.Service`, the
       models, the endpoints, the demo's shows and the services' half of `AngularListsTests`; and
       a migration that drops the column – the first that deletes data, so the stored values go.
+      _Done 2026-12-21_, the code written by Claude one piece at a time at the developer's
+      request and reviewed by the developer, the migration made by the developer (D64). One
+      deploy for code and migration: EF Core refuses to start with model changes no migration
+      holds, so a deploy of the code alone would have needed a hand-edited empty migration, and
+      with one machine and one real user that isn't worth it. A rollback past it would break
+      `/api/shows`, as an older version asks for the column; a problem is fixed forward. Before
+      the deploy, as D68 says, the developer takes a `pg_dump` of production and reads the SQL:
+      `ALTER TABLE "Shows" DROP COLUMN "Service"` and the history row, in one transaction. A page
+      still open with the old Angular may send `service`; the API ignores unknown fields. In the
+      API: `Show`, `ShowModel`, `ShowPostModel`, POST and PUT, `DemoShows` and
+      `DevelopmentSeed`; `RemoveShowService` by the developer. In Angular: `TrackedShow`, the
+      form model and the editor's select. Tests by Claude: the service's cases out of
+      `ShowEndpointsTests`, the services' test and file link out of `AngularListsTests`, and the
+      field out of `show-form-model.spec.ts` and `show-editor.spec.ts`; two calls of the tests'
+      `NewShow` had passed `"apple-tv-plus"` as the status, now gone. 81 API tests and 335 specs
+      pass, lint and the build too; checked in a copy with the migration before the developer
+      made it. The editor without the field wasn't looked at in a browser. Not deployed yet.
 - [ ] 9. The details endpoint gets the show page's fields (D214), from the same call to
       `/3/tv/{id}`: the title, the original title, the overview, both image paths, TMDB's type
       (for "Miniseries"), the score and its votes, the seasons without season 0 (number, episodes,

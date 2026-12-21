@@ -130,9 +130,6 @@ namespace WatchTracker.Api.Migrations
                     b.Property<string>("PosterPath")
                         .HasColumnType("text");
 
-                    b.Property<string>("Service")
-                        .HasColumnType("text");
-
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text");

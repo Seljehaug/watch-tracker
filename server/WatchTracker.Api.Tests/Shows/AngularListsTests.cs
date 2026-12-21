@@ -5,22 +5,16 @@ using WatchTracker.Api.Shows;
 
 namespace WatchTracker.Api.Tests.Shows;
 
-// Angular and the API each have the list of statuses and the list of streaming services (D31,
-// D63). These tests read Angular's files – copied next to the tests by the .csproj – and fail
-// when the lists differ, so an id added on one side only shows up in CI, not as a 400 when the
-// app saves a show.
+// Angular and the API each have the list of statuses (D31, D63). This test reads Angular's
+// file – copied next to the tests by the .csproj – and fails when the lists differ, so an id
+// added on one side only shows up in CI, not as a 400 when the app saves a show.
 public class AngularListsTests
 {
     [Fact]
     public void TheApi_AllowsAngularsStatuses() =>
         AssertSameIds(AngularIds("show-status.ts"), AllowedValues(nameof(ShowPostModel.Status)));
 
-    [Fact]
-    public void TheApi_AllowsAngularsStreamingServices() =>
-        // null is the API's "no service"; Angular leaves the field out instead.
-        AssertSameIds(AngularIds("streaming-service.ts"), AllowedValues(nameof(ShowPostModel.Service)).OfType<string>());
-
-    // The ids in an Angular list file: every `id: '…'`, as in { id: 'netflix', label: 'Netflix' }.
+    // The ids in an Angular list file: every `id: '…'`, as in { id: 'watching', label: 'Watching' }.
     private static List<string> AngularIds(string fileName)
     {
         var source = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Angular", fileName));

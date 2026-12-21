@@ -187,7 +187,7 @@ builder.Services.AddRateLimiter(options =>
 // Deletes expired demo users when the app starts and then once an hour.
 builder.Services.AddHostedService<DemoCleanup>();
 
-// Leave null properties out of the JSON, as in Angular's models (service?: …).
+// Leave null properties out of the JSON, as in Angular's models (lastWatched?: …).
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull);
 

@@ -12,7 +12,6 @@ const slowHorses: TrackedShow = {
   id: 1,
   title: 'Slow Horses',
   status: 'finished',
-  service: 'apple-tv-plus',
   lastWatched: { season: 3, episode: 6 },
   addedAt: '2026-10-01T00:00:00+00:00',
   updatedAt: '2026-10-01T00:00:00+00:00',
@@ -26,7 +25,7 @@ const severance: TrackedShow = {
   updatedAt: '2026-10-01T00:00:00+00:00',
 };
 
-const EMPTY_FORM = { title: '', status: 'watching', service: '', season: '', episode: '' };
+const EMPTY_FORM = { title: '', status: 'watching', season: '', episode: '' };
 
 // Uses the app's real routes, so the tests also catch a route parameter that no longer matches
 // the `showId` input (D38).
@@ -76,7 +75,6 @@ describe('ShowEditor', () => {
   const fieldValues = () => ({
     title: field('Title').value,
     status: field('Status').value,
-    service: field('Where I watch it').value,
     season: field('Season').value,
     episode: field('Episode').value,
   });
@@ -146,7 +144,6 @@ describe('ShowEditor', () => {
     expect(fieldValues()).toEqual({
       title: 'Slow Horses',
       status: 'finished',
-      service: 'apple-tv-plus',
       season: '3',
       episode: '6',
     });
@@ -188,7 +185,6 @@ describe('ShowEditor', () => {
     expect(request.request.body).toEqual({
       title: 'Slow Horses: Season 4',
       status: 'finished',
-      service: 'apple-tv-plus',
       lastWatched: { season: 3, episode: 6 },
     });
     const saved = { ...slowHorses, title: 'Slow Horses: Season 4' };

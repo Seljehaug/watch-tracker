@@ -14,12 +14,6 @@ public record ShowPostModel(
         ErrorMessage = "Unknown status.")]
     string Status,
 
-    // The ids from STREAMING_SERVICES in Angular's shows/streaming-service.ts, or null for none.
-    // AngularListsTests checks that they match.
-    [AllowedValues(null, "netflix", "prime-video", "hbo-max", "disney-plus", "apple-tv-plus", "viaplay", "skyshowtime", "nrk-tv", "tv2-play", "other",
-        ErrorMessage = "Unknown streaming service.")]
-    string? Service,
-
     // Null when the show isn't started. The numbers are checked in EpisodeRef.
     EpisodeRef? LastWatched,
 

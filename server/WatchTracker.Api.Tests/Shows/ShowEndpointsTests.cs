@@ -48,7 +48,6 @@ public class ShowEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
             UserId = user.Id,
             Title = "Severance",
             Status = "watching",
-            Service = "apple-tv-plus",
             LastWatchedSeason = 2,
             LastWatchedEpisode = 5,
             AddedAt = new DateTimeOffset(2026, 10, 1, 18, 0, 0, TimeSpan.Zero),
@@ -67,7 +66,7 @@ public class ShowEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var json = await client.GetStringAsync("/api/shows", cancellationToken);
 
         // The JSON Angular expects: a number id, camelCase names, lastWatched as an object, and
-        // no service or lastWatched at all when they are empty (not "service": null). No userId:
+        // no lastWatched at all when it is empty (not "lastWatched": null). No userId:
         // Angular has no use for it. The newest show first, by id. DeepEquals ignores the order
         // of the properties, but not of the shows.
         AssertJsonEquals($$"""
@@ -83,7 +82,6 @@ public class ShowEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
                 "id": {{severance.Id}},
                 "title": "Severance",
                 "status": "watching",
-                "service": "apple-tv-plus",
                 "lastWatched": { "season": 2, "episode": 5 },
                 "addedAt": "2026-10-01T18:00:00+00:00",
                 "updatedAt": "2026-11-10T21:30:00+00:00"
@@ -121,7 +119,6 @@ public class ShowEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
               "id": 999999,
               "title": "  Severance  ",
               "status": "watching",
-              "service": "apple-tv-plus",
               "lastWatched": { "season": 2, "episode": 5 },
               "tmdbId": 95396,
               "posterPath": "/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg",
@@ -148,7 +145,6 @@ public class ShowEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
               "id": {{id}},
               "title": "Severance",
               "status": "watching",
-              "service": "apple-tv-plus",
               "lastWatched": { "season": 2, "episode": 5 },
               "tmdbId": 95396,
               "posterPath": "/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg",
@@ -170,8 +166,6 @@ public class ShowEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [InlineData("""{ "status": "watching" }""", "Title")]
     [InlineData("""{ "title": "Severance", "status": "paused" }""", "Status")]
     [InlineData("""{ "title": "Severance" }""", "Status")]
-    [InlineData("""{ "title": "Severance", "status": "watching", "service": "hulu" }""", "Service")]
-    [InlineData("""{ "title": "Severance", "status": "watching", "service": "" }""", "Service")]
     [InlineData("""{ "title": "Severance", "status": "watching", "lastWatched": { "season": 0, "episode": 1 } }""", "LastWatched.Season")]
     [InlineData("""{ "title": "Severance", "status": "watching", "lastWatched": { "season": 1, "episode": 0 } }""", "LastWatched.Episode")]
     [InlineData("""{ "title": "Severance", "status": "watching", "lastWatched": { "season": 1 } }""", "LastWatched.Episode")]
@@ -228,7 +222,7 @@ public class ShowEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var cancellationToken = TestContext.Current.CancellationToken;
         var user = await factory.CreateUserAsync();
         var client = await factory.CreateLoggedInClientAsync(user);
-        var show = NewShow(user, "Severence", "apple-tv-plus", season: 2, episode: 5);
+        var show = NewShow(user, "Severence", season: 2, episode: 5);
         await AddShowsAsync(show);
         var before = DateTimeOffset.UtcNow;
 
@@ -236,7 +230,6 @@ public class ShowEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
             {
               "title": "  Severance  ",
               "status": "finished",
-              "service": "netflix",
               "lastWatched": { "season": 3, "episode": 1 }
             }
             """);
@@ -250,7 +243,6 @@ public class ShowEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
               "id": {{show.Id}},
               "title": "Severance",
               "status": "finished",
-              "service": "netflix",
               "lastWatched": { "season": 3, "episode": 1 },
               "addedAt": "2026-10-01T18:00:00+00:00",
               "updatedAt": {{updatedAt.ToJsonString()}}
@@ -259,21 +251,20 @@ public class ShowEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
         AssertJsonEquals($"[{json}]", await client.GetStringAsync("/api/shows", cancellationToken));
     }
 
-    // PUT takes every field, so a service or lastWatched left out clears it (D69).
+    // PUT takes every field, so a lastWatched left out clears it (D69).
     [Fact]
-    public async Task PutShow_WithoutServiceAndLastWatched_ClearsThem()
+    public async Task PutShow_WithoutLastWatched_ClearsIt()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var user = await factory.CreateUserAsync();
         var client = await factory.CreateLoggedInClientAsync(user);
-        var show = NewShow(user, "Severance", "apple-tv-plus", season: 2, episode: 5);
+        var show = NewShow(user, "Severance", season: 2, episode: 5);
         await AddShowsAsync(show);
 
         var response = await PutShowAsync(client, show.Id, """{ "title": "Severance", "status": "want-to-watch" }""");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var saved = await FindShowAsync(show.Id);
-        Assert.Null(saved.Service);
         Assert.Null(saved.LastWatchedSeason);
         Assert.Null(saved.LastWatchedEpisode);
     }
@@ -557,15 +548,14 @@ public class ShowEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
         return await db.Shows.AsNoTracking().SingleAsync(show => show.Id == id, TestContext.Current.CancellationToken);
     }
 
-    // A show where only its user and its title matter to the test – and its status, service and
-    // episode, when they are given. Both timestamps a fixed time in the past.
+    // A show where only its user and its title matter to the test – and its status and episode,
+    // when they are given. Both timestamps a fixed time in the past.
     private static Show NewShow(
-        User user, string title, string status = "watching", string? service = null, int? season = null, int? episode = null) => new()
+        User user, string title, string status = "watching", int? season = null, int? episode = null) => new()
     {
         UserId = user.Id,
         Title = title,
         Status = status,
-        Service = service,
         LastWatchedSeason = season,
         LastWatchedEpisode = episode,
         AddedAt = new DateTimeOffset(2026, 10, 1, 18, 0, 0, TimeSpan.Zero),

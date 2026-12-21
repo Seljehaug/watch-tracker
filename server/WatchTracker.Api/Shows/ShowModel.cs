@@ -2,13 +2,12 @@ using System.ComponentModel.DataAnnotations;
 
 namespace WatchTracker.Api.Shows;
 
-// A show as the API returns it: Angular's TrackedShow, with a number id (D67). A null service
-// or lastWatched is left out of the JSON (see Program.cs).
+// A show as the API returns it: Angular's TrackedShow, with a number id (D67). A null
+// lastWatched is left out of the JSON (see Program.cs).
 public record ShowModel(
     int Id,
     string Title,
     string Status,
-    string? Service,
     EpisodeRef? LastWatched,
     int? TmdbId,
     string? PosterPath,
@@ -20,7 +19,6 @@ public record ShowModel(
         show.Id,
         show.Title,
         show.Status,
-        show.Service,
         show is { LastWatchedSeason: int season, LastWatchedEpisode: int episode }
             ? new EpisodeRef(season, episode)
             : null,

@@ -1,12 +1,10 @@
 import {ShowStatus} from './show-status';
-import {StreamingService} from './streaming-service';
 import {ShowPostModel, TrackedShow} from './tracked-show';
 import {maxLength, min, required, schema, SchemaPath, validate} from '@angular/forms/signals';
 
 export interface ShowEditorFormModel {
   title: string;
   status: ShowStatus;
-  service: StreamingService | '';
   lastWatched: {
     season: number | null;
     episode: number | null;
@@ -16,7 +14,6 @@ export interface ShowEditorFormModel {
 export const EMPTY_SHOW_FORM_MODEL: ShowEditorFormModel = {
   title: '',
   status: 'watching',
-  service: '',
   lastWatched: {
     season: null,
     episode: null
@@ -27,7 +24,6 @@ export function toShowEditorFormModel(show: TrackedShow): ShowEditorFormModel {
   return {
     title: show.title,
     status: show.status,
-    service: show.service ?? '',
     lastWatched: {
       season: show.lastWatched?.season ?? null,
       episode: show.lastWatched?.episode ?? null
@@ -39,9 +35,6 @@ export function toShowPostModel(model: ShowEditorFormModel): ShowPostModel {
   return {
     title: model.title.trim(),
     status: model.status,
-    service: model.service === ''
-      ? undefined
-      : model.service,
     lastWatched: model.lastWatched.season === null || model.lastWatched.episode === null
       ? undefined
       : {

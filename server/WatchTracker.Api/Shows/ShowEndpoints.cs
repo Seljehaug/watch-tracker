@@ -45,7 +45,6 @@ public static class ShowEndpoints
                 UserId = GetUserId(principal),
                 Title = post.Title.Trim(),
                 Status = post.Status,
-                Service = post.Service,
                 LastWatchedSeason = post.LastWatched?.Season,
                 LastWatchedEpisode = post.LastWatched?.Episode,
                 TmdbId = post.TmdbId,
@@ -60,7 +59,7 @@ public static class ShowEndpoints
             return TypedResults.Created($"/api/shows/{show.Id}", ShowModel.MapFrom(show));
         });
 
-        // Overwrites the fields the user decides, so a service or lastWatched left out is removed.
+        // Overwrites the fields the user decides, so a lastWatched left out is removed.
         // Fields from TMDB are not touched
         shows.MapPut("/{id:int}", async Task<Results<Ok<ShowModel>, NotFound>> (
             int id, ShowPostModel put, ClaimsPrincipal principal, WatchTrackerDbContext db, CancellationToken cancellationToken) =>
@@ -73,7 +72,6 @@ public static class ShowEndpoints
 
             show.Title = put.Title.Trim();
             show.Status = put.Status;
-            show.Service = put.Service;
             show.LastWatchedSeason = put.LastWatched?.Season;
             show.LastWatchedEpisode = put.LastWatched?.Episode;
             show.UpdatedAt = Timestamps.Now();

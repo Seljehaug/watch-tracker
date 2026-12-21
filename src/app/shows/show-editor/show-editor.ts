@@ -19,7 +19,6 @@ import {form, FormField, FormRoot} from '@angular/forms/signals';
 import {FormFieldWrapper} from '../../shared/form-field/form-field';
 import {FormFieldControl} from '../../shared/form-field/form-field-control';
 import {SHOW_STATUSES} from '../show-status';
-import {STREAMING_SERVICES} from '../streaming-service';
 import {NumberStepper} from '../../shared/number-stepper/number-stepper';
 import {Router, RouterLink} from '@angular/router';
 import {DeleteShowDialog} from '../delete-show-dialog/delete-show-dialog';
@@ -67,15 +66,6 @@ import {AlertError} from '../../shared/alert-error/alert-error';
           <select [formField]="form.status" appFormFieldControl>
             @for (status of SHOW_STATUSES; track status.id) {
               <option [value]="status.id">{{ status.label }}</option>
-            }
-          </select>
-        </app-form-field>
-
-        <app-form-field label="Where I watch it" optional [showErrors]="hasTriedToSave()">
-          <select [formField]="form.service" appFormFieldControl>
-            <option value="">Not set</option>
-            @for (service of STREAMING_SERVICES; track service.id) {
-              <option [value]="service.id">{{ service.label }}</option>
             }
           </select>
         </app-form-field>
@@ -216,7 +206,6 @@ export class ShowEditor {
 
   // Constants
   protected readonly SHOW_STATUSES = SHOW_STATUSES;
-  protected readonly STREAMING_SERVICES = STREAMING_SERVICES;
 
   // Queries
   private readonly deleteShowDialog = viewChild<DeleteShowDialog>('deleteShowDialog');

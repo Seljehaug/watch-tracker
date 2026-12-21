@@ -1,5 +1,4 @@
 import { type ShowStatus } from './show-status';
-import { StreamingService } from './streaming-service';
 
 // Absent on a show means not started.
 export interface EpisodeRef {
@@ -12,7 +11,6 @@ export interface TrackedShow {
   readonly id: number;
   readonly title: string;
   readonly status: ShowStatus;
-  readonly service?: StreamingService;
   readonly lastWatched?: EpisodeRef;
   readonly tmdbId?: number;
   readonly posterPath?: string;
