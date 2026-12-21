@@ -15,6 +15,13 @@ import {DemoTip} from './demo-tip';
 
 @Component({
   selector: 'app-home',
+  styles: `
+    :host {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+  `,
   template: `
     <app-page-header heading="Continue watching" [description]="watchingText()"></app-page-header>
 

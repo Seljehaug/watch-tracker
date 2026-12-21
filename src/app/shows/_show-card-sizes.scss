@@ -15,7 +15,7 @@ $stepper-width: 2 * sizes.$touch-target + $stepper-value-width;
 // The text column's height with a two-line title. Every card gets it, so all are as tall (D149).
 $info-min-height: 2 * sizes.$spacing-1 // padding above and below
   + 2 * $title-line-height * sizes.$font-size-medium // two lines of title
-  + $details-line-height * sizes.$font-size-small // the service and date
+  + $details-line-height * sizes.$font-size-small // the streaming services
   + 2 * sizes.$spacing-half // the gaps under them
   + sizes.$touch-target; // the stepper
 

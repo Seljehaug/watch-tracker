@@ -250,6 +250,44 @@ public class TmdbEndpointsTests : IClassFixture<ApiFactory>, IAsyncLifetime
             """, json);
     }
 
+    // A service bought inside Amazon Prime Video is left out beside the service itself, even spelt
+    // another way, so the card doesn't show Apple TV twice. One with no service of its own stays.
+    [Fact]
+    public async Task GetShow_LeavesOutAnAmazonChannelWhoseServiceIsListed()
+    {
+        factory.Tmdb.ResponseJson = """
+            {
+              "id": 95396, "first_air_date": "2022-02-17", "genres": [], "number_of_seasons": 2, "number_of_episodes": 19,
+              "last_air_date": "2025-03-20", "status": "Returning Series",
+              "watch/providers": {
+                "results": {
+                  "NO": {
+                    "flatrate": [
+                      { "provider_name": "Apple TV", "display_priority": 6 },
+                      { "provider_name": "SkyShowtime", "display_priority": 20 },
+                      { "provider_name": "Apple TV Amazon Channel", "display_priority": 40 },
+                      { "provider_name": "Sky Showtime Amazon Channel", "display_priority": 60 },
+                      { "provider_name": "MGM Plus Amazon Channel", "display_priority": 80 }
+                    ]
+                  }
+                }
+              }
+            }
+            """;
+        var client = await factory.CreateLoggedInClientAsync();
+
+        var json = await client.GetStringAsync("/api/tmdb/shows/95396", TestContext.Current.CancellationToken);
+
+        var services = JsonNode.Parse(json)!["streamingServices"]!.ToJsonString();
+        AssertJsonEquals("""
+            [
+              { "name": "Apple TV", "type": "subscription" },
+              { "name": "SkyShowtime", "type": "subscription" },
+              { "name": "MGM Plus Amazon Channel", "type": "subscription" }
+            ]
+            """, services);
+    }
+
     // The show page will say the show wasn't found, rather than that something went wrong.
     [Fact]
     public async Task GetShow_ThatTmdbDoesntHave_Is404()

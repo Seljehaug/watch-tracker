@@ -1,14 +1,26 @@
 import { Component, input, output } from '@angular/core';
 import { EpisodeStepRequest, TrackedShow } from '../tracked-show';
 import { ShowCard } from '../show-card/show-card';
+import { JustWatchCredit } from '../../tmdb/justwatch-credit';
 
 @Component({
-  imports: [ShowCard],
+  imports: [ShowCard, JustWatchCredit],
   selector: 'app-show-list',
   styles: `
+    :host {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-1);
+    }
+
     .show-list {
       margin-top: var(--spacing-1);
       list-style: none;
+    }
+
+    app-justwatch-credit {
+      margin-top: auto;
     }
   `,
   template: `
@@ -25,6 +37,9 @@ import { ShowCard } from '../show-card/show-card';
         </li>
       }
     </ul>
+
+    <!-- The cards show TMDB's streaming services, which come from JustWatch. -->
+    <app-justwatch-credit/>
   `,
 })
 export class ShowList {

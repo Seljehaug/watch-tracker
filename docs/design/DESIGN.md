@@ -293,14 +293,17 @@ Finished and Dropped cards have no buttons, so the whole card opens the show.
      an ellipsis (`line-clamp`), so long titles can still be told apart; screen readers get the
      whole title. Every card has room for the second line (D149). The heading lets screen-reader
      users jump from show to show; it is styled as above, not as a page heading.
-   - Meta line – the relative time, then the show's streaming services in Norway, small, in two
-     tones with no sign between: the time muted, the services in the text colour (D189, D212).
-     The services are TMDB's, fetched with the show's details when the card comes into view, as
-     in Search, and in Search's words ("NRK TV (free), Netflix"). The time comes first, so
-     nothing moves when they arrive, and a long list is cut at the end with an ellipsis. None in
-     Norway: "Not streaming in Norway", muted. A manual show, or a fetch that fails: the time
-     alone. Watching and Library credit JustWatch under the list, with Search's sentence and
-     look ("Streaming info is provided by JustWatch."), as TMDB requires (D173).
+   - Meta line – the show's streaming services in Norway, small, in the text colour (D212,
+     D217). They are TMDB's, fetched with the show's details when the line comes into view, as
+     in Search, and in Search's words ("NRK TV (free), Netflix"), with an Amazon Channel left out
+     beside its own service. One line, cut at the end with an ellipsis – a second line would
+     make every card taller and save few lists; the line keeps its height while they load, so
+     nothing moves. None in Norway: "Not streaming in Norway", muted. A manual show, or a fetch
+     that fails: the line stays empty. No date: the list's order says which show you touched
+     last, and the show page is the place for when (D217). Watching and Library credit
+     JustWatch with Search's sentence and look ("Streaming info is provided by JustWatch."), as
+     TMDB requires (D173): at the bottom of the window under a short list, so it doesn't hang
+     under a few cards on a wide screen, and right after a long one.
    - Progress – shown **once** (D35), at the bottom of the column: in the middle of the
      stepper's pill, which spans the column (see next, D163), or, on cards without one, as plain
      text at the text's edge, lined up with the title and as tall as the stepper. Tabular,
@@ -323,10 +326,10 @@ Content per status:
 
 | Status        | Bottom of the card                     | Screen-reader text                | Meta                              |
 | ------------- | -------------------------------------- | --------------------------------- | --------------------------------- |
-| Watching      | `− S02 E05 +`                          | Last watched: season 2, episode 5 | `Yesterday  Apple TV+`            |
-| Want to watch | `− Not started +` (muted, − disabled)  | (the visible text)                | `Added 2 weeks ago  Netflix`      |
-| Finished      | `S04 E10` as plain text                | Ended at season 4, episode 10     | `Finished in March  HBO Max`      |
-| Dropped       | `S01 E04` as plain text                | Stopped at season 1, episode 4    | `Dropped last year  Prime Video`  |
+| Watching      | `− S02 E05 +`                          | Last watched: season 2, episode 5 | `Apple TV`                        |
+| Want to watch | `− Not started +` (muted, − disabled)  | (the visible text)                | `Netflix, NRK TV (free)`          |
+| Finished      | `S04 E10` as plain text                | Ended at season 4, episode 10     | `Strim, HBO Max`                  |
+| Dropped       | `S01 E04` as plain text                | Stopped at season 1, episode 4    | `Not streaming in Norway` (muted) |
 
 ### Episode stepper on the card
 
@@ -606,7 +609,8 @@ The not-found guard (D53) moves here from the edit route. The page has two parts
   is saved on its own, with no Save or Cancel (D102); see below. **Open (D214):** its name –
   "Your show" says little, and "In your list" was sketched – and its form, with everything visible
   at once and nothing folded behind an "Edit"; and a "Start watching" button for Want to watch.
-  They are settled in the next round of sketches.
+  They are settled in the next round of sketches, as is where the date that left the card goes
+  – "Last watched 16 Dec" or the like (D217).
 - **Not in your list:** the two buttons stand where Your show would be, with text ("Watching"
   with the plus, "Want to watch" with the bookmark). Their names are "Add Pluribus to Watching"
   and so on.

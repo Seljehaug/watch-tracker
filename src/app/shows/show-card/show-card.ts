@@ -3,16 +3,16 @@ import {
   EpisodeStep, statusAllowsSteps,
   TrackedShow
 } from '../tracked-show';
-import { streamingServiceDisplayName } from '../streaming-service';
-import { DatePipe, NgOptimizedImage } from '@angular/common';
+import { NgOptimizedImage } from '@angular/common';
 import {RouterLink} from '@angular/router';
 import {EpisodeStepper} from '../episode-stepper/episode-stepper';
 import {ProgressPipe, toSpokenSeasonAndEpisode} from '../progress-pipe';
 import {provideTmdbPosterLoader} from '../../tmdb/tmdb-poster-loader';
 import {toInitials} from './show-initials';
+import {ShowCardServices} from './show-card-services';
 
 @Component({
-  imports: [DatePipe, NgOptimizedImage, RouterLink, EpisodeStepper, ProgressPipe],
+  imports: [NgOptimizedImage, RouterLink, EpisodeStepper, ProgressPipe, ShowCardServices],
   selector: 'app-show-card',
   providers: [provideTmdbPosterLoader()],
   styles: `
@@ -76,21 +76,10 @@ import {toInitials} from './show-initials';
 
     .show-details {
       display: flex;
-      align-items: center;
-      gap: var(--spacing-half);
+      min-height: 1lh;
       white-space: nowrap;
       font-size: var(--font-size-small);
       line-height: card.$details-line-height;
-      color: var(--color-text-muted);
-    }
-
-    // In the text colour beside the muted date: two tones, no sign between (D189). Truncate the
-    // service, not the date – the date is the shorter, fixed-length part.
-    .streaming-service {
-      min-width: 0;
-      color: var(--color-text);
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
   `,
   template: `
@@ -119,14 +108,13 @@ import {toInitials} from './show-initials';
             </a>
           </h2>
 
-          <div class="show-details">
-            @if (show().service; as service) {
-              <span class="streaming-service">{{ serviceName(service) }}</span>
+          <!-- The services come when the line comes into view. A manual show has none. -->
+          <div #details class="show-details">
+            @if (show().tmdbId; as tmdbId) {
+              @defer (on viewport(details)) {
+                <app-show-card-services [tmdbId]="tmdbId"/>
+              }
             }
-
-            <time class="updated-at" [dateTime]="show().updatedAt">
-              {{ show().updatedAt | date: 'd MMM' }}
-            </time>
           </div>
         </div>
 
@@ -149,8 +137,6 @@ export class ShowCard {
   readonly priority = input(false);
 
   readonly stepped = output<EpisodeStep>();
-
-  protected readonly serviceName = streamingServiceDisplayName;
 
   // The priority the poster got first. NgOptimizedImage throws in development when it changes, as
   // it does when the card above leaves the list – a show started on Want to watch – and it only

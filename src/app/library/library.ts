@@ -19,7 +19,13 @@ import {StatusTabs} from '../shows/status-tabs/status-tabs';
     StatusTabs
   ],
   selector: 'app-library',
-  styles: ``,
+  styles: `
+    :host {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+  `,
   template: `
     <app-page-header heading="Library" [description]="description()">
       <app-status-tabs />

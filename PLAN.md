@@ -58,7 +58,11 @@ the next episode, what is left to watch, the original title and "Streaming in No
 show's form, its name and a "Start watching" button wait for another round of sketches. Step 6,
 the cache, is done the same day (D215, D216): a show's details are kept in the API's memory for 6
 hours, shared by every user, a `404` too, under a 10 MB cap; and TMDB's `429` is tried again,
-with at most 40 calls a second to TMDB. Not deployed yet. Next: the card's services (step 7).
+with at most 40 calls a second to TMDB. It went to production the same day and was checked in
+`fly logs`. Step 7, the card's services, is done the same day, written by Claude at the
+developer's request: the card shows its show's services in Norway from TMDB and no date, the
+API leaves out an Amazon Channel beside its own service, and JustWatch is credited under the
+cards (D217). Not deployed yet. Next: "Where I watch it" removed (step 8).
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
 is done: the app is live at `https://watch.cseljehaug.no` since 2026-11-11 (M2 A2–A5) and on
@@ -293,7 +297,10 @@ goal (D63): it should take as little time from Angular as possible.
   "Add “…” manually" on one line, the query cut short with an ellipsis; and with results
   "Can't find it? Add “…” manually" – the link bold, as the accent is too
   close to the muted text around it (WCAG 1.4.1) – and "Streaming info is provided by
-  JustWatch." whenever one of TMDB's results shows (D173, D194).
+  JustWatch." whenever one of TMDB's results shows (D173, D194), from `JustWatchCredit`
+  (`src/app/tmdb/justwatch-credit.ts`), which `ShowList` has under its cards too – at the bottom
+  of the window under a short list, as `Home`, `Library` and `ShowList` fill `main` as flex
+  columns (D217).
 - `SearchField` (`src/app/search/search-field.ts`, `app-search-field`, D179, D180): a `<search>`
   with a form, the search icon, a visually hidden label "Search shows" and an
   `<input type="search">`, and a "Clear search" button while there is a query. It reads `q`
@@ -448,9 +455,12 @@ goal (D63): it should take as little time from Angular as possible.
   `RouterLink` to `/shows/:id/edit` whose `::after` covers the card, so the whole card opens the
   editor except the quiet row on a card with a stepper (D51, D161) – the poster, the title and
   the meta line still do; a hovered link lightens the
-  card on devices that hover, a focused one turns its border accent. Under it the meta line,
-  small and muted: the service and its dot only when there is one, and `updatedAt` (`DatePipe` in
-  a `<time>`). At the bottom `EpisodeStepper` when `statusAllowsSteps`, and on Finished and
+  card on devices that hover, a focused one turns its border accent. Under it the meta line
+  (D212, D217), one line high (`min-height: 1lh`): for a show with a TMDB id,
+  `ShowCardServices` (`show-card-services.ts`) in `@defer (on viewport(details))` – the line
+  itself the trigger – fetches the details through `TmdbApi.details` and shows `toServices` in
+  the text colour, cut with an ellipsis on its host, or "Not streaming in Norway" muted; empty
+  while it loads, when it fails and for a manual show. No date. At the bottom `EpisodeStepper` when `statusAllowsSteps`, and on Finished and
   Dropped the progress as plain text, as tall as the stepper: visible through `ProgressPipe` but `aria-hidden`, with "Ended at season 4, episode 10"
   or "Stopped at season 1, episode 4" as `.visually-hidden` text, or "Not started" alone with no
   progress (2026-11-27). Outputs `stepped` (an `EpisodeStep`); it never touches the store.
@@ -2471,13 +2481,44 @@ demo for the CV (D205), on 2026-12-18. The rest, in this order (agreed 2026-12-2
       are one call to TMDB with the same answer, a failure isn't kept, and a `429` is tried again.
       83 pass, and each new one was seen failing on its own bug (three breaks in a copy). Not
       tested: the limiter, the cap and the log level – the libraries' behaviour – and the
-      model's immutability, which would only show as memory. Not deployed yet.
-- [ ] 7. The card's services from TMDB (D212): the card fetches its show's details through
+      model's immutability, which would only show as memory. Committed as `7af7f1d` and deployed
+      the same day; checked in `fly logs` with a search on the laptop and then on the phone: a
+      show the cache lacked took 107–267 ms, the shows the laptop had fetched 11–54 ms from the
+      phone – about the app's own floor, as `/api/shows` takes 12–17 ms – and no Polly lines.
+- [x] 7. The card's services from TMDB (D212): the card fetches its show's details through
       `TmdbApi.details` in `@defer (on viewport)`, as a search result does, and its meta line is
       the date, then the services from `toServices`, cut at the end; "Not streaming in Norway",
       muted, when there are none; the date alone for a manual show and when the fetch fails.
       JustWatch's credit under the list on Watching and Library, as on Search. Can be deployed
-      while the field is still there.
+      while the field is still there. **Since D217:** no date on the card – the services have the
+      line to themselves, one line cut at the end, empty for a manual show and when the fetch
+      fails – and the API leaves out an Amazon Channel beside its own service.
+      _Progress from 2026-12-21:_ written by Claude one piece at a time at the developer's
+      request, the developer reviewing each. Piece 1, the card's services: `ShowCardServices`
+      (`shows/show-card/show-card-services.ts`) fetches the details with `TmdbApi.details` and
+      shows `toServices`, cut at the end on its host, muted for "Not streaming in Norway"; the
+      card has it in `@if (show().tmdbId)` around `@defer (on viewport(details))`, the meta line
+      itself as the trigger, which keeps its height (`min-height: 1lh`); the hand-set `service`
+      and the date left the card. Seen in the in-app browser against the local API at 412px and
+      on the desktop: only the cards in view fetch, the rest as they scroll in. The developer
+      then found the line cut too soon and Severance's "Apple TV, Apple TV Amazon Channel"; from
+      Claude's measurements, D217. `TmdbShowDetailsModel.MapFrom` leaves out an Amazon Channel
+      whose service is listed, by names compared without spaces or case; a new test in
+      `TmdbEndpointsTests`, seen failing without the rule and without the spaces' part; 84 pass.
+      Piece 2, JustWatch's credit: `JustWatchCredit` (`tmdb/justwatch-credit.ts`), Search's
+      sentence and look, now used by Search and by `ShowList` after its `<ul>`, so it shows
+      with the cards only. Centred under one card on a wide screen it hung in the middle of
+      nothing, so at the developer's request it sits at the bottom of the window under a short
+      list: `Home`, `Library` and `ShowList` fill `main`'s height as flex columns, and the
+      credit has `margin-top: auto`. Seen at 412px and on the desktop with one card and with
+      six; the gaps above and below the list are as before. Tests by Claude in
+      `show-card.spec.ts`, with the defer blocks rendered by hand (`DeferBlockBehavior.Manual`):
+      the card asks for its TMDB id, not ours, and shows the services; a manual show asks for
+      nothing; and a failed fetch leaves the line empty rather than breaking the card. Each was
+      seen failing on its own bug in a copy – our id, no `@if` around the `@defer`, and
+      `value()` read on an error; lint and 336 specs pass. _Done 2026-12-21._ Not deployed yet:
+      the developer tries it on the phone first, where details the phone fetched before the
+      deploy may keep their old line for up to an hour (`Cache-Control`).
 - [ ] 8. "Where I watch it" removed (D212): `service` out of `TrackedShow`, the form model, the
       editor and the card, and `streaming-service.ts` deleted; in the API, `Show.Service`, the
       models, the endpoints, the demo's shows and the services' half of `AngularListsTests`; and
@@ -2493,7 +2534,8 @@ demo for the CV (D205), on 2026-12-18. The rest, in this order (agreed 2026-12-2
       with the JustWatch credit (D173), and Your show, `NgOptimizedImage` for the poster and
       backdrop; the card opens it, and the not-found guard moves to it. First a round of sketches
       for Your show – everything visible at once, its name and its terms, and "Start watching" –
-      and the wide layout; then the steps, agreed after the sketches.
+      and the wide layout, and where the date that left the card goes ("Last watched 16 Dec",
+      D217); then the steps, agreed after the sketches.
 - [ ] 11. Your show saving field by field (D102), the edit page removed, the `NumberStepper`s
       with an upper bound from TMDB, season rollover from TMDB's episode counts: after a
       season's last episode, "next episode" goes to the next season's E01. The rules live in two
@@ -2854,6 +2896,7 @@ reversed, mark it as superseded instead of deleting it.
 | D214 | 2026-12-21 | The show page's content, second round, chosen by the developer from sketches with the app's real CSS (amends D101 and DESIGN.md). The facts: the years and the seasons; the original title when it differs from the English one; "Miniseries" from TMDB's type; the next episode with its date ("S03 E05  airs Fri 9 Jan", hidden once the date has passed); the genres; and TMDB's score as D189 has it – "TMDB 8.4" with its votes, small, among the facts, hidden under 25 votes. About ends with a link to the show on TMDB ("More on TMDB"); Seasons leaves out season 0. What is left to watch, from the seasons and counting aired episodes only: "3 left in season 2  7 in all", and "You're caught up" with the next episode when every aired one is watched. Where to watch is named "Streaming in Norway". Left out: the episode length, often missing in TMDB, and the age rating, rarely set for Norway. Open for the next round of sketches: Your show's name ("In your list" was sketched; "Your show" says little), its form – everything visible at once, nothing folded behind "Edit" – and a "Start watching" button for Want to watch, which the developer leans towards but not in the sketched look. | Everything comes in the call the details endpoint already makes, so no new calls. The next episode and what is left answer "where did I stop" (§1) and say whether there is more; counting aired episodes only keeps "7 in all" true while a season runs. The original title is how a Norwegian or Korean show is often heard of. The heading says which country the data is for, which a friend can't guess, and matches Search's "Not streaming in Norway". A percentage, as on TMDB's site, reads as Rotten Tomatoes' share of good reviews; 8.4 out of 10 is the scale people know from IMDb, and the name and the votes say whose it is. |
 | D215 | 2026-12-21 | The cache as built (M3 step 6; amends D211's memory estimate): `HybridCache` from `Microsoft.Extensions.Caching.Hybrid`, in memory only, with `Expiration` of 6 hours as the default entry options – which sets the memory's lifetime too; without it, 5 minutes. The details endpoint keeps the mapped `TmdbShowDetailsModel` under `tmdb-show-{tmdbId}` through `GetOrCreateAsync`, whose factory gets its own cancellation token. A `404` is kept for the 6 hours as `null`, the developer's choice. The model is `sealed` with `[ImmutableObject(true)]`, and its lists are `IReadOnlyList`s. `AddMemoryCache` caps the cache at 10 MB, counted by `HybridCache` as each answer's size in JSON, the developer's choice. Both packages at 10.11.1, not 11.x. | Measured by Claude in a test program. `HybridCache` keeps a `null` from the factory – one call for two asks – and never an exception. It counts a show as about 340 bytes of JSON, but a type it can't share it holds in a pooled buffer: about 17 KB a show, 165 MB for 20,000, against about 1.3 KB when it keeps the object itself. It trusts the attribute only on a sealed type (checked), and `IReadOnlyList` keeps code from changing a list every user shares. Keeping the `404` needs no code, and an id TMDB lacks doesn't appear within hours, as the app takes its ids from TMDB's own search; not keeping it would need an exception for "not found". Without a cap, a script with a few demo accounts (300 calls a minute each) could go through all of TMDB's ids in a couple of hours and fill the 512 MB machine; 10 MB is about 30,000 shows today and about 40 MB in memory, and when it is full the least recently used are dropped and TMDB is asked as before. With the factory's own token, when several wait for one show and the first leaves, the others still get it (checked). 11.x pulls .NET 11's `Microsoft.Extensions.*` into a .NET 10 app. |
 | D216 | 2026-12-21 | TMDB's `HttpClient` as built (M3 step 6, D211): `AddResilienceHandler("tmdb", …)` from `Microsoft.Extensions.Http.Resilience`, not `AddStandardResilienceHandler()`. Outermost a retry on `429` only – `MaxRetryAttempts = 3` and `ShouldRetryAfterHeader = true`, the defaults written out after the developer asked where the comment's numbers came from – then a `FixedWindowRateLimiter` of 40 calls a second for the whole app, with a queue of 400. `HttpClient.Timeout` stays at 10 seconds and covers it all. Polly's log lines at `Warning`. | Checked in a test program: a `429` with `Retry-After: 1` is tried again after a second, one without after about 2 seconds, and a `500` not at all; after three tries a `429` passes through, a `500` from the API. A `Retry-After: 30` ends at 10 seconds, as `HttpClient.Timeout` wraps the handler. 100 calls at once took 1.2 seconds through the limiter, which is built once for the app. The standard handler brings a 10-second try and a 30-second total of its own, which would fight `HttpClient.Timeout`. A `500` isn't tried again: a TMDB under strain gets no more calls, and the page's "Try again" shows at once. The retry outside the limiter makes every try wait for its turn. 40 is the low end of TMDB's 40–50 a second; a fixed window, as in D208, can let up to 80 through around a window's edge, and the retry covers a `429` then. At 40 a second the 400th in line waits the whole 10 seconds, so a longer line would only time out. Polly logs every call at `Information`; at `Warning` only a retry or a failure is logged, without the address or the query (checked). |
+| D217 | 2026-12-21 | The card's meta line (M3 step 7; amends D212 and DESIGN.md), chosen by the developer after seeing piece 1: no date on the card – the streaming services have the line to themselves, and where the date goes on the show page ("Last watched 16 Dec") is settled in step 10's sketches. One line, cut at the end with an ellipsis, not two. The API leaves out a service bought inside Amazon Prime Video ("Apple TV Amazon Channel", "Sky Showtime Amazon Channel") when the service itself is listed, comparing names without spaces or case, and keeps one that stands alone ("MGM Plus Amazon Channel"). | Measured by Claude in the in-app browser with Norway's services for 52 popular shows, at the card's real widths and font: as built in piece 1, 15 lines were cut at 375px, 13 at 412px and 21 on the desktop's four columns; without the duplicates 10, 6 and 18; without the date as well 5, 4 and 7; and with two lines 3 everywhere – the lists of 5–7 services, which two lines don't hold either – while every card would grow by a line to stay as tall as the others (D149). Severance's "Apple TV, Apple TV Amazon Channel" read as Apple TV twice. An Amazon Channel has the same shows as its service, billed through Amazon; JustWatch, TMDB's source, counts it as a service of its own. One alone is the only way to the shows in Norway, so leaving every channel out would say "Not streaming in Norway" of a show on MGM+. The list's order on Watching already says which show was touched last. The fix is in the API, so Search loses the duplicates too. |
 
 ## 7. Open questions
 

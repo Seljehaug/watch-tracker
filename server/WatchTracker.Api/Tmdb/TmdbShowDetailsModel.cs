@@ -36,13 +36,29 @@ public sealed record TmdbShowDetailsModel(
             NumberOfEpisodes: details.NumberOfEpisodes,
             LastAirDate: TmdbDates.OrNull(details.LastAirDate),
             Status: details.Status,
-            StreamingServices: services
+            StreamingServices: WithoutAmazonDuplicates(services)
         );
     }
 
     // The services in one of TMDB's lists, each with the type that list stands for.
     private static IEnumerable<(TmdbProvider Provider, string Type)> WithType(List<TmdbProvider>? providers, string type) =>
         (providers ?? []).Select(provider => (provider, type));
+
+    private const string AmazonChannel = " Amazon Channel";
+
+    // A service bought inside Amazon Prime Video ("Apple TV Amazon Channel") has the service's own
+    // shows, so it is left out when the service is listed too.
+    private static List<StreamingService> WithoutAmazonDuplicates(List<StreamingService> services)
+    {
+        var names = services.Select(service => Comparable(service.Name)).ToHashSet();
+        return services
+            .Where(service => !(service.Name.EndsWith(AmazonChannel)
+                && names.Contains(Comparable(service.Name[..^AmazonChannel.Length]))))
+            .ToList();
+    }
+
+    // TMDB spells some services two ways: "SkyShowtime" and "Sky Showtime Amazon Channel".
+    private static string Comparable(string name) => name.Replace(" ", "").ToLowerInvariant();
 }
 
 // Type is "subscription", "free" or "ads" (free with ads).

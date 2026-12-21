@@ -19,6 +19,7 @@ import {TrackedShow} from '../shows/tracked-show';
 import {AddedShowMessage} from './added-show-message';
 import {SearchTip} from './search-tip';
 import {SearchTipStore} from './search-tip-store';
+import {JustWatchCredit} from '../tmdb/justwatch-credit';
 
 type SearchState = 'idle' | 'searching' | 'failed' | 'no-results' | 'results';
 
@@ -37,7 +38,8 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
     AlertError,
     AlertFloating,
     AddedShowMessage,
-    SearchTip
+    SearchTip,
+    JustWatchCredit
   ],
   selector: 'app-search',
   styles: `
@@ -88,14 +90,10 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
       color: var(--color-accent);
     }
 
-    .cant-find,
-    .credit {
+    .cant-find {
       text-align: center;
       font-size: var(--font-size-small);
       color: var(--color-text-muted);
-    }
-
-    .cant-find {
       margin-top: var(--spacing-2);
       overflow-wrap: anywhere;
 
@@ -104,10 +102,6 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
         color: var(--color-accent);
         font-weight: 700;
       }
-    }
-
-    .credit {
-      margin-top: var(--spacing-1);
     }
 
     // One line, as wide as the page: a long query is cut short here, as the heading shows it whole.
@@ -200,7 +194,7 @@ const STATES_WITH_ADD_MANUALLY: readonly SearchState[] = ['searching', 'results'
         </p>
 
         @if (results().length > 0) {
-          <p class="credit">Streaming info is provided by JustWatch.</p>
+          <app-justwatch-credit/>
         }
       }
     }

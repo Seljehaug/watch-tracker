@@ -1,7 +1,10 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { ShowCard } from './show-card';
 import type { TrackedShow } from '../tracked-show';
+import type { TmdbShowDetails } from '../../tmdb/tmdb-show-details';
 
 const succession: TrackedShow = {
   id: 1,
@@ -12,16 +15,43 @@ const succession: TrackedShow = {
   updatedAt: '2026-11-01T12:00:00.000Z',
 };
 
+// Succession as TMDB's details have it, with its services in Norway.
+const successionDetails: TmdbShowDetails = {
+  tmdbId: 76331,
+  genres: ['Drama'],
+  numberOfSeasons: 4,
+  numberOfEpisodes: 39,
+  status: 'Ended',
+  streamingServices: [
+    { name: 'Strim', type: 'subscription' },
+    { name: 'HBO Max', type: 'subscription' },
+  ],
+};
+
 describe('ShowCard', () => {
   let fixture: ComponentFixture<ShowCard>;
+  let httpTesting: HttpTestingController;
 
+  // The services wait until the card comes into view; the tests bring them in by hand.
   function render(show: TrackedShow): HTMLElement {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      deferBlockBehavior: DeferBlockBehavior.Manual,
+    });
+    httpTesting = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ShowCard);
     fixture.componentRef.setInput('show', show);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
+
+  async function comeIntoView() {
+    for (const deferBlock of await fixture.getDeferBlocks()) {
+      await deferBlock.render(DeferBlockState.Complete);
+    }
+  }
+
+  const servicesLine = (card: HTMLElement) => card.querySelector('.show-details')?.textContent?.trim();
 
   const spokenProgress = (card: HTMLElement) =>
     card.querySelector('.visually-hidden')?.textContent?.trim();
@@ -66,5 +96,38 @@ describe('ShowCard', () => {
     await fixture.whenStable();
 
     expect(card.querySelector('img')).not.toBeNull();
+  });
+
+  // By TMDB's id, not ours: another show's services would look just as right.
+  it("shows the services of the card's TMDB show once it comes into view", async () => {
+    const card = render({ ...succession, tmdbId: 76331 });
+
+    await comeIntoView();
+    httpTesting.expectOne('/api/tmdb/shows/76331').flush(successionDetails);
+    await fixture.whenStable();
+
+    expect(servicesLine(card)).toBe('Strim, HBO Max');
+  });
+
+  // A manual show has no TMDB id, so a request could only ask for /api/tmdb/shows/undefined.
+  it('asks for no services for a manual show', async () => {
+    render(succession);
+
+    await comeIntoView();
+
+    httpTesting.verify();
+  });
+
+  // Only happens when TMDB or the API fails, so a card broken by it would go unseen until then.
+  it('leaves the line empty when the services fail to load', async () => {
+    const card = render({ ...succession, tmdbId: 76331 });
+
+    await comeIntoView();
+    httpTesting
+      .expectOne('/api/tmdb/shows/76331')
+      .flush(null, { status: 500, statusText: 'Internal Server Error' });
+    await fixture.whenStable();
+
+    expect(servicesLine(card)).toBe('');
   });
 });
