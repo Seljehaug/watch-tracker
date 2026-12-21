@@ -4,7 +4,7 @@
 > code and `git log`, and update it when a task is finished or a decision is made. If the plan and
 > the code disagree, the code is the truth – fix the plan.
 
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-21
 **Current milestone:** M3 – Search and show details (TMDB), started 2026-12-02 (D169–D171):
 search stays a page, the API calls TMDB with the token as a secret, and M3 goes in five steps.
 A search result fetches its show's details when it scrolls into view and shows the streaming
@@ -48,7 +48,10 @@ E3 and the README, and then the rest of M3. E3 step 1, the API's demo account, i
 2026-12-17: a demo cookie is never renewed past the account (D207). Step 2, the hourly cleanup
 of expired demos, is done the same day, and step 3, the guards, on 2026-12-18 (D208). Steps 1–3
 went to production on 2026-12-18 and were tried there. Step 4, the Angular part, is done the
-same day (D209); next comes the rest of step 5: the deploy, the Pixel, the README and the CV.
+same day (D209) and deployed then; by 2026-12-21 the developer had tried it on the phone and
+updated the CV, and the README was rewritten for the CV's readers, with no screenshots and no
+section on how it was made (D210). Left of E3: the cleanup's first deletions in `fly logs` on
+2026-12-25. Then the rest of M3, in an order still to be decided.
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
 is done: the app is live at `https://watch.cseljehaug.no` since 2026-11-11 (M2 A2–A5) and on
@@ -2050,7 +2053,8 @@ again in D3 (D66). No screenshot of the Pixel's list first: the developer doesn'
      CV: what the app is, the link, two or three screenshots – Watching on the phone, Search on
      a wide screen – how it is built, and a few lines on how it was made, true to what PLAN.md
      records: the developer wrote the Angular code with Claude as a guide and reviewer, writing
-     the tests and some smaller pieces when asked. Then the link goes on the CV.
+     the tests and some smaller pieces when asked. Then the link goes on the CV. **D210: the
+     README has no screenshots and no section on how it was made.**
      _Progress 2026-12-18:_ the API part brought forward, before step 4, as step 3 allowed it.
      Steps 1–3 deployed by the developer (`97fe0c3`) after reading the migration's SQL – one
      nullable column, so no dump – and tried in production: `/healthz` healthy, the migration
@@ -2064,6 +2068,16 @@ again in D3 (D66). No screenshot of the Pixel's list first: the developer doesn'
      link on the CV. The logs before the deploy also showed a scanner trying `.env`,
      `phpinfo.php` and key files: paths that look like files get the fallback policy's empty
      `401`, others Angular's `index.html`, so nothing is there to find.
+     _Progress 2026-12-21:_ step 4 deployed by the developer on 2026-12-18 (the deploy workflow
+     right after `6bd5021`) and tried on the phone; the developer has updated the CV. The README
+     rewritten by Claude at the developer's request: what the app is in plain words, said to the
+     reader ("you") and never about the developer ("I"), the link
+     and the demo, what it does, how it's built, and how to run it locally, now with the API,
+     the TMDB user secret and `dotnet test`; "early development" and "later Docker" gone, and
+     TMDB's terms' sentence at the end. The first draft had two screenshots and a section on how
+     it was made; the developer took both out (D210). Left: the cleanup's first deletions in
+     `fly logs` when the demos from 2026-12-18 expire on 2026-12-25; `fly logs` shows only recent
+     lines, so it is looked at that day.
 - [ ] Tests alongside each task (D16, D17, D64).
 
 The rest of M1 – status tabs (now Library, D99), the pipes, the styling pass, route transitions – can be woven in at
@@ -2413,8 +2427,8 @@ Five steps first, each deployed on its own (D171):
       focus and the tab order as meant. _Done 2026-12-17._ Deployed with steps 3 and 4 and About
       the same day, and tried on the phone.
 
-Steps 3–5 and About (brought forward, below) went to production on 2026-12-17. Next: E3, the
-demo for the CV (D205); after it, in an order still to be decided:
+Steps 3–5 and About (brought forward, below) went to production on 2026-12-17, and E3, the
+demo for the CV (D205), on 2026-12-18. Next, in an order still to be decided:
 
 - The show page (D101): `/shows/:showId` and `/shows/tmdb/:tmdbId` (sent on to `/shows/:showId`
   when the show is already in the list), info, Where to watch with the JustWatch credit (D173)
@@ -2767,6 +2781,7 @@ reversed, mark it as superseded instead of deleting it.
 | D207 | 2026-12-17 | A demo's cookie is never renewed, not even by Identity's security stamp check (amends how D205 ends the cookie, not that it ends with the account). Found by Claude while building E3 step 1 in a copy, with a clock the test moves: once a cookie is more than 30 minutes old, Identity checks the user, and when the user is still there it has the cookie handler write a new cookie, as long as the first one was from the start – 7 more days – whatever `AllowRefresh` says; a demo used after 31 minutes still logged in after 7 days and 31 minutes. `ConfigureApplicationCookie` keeps Identity's `OnValidatePrincipal`, calls it first, and then sets `ShouldRenew = false` for a cookie with `AllowRefresh = false`. Such a cookie keeps its first issue time, so after 30 minutes the check runs at every request. `DemoTests` uses the demo at day 4 and expects a `401` after day 7. | `AllowRefresh = false` only stops sliding expiration; the renewal after the check takes another path in the cookie handler. Without the fix a demo in use would outlive `DemoExpiresAt`, and after the cleanup a save would fail on the missing user – what D205 set the cookie's end to avoid. Turning the check off would lose what it is for: logging out other devices after a password change. One user lookup per request, for demo users only, costs nothing at this size, and a deleted demo is turned away at its next request. |
 | D208 | 2026-12-18 | The guards' numbers (E3 step 3), chosen by the developer from Claude's recommendations: 5 demos an hour per client address (fixed window, by Fly's `Fly-Client-IP`); at most 100 live demos, then `503`; 300 calls to TMDB a minute per user (fixed window, search and details together); a `409` when a user with 1000 shows adds one more; and a title of at most 200 characters in the API and the form. The TMDB limit was 120 first and raised after the developer asked what a search costs: measured in the in-app browser against the local app, a search typed and scrolled to the end is 14–21 calls and one read at the top about 6–15, as each pause in typing is a search and each result that comes into view fetches its details. | A visitor makes one or two demos, and a few readers may share an office's address; a script gets 5 an hour from each. 100 live demos are far more than a CV brings in 7 days and cost a few KB each – tens of MB if a script filled every one to 1000 shows, against Neon's free 0.5 GB – so a lower ceiling saves nothing, while it would turn away real readers in a busy week and be easier to fill on purpose (100 take 20 addresses or 20 hours). TMDB allows the app about 50 calls a second; 300 a minute is 5 a second, a tenth of it for one account, and 20–50 different titles a minute – no one reading the results gets near it, where 120 could stop someone searching quickly. Many demos at full speed would pass TMDB's limit whatever the number; the limit per address and the ceiling are what bound that. The 1000 shows' request is valid but the list is full, so a conflict rather than a validation error; the editor shows its usual error either way. Fly's docs don't say whether the proxy replaces a `Fly-Client-IP` the client sends; if it doesn't, the limit per address can be dodged, and the ceiling still holds. Checked in production on 2026-12-18 (step 5): six calls under made-up addresses counted as one – Fly replaces it. |
 | D209 | 2026-12-18 | The demo's look and words (E3 step 4), chosen by the developer from sketches Claude drew with the app's real CSS and, for the card, into the running app as a demo user. Login page: "Try it without an account" as a secondary button under the form, after an "or" between two lines in `--color-divider`, with each error alert under its own button (DESIGN.md's error alert), not all at the bottom. Watching: a card like Search's tip (D203) – `--color-surface`, a `--color-divider` border, "Got it" on the card's colour – with "You're using a demo account", "Feel free to look around and try things out. Nobody else can see your changes." and "The account will be deleted automatically on Thursday 24 December at 16:35." muted, the date as `EEEE d MMMM 'at' HH:mm` in the visitor's time zone. No warning colour. On Watching only; the account page always has the date. The card sits in the list's grid (`card-grid` on its host) and spans two columns from `$breakpoint-wide`, full width below, left-aligned. Every `p` in the app has `text-wrap: pretty` (`_base.scss`), first set on the card and then moved there when the account page's date broke the same way. No dashes in the card's text. | The button is a second way in, so the login form stays the page's main action for the developer, while a reader sees it at once. An alert below the other button reads as that button's. "This demo is yours" said too little; the developer found the first texts unnatural and the dashes AI-like, and the list of what one can do made each version clumsier, so the card says only where you are, that it's safe, and when it ends – the app shows the rest. The weekday and the month in words can't be misread by a reader from any country, and the time is when the cookie ends. A warning style would say something is wrong to a reader invited to explore, and the quiet accent read as a warning on D203's tip. Full width gave long lines on a wide screen; the narrow column ended just short of the second card, and edges that almost line up look like a mistake, so the card spans two columns and its edge follows the second card at every width; at 1.5 it would end in the middle of one. `balance` halved the lines in the wider card and left half of it empty; `pretty` keeps whole lines and only keeps one word from being alone. Below 48rem the grid may have one column, where a span of two would add another. |
+| D210 | 2026-12-21 | The README has no screenshots and no section on how the app was made (amends E3 step 5), decided by the developer after Claude's first draft with two screenshots – Watching on a phone, Search on a wide screen – and a section on the working agreement. Its first lines say in plain words what the app is and how to try it. A grid of 4–6 screenshots may come later; GitHub has no CSS grid, but a table of images works. | Two pictures picked at random add little when a reader can press the link and try the app themselves; a grid of several would show more. The section on how it was made is left out at the developer's wish. |
 
 ## 7. Open questions
 
