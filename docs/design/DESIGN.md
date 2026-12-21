@@ -293,8 +293,14 @@ Finished and Dropped cards have no buttons, so the whole card opens the show.
      an ellipsis (`line-clamp`), so long titles can still be told apart; screen readers get the
      whole title. Every card has room for the second line (D149). The heading lets screen-reader
      users jump from show to show; it is styled as above, not as a page heading.
-   - Meta line – the service and the relative time, small, in two tones with no sign between:
-     the service in the text colour, the time muted (D189).
+   - Meta line – the relative time, then the show's streaming services in Norway, small, in two
+     tones with no sign between: the time muted, the services in the text colour (D189, D212).
+     The services are TMDB's, fetched with the show's details when the card comes into view, as
+     in Search, and in Search's words ("NRK TV (free), Netflix"). The time comes first, so
+     nothing moves when they arrive, and a long list is cut at the end with an ellipsis. None in
+     Norway: "Not streaming in Norway", muted. A manual show, or a fetch that fails: the time
+     alone. Watching and Library credit JustWatch under the list, with Search's sentence and
+     look ("Streaming info is provided by JustWatch."), as TMDB requires (D173).
    - Progress – shown **once** (D35), at the bottom of the column: in the middle of the
      stepper's pill, which spans the column (see next, D163), or, on cards without one, as plain
      text at the text's edge, lined up with the title and as tall as the stepper. Tabular,
@@ -317,10 +323,10 @@ Content per status:
 
 | Status        | Bottom of the card                     | Screen-reader text                | Meta                              |
 | ------------- | -------------------------------------- | --------------------------------- | --------------------------------- |
-| Watching      | `− S02 E05 +`                          | Last watched: season 2, episode 5 | `Apple TV+  Yesterday`            |
-| Want to watch | `− Not started +` (muted, − disabled)  | (the visible text)                | `Netflix  Added 2 weeks ago`      |
-| Finished      | `S04 E10` as plain text                | Ended at season 4, episode 10     | `HBO Max  Finished in March`      |
-| Dropped       | `S01 E04` as plain text                | Stopped at season 1, episode 4    | `Prime Video  Dropped last year`  |
+| Watching      | `− S02 E05 +`                          | Last watched: season 2, episode 5 | `Yesterday  Apple TV+`            |
+| Want to watch | `− Not started +` (muted, − disabled)  | (the visible text)                | `Added 2 weeks ago  Netflix`      |
+| Finished      | `S04 E10` as plain text                | Ended at season 4, episode 10     | `Finished in March  HBO Max`      |
+| Dropped       | `S01 E04` as plain text                | Stopped at season 1, episode 4    | `Dropped last year  Prime Video`  |
 
 ### Episode stepper on the card
 
@@ -577,29 +583,41 @@ ids are numbers, so `tmdb` never matches one.
 The not-found guard (D53) moves here from the edit route. The page has two parts:
 
 - **The show:** TMDB's backdrop across the top, fading into the background, then the poster, the
-  title (`<h1 tabindex="-1">`), the years and state ("Returning series"), seasons and episodes,
-  genres and TMDB's score – from 1 to 10 with one decimal, named as TMDB's, with its number of
-  votes (D189). After that come About (the overview) and Seasons, with one row per
-  season showing its episodes and year, and "You're at E07 of 10" on yours.
-  - From M4: Where to watch in Norway, as text chips, with "Included with a subscription" and
-    "Data from JustWatch" in two tones, no dot between (D189). TMDB requires the JustWatch credit.
+  title (`<h1 tabindex="-1">`) and, when it differs, the original title under it, small and muted.
+  Then the facts, small, in two tones as in Search (D189, D214): the years and the seasons
+  ("2022–  3 seasons"), with "Miniseries" when TMDB's type says so; the next episode with its date
+  ("S03 E05  airs Fri 9 Jan"), hidden once the date has passed, as the details are cached for 6
+  hours (D211); the genres; and TMDB's score – "TMDB 8.4" with its number of votes, from 1 to 10
+  with one decimal, hidden under 25 votes. After that come About (the overview, ending with a
+  "More on TMDB" link to the show on TMDB) and Seasons, with one row per season – the specials,
+  season 0, left out – showing its episodes and year, and "You're at E07 of 10" on yours.
+  - **Streaming in Norway** (D173, D214; "Where to watch" before): text chips, with "Included
+    with a subscription" and "Data from JustWatch" in two tones, no dot between (D189). TMDB
+    requires the JustWatch credit. The text when no service has the show is worded in the next
+    round of sketches.
   - Both images are decorative (`alt=""`). On phones the title sits below the image, so it never
     lands on a light picture.
-  - Not here: cast, trailers, reviews, similar shows (§1).
+  - Not here: cast, trailers, reviews, similar shows (§1); the episode length, often missing in
+    TMDB, and the age rating, rarely set for Norway (D214).
 - **Your show** (shows in your list): everything you can change. That is the status, the last
-  watched episode (the `NumberStepper`s), where I watch it, and for manual shows the title, plus
-  "Delete show". Each field is saved on its own, with no Save or Cancel (D102); see below.
+  watched episode (the `NumberStepper`s), and for manual shows the title, plus "Delete show" – no
+  "Where I watch it" since D212. With it, what is left to watch, counting aired episodes only
+  (D214): "3 left in season 2  7 in all", or "You're caught up" with the next episode. Each field
+  is saved on its own, with no Save or Cancel (D102); see below. **Open (D214):** its name –
+  "Your show" says little, and "In your list" was sketched – and its form, with everything visible
+  at once and nothing folded behind an "Edit"; and a "Start watching" button for Want to watch.
+  They are settled in the next round of sketches.
 - **Not in your list:** the two buttons stand where Your show would be, with text ("Watching"
   with the plus, "Want to watch" with the bookmark). Their names are "Add Pluribus to Watching"
   and so on.
 
-On phones the order is image and title, Your show, Where to watch, About, Seasons. Your show comes
-early, as you usually come from the list to update. From 48rem the poster is on the left and the
-info in the middle, and Your show and Where to watch are in a right column that stays in view
-(`position: sticky`).
+On phones the order is image and title, Your show, Streaming in Norway, About, Seasons. Your show
+comes early, as you usually come from the list to update. From 48rem the poster is on the left and
+the info in the middle, and Your show and Streaming in Norway are in a right column that stays in
+view (`position: sticky`).
 
 A manual show has no images and no TMDB parts. It says "Added manually, not linked to TMDB", with
-a "Find on TMDB" link that links the show to TMDB (M3).
+no link: "Find on TMDB" is in LATER (D213).
 
 **Saving in Your show (D102):**
 
@@ -630,7 +648,7 @@ reads them with the field. The page may shift when the errors appear on save; th
 Your show on the show page has no save attempt, so its errors show as soon as a value is invalid
 (D102).
 Selects use `appearance: none` with a chevron icon overlaid (`pointer-events: none`).
-Optional fields say so in the label: "Where I watch it (optional)".
+Optional fields say so in the label: "Last watched episode (optional)".
 A label inside a group that already has a heading (the stepper's "Season" and "Episode" under the
 legend "Last watched episode") is secondary: smaller and muted (`--font-size-small`,
 `--color-text-muted`), so the legend reads as the field's label. The wrapper's `labelSecondary`
@@ -667,11 +685,10 @@ For a show that isn't on TMDB, reached from Search only (D100). `?title=` fills 
 the query. There is no edit page any more: a show is changed in Your show on the show page
 (D102).
 
-The page title is "Add show", with the fields Title, Status, Where I watch it and Last watched
-episode. The form keeps an explicit button, as it creates something. A bottom action bar holds
-"Cancel" (outlined, 1/3; a link back to the search, `/search?q=` with the title from the address,
-D195) and "Add show" (accent, 2/3;
-`type="submit"`), 52px high. The bar must be inside the `<form>` (or the submit button must use
+The page title is "Add show", with the fields Title, Status and Last watched episode – no
+"Where I watch it" since D212. The form keeps an explicit button, as it creates something. A
+bottom action bar holds "Cancel" (outlined, 1/3; a link back to the search, `/search?q=` with the
+title from the address, D195) and "Add show" (accent, 2/3; `type="submit"`), 52px high. The bar must be inside the `<form>` (or the submit button must use
 the `form` attribute), so Enter and the button submit the form. Cancel is the page's one way out
 (D52). The bottom navigation shows on this page too (D167); when the action bar is built, decide
 whether it sits above the navigation or the navigation gives way to it.
@@ -932,7 +949,8 @@ It was rewritten on 2026-11-16 for D98–D103. It is plain HTML that opens in an
 tokens from §1 (values that aren't tokens yet are named `--mock-*`), and follows this file. Like
 the measurements in §2, it is an example, not an answer key (D26), and its look is provisional
 (D103). Show titles, years and services are sample data, and grey rectangles stand in for TMDB's
-images.
+images. They predate D211–D214: they still show "Where I watch it", "Where to watch" and "Find on
+TMDB", and the card's service before the time.
 
 The original phone screens from the Claude Design canvas (`.dc.html` files, which needed the
 Claude Design runtime to render) were removed on 2026-11-04; `screens.html` replaces them, and
