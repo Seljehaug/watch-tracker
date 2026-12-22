@@ -103,7 +103,7 @@ import {ShowCardServices} from './show-card-services';
       <div class="show-info">
         <div class="show-heading">
           <h2 class="show-title">
-            <a [routerLink]="['/shows', show().id, 'edit']">
+            <a [routerLink]="['/shows', show().id]">
               {{ show().title }}
             </a>
           </h2>

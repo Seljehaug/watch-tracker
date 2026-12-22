@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import {showExistsGuard} from './shows/show-exists-guard';
+import {tmdbShowGuard} from './shows/tmdb-show-guard';
 import {loggedInGuard} from './auth/logged-in-guard';
 import {loggedOutGuard} from './auth/logged-out-guard';
 import {LibraryStatus} from './shows/show-status';
@@ -54,6 +55,18 @@ export const routes: Routes = [
         path: 'shows/add',
         title: 'Add show - Watch Tracker',
         loadComponent: () => import('./shows/show-editor/show-editor').then((m) => m.ShowEditor),
+      },
+      {
+        path: 'shows/tmdb/:tmdbId',
+        title: 'Show - Watch Tracker',
+        canActivate: [tmdbShowGuard],
+        loadComponent: () => import('./shows/show-page/show-page').then((m) => m.ShowPage),
+      },
+      {
+        path: 'shows/:showId',
+        title: 'Show - Watch Tracker',
+        canActivate: [showExistsGuard],
+        loadComponent: () => import('./shows/show-page/show-page').then((m) => m.ShowPage),
       },
       {
         path: 'shows/:showId/edit',

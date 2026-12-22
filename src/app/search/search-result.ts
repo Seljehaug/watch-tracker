@@ -33,9 +33,15 @@ import {SearchResultStatus} from './search-result-status';
       display: block;
     }
 
-    // An own show's title links over the whole result, as on the card.
+    // The title links over the whole result, as on the card.
     .search-result {
       @include card.link-over-card;
+    }
+
+    // Above the title's link, so a tap that misses a button does nothing.
+    .result-actions {
+      position: relative;
+      z-index: 1;
     }
 
     .result-actions button {
@@ -63,9 +69,9 @@ import {SearchResultStatus} from './search-result-status';
         <div class="result-text">
           <h2 class="result-title">
             @if (ownShow(); as ownShow) {
-              <a #titleLink [routerLink]="['/shows', ownShow.id, 'edit']">{{ result().title }}</a>
+              <a #titleLink [routerLink]="['/shows', ownShow.id]">{{ result().title }}</a>
             } @else {
-              {{ result().title }}
+              <a [routerLink]="['/shows/tmdb', result().tmdbId]">{{ result().title }}</a>
             }
           </h2>
 

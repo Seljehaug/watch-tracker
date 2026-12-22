@@ -4,12 +4,12 @@ import { ShowStore } from './show-store';
 import { filter, map } from 'rxjs';
 
 export const showExistsGuard: CanActivateFn = (route, state) => {
-  const store = inject(ShowStore);
+  const showStore = inject(ShowStore);
   const router = inject(Router);
 
   const showId = Number(route.paramMap.get('showId'));
 
-  return store.initialLoad$.pipe(
+  return showStore.initialLoad$.pipe(
     filter((initialLoadState) => initialLoadState !== 'loading'),
     map((initialLoadState) => {
       if (initialLoadState === 'failed') {
@@ -18,7 +18,7 @@ export const showExistsGuard: CanActivateFn = (route, state) => {
         });
       }
 
-      if (!showId || !store.showExists(showId)) {
+      if (!showId || !showStore.showExists(showId)) {
         const pageNotFound = router.parseUrl('/page-not-found');
         return new RedirectCommand(pageNotFound, {
           browserUrl: state.url,

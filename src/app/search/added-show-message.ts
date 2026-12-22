@@ -72,7 +72,7 @@ const SHOWN_FOR_MS = 10_000;
       <span class="message-title" aria-hidden="true">{{ show().title }}</span>
       <span class="message-status" aria-hidden="true">Added to {{ statusLabel() }}</span>
     </p>
-    <a class="button button-secondary set-progress" [routerLink]="['/shows', show().id, 'edit']">Set progress</a>
+    <a class="button button-secondary set-progress" [routerLink]="['/shows', show().id]">Set progress</a>
   `,
 })
 export class AddedShowMessage {

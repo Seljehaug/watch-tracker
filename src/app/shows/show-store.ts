@@ -191,6 +191,10 @@ export class ShowStore {
     return this.getShowById(showId) !== null;
   }
 
+  getShowByTmdbId(tmdbId: number): TrackedShow | null {
+    return this._shows().find((show) => show.tmdbId === tmdbId) ?? null;
+  }
+
   add(postModel: ShowPostModel): Observable<TrackedShow> {
     return this.showApi.addShow(postModel).pipe(
       tap((addedShow) => {

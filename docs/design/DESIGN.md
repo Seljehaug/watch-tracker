@@ -462,7 +462,8 @@ title is beside it. Without one the grey place stays. Only the first result's po
 
 Its shape is the card's (D187): the poster at the edge, as wide as on the card (D150) and
 narrower on the narrowest (D164); the title and the lines under it at the top; and a row at the
-bottom, at least `--touch-target` high, with the two buttons or "In your list". From about 30rem
+bottom, at least `--touch-target` high, with the two buttons or "In your list"; the buttons lie
+above the title's link, so a tap between them does nothing, as on the card (D161). From about 30rem
 wide the buttons, or the label, go to the right of the text, centred in its height, as the
 stepper does on a wide card (D151), and the poster is a whole 2:3 poster (D200). Both stand in
 the same column at the right, as wide as the widest label, "[Watching] Not started" (170px), so
@@ -477,15 +478,15 @@ than the outlined buttons they stood for.
   and, for Watching and Dropped, the episode beside it in the text colour: "[Watching] S04 E12",
   "[Dropped] S02 E04", "[Want to watch]", "[Finished]" (D189, D193). It stands in the row at the
   bottom, with no buttons. Screen readers get "In your list: Watching, season 4, episode 12" as
-  hidden text, and the visible episode is `aria-hidden`, as on the card. The link goes to the
-  show's edit page until the show page exists, then to `/shows/:showId`.
+  hidden text, and the visible episode is `aria-hidden`, as on the card. The link goes to
+  `/shows/:showId`; a show not in your list links to `/shows/tmdb/:tmdbId`.
 - **Matching your list (D193):** a show in your list matches when the query starts a word of its
   title – case aside, with apostrophes left out and anything else but letters and digits read as
   a space in both, so "greys" finds Grey's Anatomy and "spider man" finds Spider-Man – and "the"
   counts like any word. All your matches show, of every status,
   first: titles that start with the query, then the rest, each in the list's order.
 - **Your matches stay yours (D198, D201):** a match is always your own result – its stored
-  poster or the grey place, your label, and the title linking to the show's edit page – and
+  poster or the grey place, your label, and the title linking to the show's page – and
   TMDB's copy of it is left out, so it keeps one shape whether TMDB's first page has it or not,
   while TMDB searches and when it fails. A match with TMDB's id has TMDB's three lines too,
   fetched for its own id when it scrolls into view; the year's and the genres' lines stay empty
@@ -545,7 +546,7 @@ account page always has the date.
 
 The show's title on its own line, cut with "…" when it is long, "Added to Watching" (or "to Want
 to watch") in `--color-text-muted` under it, and "Set progress" at the right: a link styled as a
-secondary button (`button button-secondary`) on the message's own colour, to the show page – to the edit page until the show page exists. No icon and
+secondary button (`button button-secondary`) on the message's own colour, to the show page. No icon and
 no poster: the result just pressed shows both, and the title needs the room (D202). Screen readers
 hear one sentence, "Added The Office to Watching.", and then the link. A lighter surface lifts it,
 not a border: a dark shadow hardly shows on a dark page.
@@ -579,7 +580,11 @@ One component serves two addresses (D101), which look the show up by different i
 
 After adding, the address becomes the show's own, with `replaceUrl`, so Back doesn't return to the
 TMDB address. A TMDB address for a show that is already in your list, from a bookmark for
-example, sends on to its own in the same way, so the page never offers to add a show you have.
+example, sends on to its own, so the page never offers to add a show you have. Its guard doesn't
+ask for `replaceUrl` (D227): the router replaces the TMDB address itself where it is in the
+history – opened directly, or reached by Back – and after a link it never got there, so a
+`replaceUrl` would replace the page the link came from. A TMDB id that isn't a whole number gets
+the not-found page, and a list that failed to load sends to Home, as for the show's own address.
 In the routes, `shows/tmdb/:tmdbId` comes before `shows/:showId`, as `shows/add` does (D38). Our
 ids are numbers, so `tmdb` never matches one.
 

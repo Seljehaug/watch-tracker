@@ -10,6 +10,7 @@ import { Home } from './home/home';
 import { Library } from './library/library';
 import { PageNotFound } from './page-not-found/page-not-found';
 import { ShowEditor } from './shows/show-editor/show-editor';
+import { ShowPage } from './shows/show-page/show-page';
 import type { LibraryStatus } from './shows/show-status';
 import { ShowStore } from './shows/show-store';
 import type { TrackedShow } from './shows/tracked-show';
@@ -54,9 +55,17 @@ describe('routes', () => {
     }
   });
 
-  // navigateByUrl throws when the page that opens is not of the given type. The last URL matches
-  // the edit route, so it only reaches the not-found page through the route's guard (D53).
-  it.each(['/unknown', '/shows', '/shows/12', '/shows/add/more', '/library/watching', '/shows/99/edit'])(
+  // navigateByUrl throws when the page that opens is not of the given type. The last three URLs
+  // match a show's routes, so they only reach the not-found page through the routes' guard (D53).
+  it.each([
+    '/unknown',
+    '/shows',
+    '/shows/add/more',
+    '/library/watching',
+    '/shows/99',
+    '/shows/tmdb',
+    '/shows/99/edit',
+  ])(
     'shows the not-found page at %s and keeps the URL in the address bar',
     async (url) => {
       await harness.navigateByUrl(url, PageNotFound);
@@ -68,6 +77,8 @@ describe('routes', () => {
   it.each<[string, Type<unknown>]>([
     ['/', Home],
     ['/shows/add', ShowEditor],
+    ['/shows/12', ShowPage],
+    ['/shows/tmdb/1399', ShowPage],
     ['/shows/12/edit', ShowEditor],
   ])('still opens the real page at %s', async (url, page) => {
     await harness.navigateByUrl(url, page);

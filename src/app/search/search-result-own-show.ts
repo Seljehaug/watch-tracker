@@ -37,7 +37,7 @@ import {SearchResultDetails} from './search-result-details';
       <div class="result-info">
         <div class="result-text">
           <h2 class="result-title">
-            <a [routerLink]="['/shows', show().id, 'edit']">{{ show().title }}</a>
+            <a [routerLink]="['/shows', show().id]">{{ show().title }}</a>
           </h2>
 
           @if (show().tmdbId; as tmdbId) {

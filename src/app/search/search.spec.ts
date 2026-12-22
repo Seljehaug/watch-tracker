@@ -73,9 +73,12 @@ describe('Search', () => {
   const status = () => root().querySelector('[role="status"]');
   const statusText = () => status()?.textContent?.trim();
   const tryAgainButton = () => root().querySelector<HTMLButtonElement>('[role="alert"] button');
-  // Only own shows link somewhere.
+  // Own shows link to their own page, TMDB's other shows to /shows/tmdb/.
   const yourMatches = () =>
-    Array.from(root().querySelectorAll('[role="list"] a'), (link) => link.textContent?.trim());
+    Array.from(
+      root().querySelectorAll('[role="list"] a:not([href^="/shows/tmdb/"])'),
+      (link) => link.textContent?.trim(),
+    );
 
   function answerYourList(shows: TrackedShow[]): void {
     httpTesting.expectOne('/api/shows').flush(shows);
