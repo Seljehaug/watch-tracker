@@ -18,10 +18,20 @@ const succession: TrackedShow = {
 // Succession as TMDB's details have it, with its services in Norway.
 const successionDetails: TmdbShowDetails = {
   tmdbId: 76331,
+  title: 'Succession',
+  type: 'Scripted',
+  voteAverage: 8.3,
+  voteCount: 2500,
   genres: ['Drama'],
   numberOfSeasons: 4,
   numberOfEpisodes: 39,
   status: 'Ended',
+  seasons: [
+    { number: 1, episodeCount: 10 },
+    { number: 2, episodeCount: 10 },
+    { number: 3, episodeCount: 9 },
+    { number: 4, episodeCount: 10 },
+  ],
   streamingServices: [
     { name: 'Strim', type: 'subscription' },
     { name: 'HBO Max', type: 'subscription' },

@@ -70,7 +70,8 @@ you're on only (D219). Step 9, the details endpoint's fields for the show page, 
 day, without the specials; not deployed yet. The same day four rounds of sketches settled the show
 page's images and layout, Your show's form, "Start watching" and the page's texts (D220–D223),
 "(optional)" left the app's forms (D224), and step 10's steps were agreed; steps 10 and 11 go to
-production together. Next: step 10a.
+production together. Step 10a, Angular's `TmdbShowDetails` with step 9's fields, is done the
+same day. Next: step 10b.
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
 is done: the app is live at `https://watch.cseljehaug.no` since 2026-11-11 (M2 A2–A5) and on
@@ -766,7 +767,9 @@ goal (D63): it should take as little time from Angular as possible.
   `/api/tmdb/shows?query=…`, which sends nothing while the query is empty, and
   `details(tmdbId)` on `/api/tmdb/shows/{tmdbId}`. The answers are typed by hand, as `ShowApi`'s
   are: `TmdbShow` (`tmdb-show.ts`), and `TmdbShowDetails` with TMDB's six statuses as
-  `TmdbShowStatus` and the services as `TmdbStreamingService` (`tmdb-show-details.ts`).
+  `TmdbShowStatus`, its seven types as `TmdbShowType`, the seasons as `TmdbSeason`, the last and
+  next episode to air as `TmdbEpisode` (an `EpisodeRef` with its date) and the services as
+  `TmdbStreamingService` (`tmdb-show-details.ts`). What the API leaves out as `null` is optional.
 - `tmdb-poster-loader.ts` (`src/app/tmdb/`, D185): `tmdbPosterLoader`, an `NgOptimizedImage`
   loader that asks for the smallest of TMDB's poster widths that is wide enough – `w185`
   without a width, never more than `w780` – and `provideTmdbPosterLoader()`, which gives a
@@ -2594,7 +2597,11 @@ demo for the CV (D205), on 2026-12-18. The rest, in this order (agreed 2026-12-2
       heading and "Updated 16 Dec" at its bottom (D221), "Start watching" (D222) and the texts
       (D223). The steps, agreed the same day, built by the developer, with tests by Claude where
       something can break unnoticed (D131):
-      - (a) `TmdbShowDetails` gets step 9's fields.
+      - [x] (a) `TmdbShowDetails` gets step 9's fields. Done 2026-12-22, written by Claude when
+        asked: optional where the API leaves out `null`; `type` as a union of TMDB's seven types,
+        as the status is; `TmdbEpisode` extends `EpisodeRef`, so TMDB's episodes and your
+        `lastWatched` go into the same functions. No new tests – a type (D131); the two specs that
+        build details by hand got the new fields. Lint, the build and 335 specs pass.
       - (b) The texts as pure functions, with tests: the next episode, hidden once its date has
         passed; what is left in the season you're on, or "You're caught up", from the seasons,
         `lastEpisodeToAir` and your episode (D218, D219); the score, hidden under 25 votes;

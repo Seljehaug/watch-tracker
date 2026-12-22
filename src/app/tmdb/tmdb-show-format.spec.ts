@@ -3,10 +3,15 @@ import { toSeasons, toServices, toYears } from './tmdb-show-format';
 
 const details = (changes: Partial<TmdbShowDetails> = {}): TmdbShowDetails => ({
   tmdbId: 1,
+  title: 'A show',
+  type: 'Scripted',
+  voteAverage: 0,
+  voteCount: 0,
   genres: [],
   numberOfSeasons: 1,
   numberOfEpisodes: 10,
   status: 'Ended',
+  seasons: [{ number: 1, episodeCount: 10 }],
   streamingServices: [],
   ...changes,
 });
