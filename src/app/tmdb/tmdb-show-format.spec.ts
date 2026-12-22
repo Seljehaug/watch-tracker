@@ -1,5 +1,12 @@
 import { TmdbShowDetails, TmdbShowStatus, TmdbStreamingService } from './tmdb-show-details';
-import { toSeasons, toServices, toYears } from './tmdb-show-format';
+import {
+  toNextEpisode,
+  toScore,
+  toSeasons,
+  toServiceItems,
+  toServices,
+  toYears,
+} from './tmdb-show-format';
 
 const details = (changes: Partial<TmdbShowDetails> = {}): TmdbShowDetails => ({
   tmdbId: 1,
@@ -77,5 +84,52 @@ describe('toServices', () => {
     expect(toServices(details({ streamingServices }))).toBe(
       'Netflix, NRK TV (free), Pluto TV (free), Max',
     );
+  });
+});
+
+describe('toNextEpisode', () => {
+  const today = '2026-12-27';
+
+  it.each<[string, string | undefined, boolean]>([
+    ['shows it on the day it airs', '2026-12-27', true],
+    ['hides it once the day has passed', '2026-12-26', false],
+    ['shows it when TMDB has no date', undefined, true],
+  ])('%s', (_, airDate, shown) => {
+    const nextEpisodeToAir = { season: 2, episode: 9, ...(airDate && { airDate }) };
+
+    expect(toNextEpisode(details({ nextEpisodeToAir }), today)).toEqual(
+      shown ? nextEpisodeToAir : undefined,
+    );
+  });
+});
+
+describe('toScore', () => {
+  it('hides the score under 50 votes', () => {
+    expect(toScore(details({ voteAverage: 8.5, voteCount: 49 }))).toBeUndefined();
+    expect(toScore(details({ voteAverage: 8.5, voteCount: 50 }))).toBeDefined();
+  });
+
+  // The space is a no-break space, so the number stays on one line.
+  it('shows one decimal and the votes with a space between thousands', () => {
+    expect(toScore(details({ voteAverage: 8, voteCount: 2345 }))).toEqual({
+      score: 'TMDB 8.0',
+      votes: '2 345 votes',
+    });
+  });
+});
+
+describe('toServiceItems', () => {
+  it("notes the free services and those with ads, not a subscription, in the API's order", () => {
+    const streamingServices: TmdbStreamingService[] = [
+      { name: 'Netflix', type: 'subscription' },
+      { name: 'NRK TV', type: 'free' },
+      { name: 'Pluto TV', type: 'ads' },
+    ];
+
+    expect(toServiceItems(details({ streamingServices }))).toEqual([
+      { name: 'Netflix', note: undefined },
+      { name: 'NRK TV', note: 'Free' },
+      { name: 'Pluto TV', note: 'With ads' },
+    ]);
   });
 });

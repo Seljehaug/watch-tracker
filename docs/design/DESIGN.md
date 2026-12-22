@@ -595,9 +595,11 @@ The not-found guard (D53) moves here from the edit route. The page has two parts
   out, so text never lies on a light picture.
   The facts are small, in two tones (D189, D214, D223): the next episode, "Next episode (S02 E09)
   airs Sun 27 Dec" – the episode in the text colour, the date muted, "season 2, episode 9" for
-  screen readers – hidden once the date has passed, as the details are cached for 6 hours (D211);
-  the genres; and TMDB's score – "TMDB 8.4" with its number of votes, from 1 to 10 with one
-  decimal, hidden under 25 votes. After that come About (the overview, ending with a "More on
+  screen readers – hidden once the date has passed, as the details are cached for 6 hours (D211),
+  and "Next episode (S02 E09)" alone when TMDB has no date (D225); the genres; and TMDB's score –
+  "TMDB 8.4" with its number of votes, from 1 to 10 with one decimal, hidden under 50 votes
+  (D225). The votes have a space between thousands, as in Norway ("2 345 votes"), where a comma
+  reads as a decimal. After that come About (the overview, ending with a "More on
   TMDB" link to the show on TMDB) and Seasons, with one row per season – the specials, season 0,
   left out – showing its episodes and year, and "You're at E07 of 10" on yours.
   - **Streaming in Norway** (D173, D214, D223): a list, one service per line, by name in the text
@@ -622,10 +624,11 @@ The not-found guard (D53) moves here from the edit route. The page has two parts
     they read as a pair. A manual show's title comes first, as an ordinary field across the
     width: in a row it would be too narrow. No "(optional)" (D224): empty fields mean Not
     started. No "Where I watch it" since D212.
-  - **What is left**, under the fields: the aired episodes left in the season you're on – the
-    season of the next episode to watch, so season 2 after the last episode of season 1 (D214,
-    D218, D219) – "3 episodes left in season 2", "1 episode left in season 2"; not how many in
-    all. When every aired episode is watched: a small check, "You're caught up" and, when TMDB
+  - **What is left**, under the fields: the episodes left in the season you're on – the season
+    of the next episode to watch, so season 2 after the last episode of season 1 (D214, D218,
+    D219) – aired or not (D226): "3 episodes left in season 2", "1 episode left in season 2";
+    not how many in all. When every aired episode is watched, even with more to come in the
+    season: a small check, "You're caught up" and, when TMDB
     has one, "Next episode (S02 E09) airs Sun 27 Dec" (D223), so the next episode is on the page
     twice, among the facts and here.
   - **Want to watch** without an episode (D222): a filled primary button, "Start watching" with

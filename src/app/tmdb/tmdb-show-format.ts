@@ -1,4 +1,4 @@
-import {TmdbShowDetails, TmdbShowStatus} from './tmdb-show-details';
+import {TmdbEpisode, TmdbShowDetails, TmdbShowStatus, TmdbStreamingService} from './tmdb-show-details';
 
 const RUNNING_STATUSES: readonly TmdbShowStatus[] = ['Returning Series', 'In Production'];
 
@@ -26,4 +26,46 @@ export function toServices(details?: TmdbShowDetails): string {
   return details.streamingServices
     .map((service) => (service.type === 'subscription' ? service.name : `${service.name} (free)`))
     .join(', ');
+}
+
+// The details are cached for hours, so an episode whose date has passed may have aired since.
+// One without a date is still shown. Dates are compared as 'yyyy-MM-dd' strings.
+export function toNextEpisode(details: TmdbShowDetails, today: string): TmdbEpisode | undefined {
+  const next = details.nextEpisodeToAir;
+  if (!next) return undefined;
+  if (next.airDate && next.airDate < today) return undefined;
+  return next;
+}
+
+export interface TmdbScore {
+  readonly score: string;
+  readonly votes: string;
+}
+
+// With fewer votes the average says little.
+const MIN_VOTES_FOR_SCORE = 50;
+
+export function toScore(details: TmdbShowDetails): TmdbScore | undefined {
+  if (details.voteCount < MIN_VOTES_FOR_SCORE) return undefined;
+  return {
+    score: `TMDB ${details.voteAverage.toFixed(1)}`,
+    // A space between thousands, as in Norway: a comma reads as a decimal there.
+    votes: `${details.voteCount.toLocaleString('nb-NO')} votes`,
+  };
+}
+
+export interface StreamingServiceItem {
+  readonly name: string;
+  readonly note?: string;
+}
+
+// A subscription, the usual case, needs no note.
+const SERVICE_NOTES: Record<TmdbStreamingService['type'], string | undefined> = {
+  subscription: undefined,
+  free: 'Free',
+  ads: 'With ads',
+};
+
+export function toServiceItems(details: TmdbShowDetails): StreamingServiceItem[] {
+  return details.streamingServices.map(({name, type}) => ({name, note: SERVICE_NOTES[type]}));
 }
