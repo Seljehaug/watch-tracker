@@ -7,12 +7,23 @@ namespace WatchTracker.Api.Tmdb;
 [ImmutableObject(true)]
 public sealed record TmdbShowDetailsModel(
     int TmdbId,
+    string Title,
+    string? OriginalTitle,
+    string? Overview,
+    string? PosterPath,
+    string? BackdropPath,
+    string Type,
+    double VoteAverage,
+    int VoteCount,
     string? FirstAirDate,
     IReadOnlyList<string> Genres,
     int NumberOfSeasons,
     int NumberOfEpisodes,
     string? LastAirDate,
     string Status,
+    IReadOnlyList<TmdbSeasonModel> Seasons,
+    TmdbEpisodeModel? LastEpisodeToAir,
+    TmdbEpisodeModel? NextEpisodeToAir,
     IReadOnlyList<StreamingService> StreamingServices)
 {
     public static TmdbShowDetailsModel MapFrom(TmdbShowDetails details)
@@ -30,12 +41,28 @@ public sealed record TmdbShowDetailsModel(
 
         return new(
             TmdbId: details.Id,
+            Title: details.Name,
+            OriginalTitle: details.OriginalName == details.Name ? null : details.OriginalName,
+            Overview: string.IsNullOrEmpty(details.Overview) ? null : details.Overview,
+            PosterPath: details.PosterPath,
+            BackdropPath: details.BackdropPath,
+            Type: details.Type,
+            VoteAverage: details.VoteAverage,
+            VoteCount: details.VoteCount,
             FirstAirDate: TmdbDates.OrNull(details.FirstAirDate),
             Genres: TmdbGenres.NamesFor(details.Genres.Select(genre => genre.Id)),
             NumberOfSeasons: details.NumberOfSeasons,
             NumberOfEpisodes: details.NumberOfEpisodes,
             LastAirDate: TmdbDates.OrNull(details.LastAirDate),
             Status: details.Status,
+            // Season 0 holds the specials, which the app leaves out. A season's episode count
+            // includes the episodes TMDB knows of that haven't aired yet.
+            Seasons: (details.Seasons ?? [])
+                .Where(season => season.SeasonNumber > 0)
+                .Select(season => new TmdbSeasonModel(season.SeasonNumber, season.EpisodeCount, TmdbDates.OrNull(season.AirDate)))
+                .ToList(),
+            LastEpisodeToAir: TmdbEpisodeModel.MapFrom(details.LastEpisodeToAir),
+            NextEpisodeToAir: TmdbEpisodeModel.MapFrom(details.NextEpisodeToAir),
             StreamingServices: WithoutAmazonDuplicates(services)
         );
     }
@@ -63,3 +90,14 @@ public sealed record TmdbShowDetailsModel(
 
 // Type is "subscription", "free" or "ads" (free with ads).
 public record StreamingService(string Name, string Type);
+
+public record TmdbSeasonModel(int Number, int EpisodeCount, string? AirDate);
+
+// An episode that has aired or airs next, numbered as the show's lastWatched is.
+public record TmdbEpisodeModel(int Season, int Episode, string? AirDate)
+{
+    public static TmdbEpisodeModel? MapFrom(TmdbEpisode? episode) =>
+        episode is null
+            ? null
+            : new TmdbEpisodeModel(episode.SeasonNumber, episode.EpisodeNumber, TmdbDates.OrNull(episode.AirDate));
+}

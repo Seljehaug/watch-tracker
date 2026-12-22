@@ -604,8 +604,11 @@ The not-found guard (D53) moves here from the edit route. The page has two parts
     TMDB, and the age rating, rarely set for Norway (D214).
 - **Your show** (shows in your list): everything you can change. That is the status, the last
   watched episode (the `NumberStepper`s), and for manual shows the title, plus "Delete show" – no
-  "Where I watch it" since D212. With it, what is left to watch, counting aired episodes only
-  (D214): "3 left in season 2  7 in all", or "You're caught up" with the next episode. Each field
+  "Where I watch it" since D212. With it, what is left to watch in the season you're on – the
+  season of the next episode to watch, so season 2 after the last episode of season 1 – counting
+  aired episodes only (D214, D218, D219): "3 left in season 2"; not how many in all. When every
+  aired episode is watched, "You're caught up", with the next episode and its date when TMDB has
+  one ("S02 E09 airs Sat 27 Dec"). Each field
   is saved on its own, with no Save or Cancel (D102); see below. **Open (D214):** its name –
   "Your show" says little, and "In your list" was sketched – and its form, with everything visible
   at once and nothing folded behind an "Edit"; and a "Start watching" button for Want to watch.

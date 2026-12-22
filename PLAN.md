@@ -63,8 +63,12 @@ with at most 40 calls a second to TMDB. It went to production the same day and w
 developer's request: the card shows its show's services in Norway from TMDB and no date, the
 API leaves out an Amazon Channel beside its own service, and JustWatch is credited under the
 cards (D217). Step 8 the same day: "Where I watch it" is gone from Angular, the API and the
-database (a migration drops the column). Neither is deployed yet; step 8 needs a `pg_dump`
-first. Next: the details endpoint grows for the show page (step 9).
+database (a migration drops the column). Both went to production the same day and were tried
+on the phone. On 2026-12-22 the developer's real calls showed that TMDB's episode counts
+include episodes not yet aired (D218), and what the show page shows is left became the season
+you're on only (D219). Step 9, the details endpoint's fields for the show page, is done the same
+day, without the specials; not deployed yet. Next: a round of sketches for the show page (step
+10).
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
 is done: the app is live at `https://watch.cseljehaug.no` since 2026-11-11 (M2 A2–A5) and on
@@ -1100,14 +1104,20 @@ goal (D63): it should take as little time from Angular as possible.
   `genre_ids`, in TMDB's order, from the fixed list of TMDB's 16 TV genres in
   `Tmdb/TmdbGenres.cs`, which leaves out an id it doesn't know (D189, D190). It also has `GET /api/tmdb/shows/{tmdbId:int}`, one
   show's details from `/3/tv/{id}` with `append_to_response=watch/providers` – one call – as a
-  `TmdbShowDetailsModel` (`Tmdb/TmdbShowDetailsModel.cs`): `tmdbId`, `firstAirDate` and
+  `TmdbShowDetailsModel` (`Tmdb/TmdbShowDetailsModel.cs`): `tmdbId`; for the show page (M3 step
+  9, D214) `title`, `originalTitle` only when it differs, `overview` (TMDB's `""` left out),
+  `posterPath`, `backdropPath`, TMDB's `type`, `voteAverage` (a `double`, as TMDB sends it) and
+  `voteCount`; `firstAirDate` and
   `genres` – TMDB's genre ids named through `TmdbGenres`, as in the search (D201) –
   `numberOfSeasons`, `numberOfEpisodes`, `lastAirDate` (left out when empty; TMDB's `""` becomes
   `null` through `Tmdb/TmdbDates.cs`'s `OrNull`, for all three dates), TMDB's `status` as it is ("Returning
   Series", "Ended" …), and `streamingServices`: Norway's (`results.NO`, a dictionary key, as
   `SnakeCaseLower` doesn't touch keys) `free`, `ads` and `flatrate` as `StreamingService`s,
   `{ name, type }` with `type` `free`, `ads` or `subscription`, in TMDB's `display_priority`
-  order across the lists, each once with its cheapest type, never rent or buy (D176).
+  order across the lists, each once with its cheapest type, never rent or buy (D176). Also
+  `seasons` – `{ number, episodeCount, airDate }` without season 0, the specials, the count
+  TMDB's, unaired episodes included (D218) – and `lastEpisodeToAir` and `nextEpisodeToAir` as
+  `{ season, episode, airDate }`, shaped as a show's `lastWatched`, left out when TMDB has none.
   `GetShowAsync` uses `GetAsync` and reads the status before the body: TMDB's `404` is `null`
   and the endpoint's `404`, any other failure throws, a `500` (D177). The endpoint gets the
   details through `HybridCache.GetOrCreateAsync` with the key `tmdb-show-{tmdbId}` (M3 step 6,
@@ -2518,9 +2528,8 @@ demo for the CV (D205), on 2026-12-18. The rest, in this order (agreed 2026-12-2
       the card asks for its TMDB id, not ours, and shows the services; a manual show asks for
       nothing; and a failed fetch leaves the line empty rather than breaking the card. Each was
       seen failing on its own bug in a copy – our id, no `@if` around the `@defer`, and
-      `value()` read on an error; lint and 336 specs pass. _Done 2026-12-21._ Not deployed yet:
-      the developer tries it on the phone first, where details the phone fetched before the
-      deploy may keep their old line for up to an hour (`Cache-Control`).
+      `value()` read on an error; lint and 336 specs pass. _Done 2026-12-21._ Deployed with
+      step 8 the same day (`70014c3`) and tried on the phone.
 - [x] 8. "Where I watch it" removed (D212): `service` out of `TrackedShow`, the form model, the
       editor and the card, and `streaming-service.ts` deleted; in the API, `Show.Service`, the
       models, the endpoints, the demo's shows and the services' half of `AngularListsTests`; and
@@ -2541,13 +2550,35 @@ demo for the CV (D205), on 2026-12-18. The rest, in this order (agreed 2026-12-2
       field out of `show-form-model.spec.ts` and `show-editor.spec.ts`; two calls of the tests'
       `NewShow` had passed `"apple-tv-plus"` as the status, now gone. 81 API tests and 335 specs
       pass, lint and the build too; checked in a copy with the migration before the developer
-      made it. The editor without the field wasn't looked at in a browser. Not deployed yet.
-- [ ] 9. The details endpoint gets the show page's fields (D214), from the same call to
+      made it. Deployed with step 7 the same day (`70014c3`): in `fly logs` the app applied
+      `RemoveShowService` at start and passed its health check a second later. Tried on the
+      phone – Search, Watching, Library and two saves of a show – with every request a `200`;
+      the editor without the field was first seen there. Adding a show (`POST`) wasn't tried.
+- [x] 9. The details endpoint gets the show page's fields (D214), from the same call to
       `/3/tv/{id}`: the title, the original title, the overview, both image paths, TMDB's type
       (for "Miniseries"), the score and its votes, the seasons without season 0 (number, episodes,
       first air date), and the last and next episode to air. A real call by the developer first,
       to see whether a season's episode count includes episodes not yet aired. The model stays
       `sealed` with `[ImmutableObject(true)]`, and new lists are `IReadOnlyList`s (D215).
+      _Progress from 2026-12-22:_ the developer's real calls, in "Try It!" on TMDB's API pages:
+      it does – a season's `episode_count` counts the episodes TMDB knows of, aired or not, and
+      so does `number_of_episodes` (D218). Then the developer chose to leave the specials out
+      for now: shown, they would be one field, but tracked they need another data model, as
+      `lastWatched` is one pointer, and TMDB's are often clips – 272 for Game of Thrones. Written
+      by Claude one piece at a time at the developer's request: `TmdbShowDetails` reads the new
+      fields, and `TmdbShowDetailsModel` sends `title`, `originalTitle` only when it differs,
+      `overview` (`""` left out), both image paths, `type`, `voteAverage` and `voteCount`,
+      `seasons` without season 0, and `lastEpisodeToAir` and `nextEpisodeToAir` as `{ season,
+      episode, airDate }`. Checked first with the developer's real answer for Dexter:
+      Resurrection in a copy. Tests by Claude in `TmdbEndpointsTests`: the show page's fields
+      (Dexter), the original title when it differs (Squid Game), and a show not aired yet with
+      everything TMDB lacks left out; the two older tests that compared the whole object now
+      check their own parts, services and genres. Each new one was seen failing on its own bug
+      in a copy – season 0 kept, no original title ever, `""` sent as the overview; 83 pass. A
+      show now takes about 0.9–1.3 KB of JSON in the cache, so its 10 MB holds about 7,500–11,500
+      shows, about 40 MB in memory when full, still D211's estimate of 10,000. Angular's
+      `TmdbShowDetails` gets the fields in step 10, where they are used. _Done 2026-12-22._ Not
+      deployed yet.
 - [ ] 10. The show page (D101, D214): `/shows/:showId` and `/shows/tmdb/:tmdbId` (sent on to
       `/shows/:showId` when the show is already in the list), the show's part, Streaming in Norway
       with the JustWatch credit (D173), and Your show, `NgOptimizedImage` for the poster and
@@ -2916,6 +2947,8 @@ reversed, mark it as superseded instead of deleting it.
 | D215 | 2026-12-21 | The cache as built (M3 step 6; amends D211's memory estimate): `HybridCache` from `Microsoft.Extensions.Caching.Hybrid`, in memory only, with `Expiration` of 6 hours as the default entry options – which sets the memory's lifetime too; without it, 5 minutes. The details endpoint keeps the mapped `TmdbShowDetailsModel` under `tmdb-show-{tmdbId}` through `GetOrCreateAsync`, whose factory gets its own cancellation token. A `404` is kept for the 6 hours as `null`, the developer's choice. The model is `sealed` with `[ImmutableObject(true)]`, and its lists are `IReadOnlyList`s. `AddMemoryCache` caps the cache at 10 MB, counted by `HybridCache` as each answer's size in JSON, the developer's choice. Both packages at 10.11.1, not 11.x. | Measured by Claude in a test program. `HybridCache` keeps a `null` from the factory – one call for two asks – and never an exception. It counts a show as about 340 bytes of JSON, but a type it can't share it holds in a pooled buffer: about 17 KB a show, 165 MB for 20,000, against about 1.3 KB when it keeps the object itself. It trusts the attribute only on a sealed type (checked), and `IReadOnlyList` keeps code from changing a list every user shares. Keeping the `404` needs no code, and an id TMDB lacks doesn't appear within hours, as the app takes its ids from TMDB's own search; not keeping it would need an exception for "not found". Without a cap, a script with a few demo accounts (300 calls a minute each) could go through all of TMDB's ids in a couple of hours and fill the 512 MB machine; 10 MB is about 30,000 shows today and about 40 MB in memory, and when it is full the least recently used are dropped and TMDB is asked as before. With the factory's own token, when several wait for one show and the first leaves, the others still get it (checked). 11.x pulls .NET 11's `Microsoft.Extensions.*` into a .NET 10 app. |
 | D216 | 2026-12-21 | TMDB's `HttpClient` as built (M3 step 6, D211): `AddResilienceHandler("tmdb", …)` from `Microsoft.Extensions.Http.Resilience`, not `AddStandardResilienceHandler()`. Outermost a retry on `429` only – `MaxRetryAttempts = 3` and `ShouldRetryAfterHeader = true`, the defaults written out after the developer asked where the comment's numbers came from – then a `FixedWindowRateLimiter` of 40 calls a second for the whole app, with a queue of 400. `HttpClient.Timeout` stays at 10 seconds and covers it all. Polly's log lines at `Warning`. | Checked in a test program: a `429` with `Retry-After: 1` is tried again after a second, one without after about 2 seconds, and a `500` not at all; after three tries a `429` passes through, a `500` from the API. A `Retry-After: 30` ends at 10 seconds, as `HttpClient.Timeout` wraps the handler. 100 calls at once took 1.2 seconds through the limiter, which is built once for the app. The standard handler brings a 10-second try and a 30-second total of its own, which would fight `HttpClient.Timeout`. A `500` isn't tried again: a TMDB under strain gets no more calls, and the page's "Try again" shows at once. The retry outside the limiter makes every try wait for its turn. 40 is the low end of TMDB's 40–50 a second; a fixed window, as in D208, can let up to 80 through around a window's edge, and the retry covers a `429` then. At 40 a second the 400th in line waits the whole 10 seconds, so a longer line would only time out. Polly logs every call at `Information`; at `Warning` only a retry or a failure is logged, without the address or the query (checked). |
 | D217 | 2026-12-21 | The card's meta line (M3 step 7; amends D212 and DESIGN.md), chosen by the developer after seeing piece 1: no date on the card – the streaming services have the line to themselves, and where the date goes on the show page ("Last watched 16 Dec") is settled in step 10's sketches. One line, cut at the end with an ellipsis, not two. The API leaves out a service bought inside Amazon Prime Video ("Apple TV Amazon Channel", "Sky Showtime Amazon Channel") when the service itself is listed, comparing names without spaces or case, and keeps one that stands alone ("MGM Plus Amazon Channel"). | Measured by Claude in the in-app browser with Norway's services for 52 popular shows, at the card's real widths and font: as built in piece 1, 15 lines were cut at 375px, 13 at 412px and 21 on the desktop's four columns; without the duplicates 10, 6 and 18; without the date as well 5, 4 and 7; and with two lines 3 everywhere – the lists of 5–7 services, which two lines don't hold either – while every card would grow by a line to stay as tall as the others (D149). Severance's "Apple TV, Apple TV Amazon Channel" read as Apple TV twice. An Amazon Channel has the same shows as its service, billed through Amazon; JustWatch, TMDB's source, counts it as a service of its own. One alone is the only way to the shows in Norway, so leaving every channel out would say "Not streaming in Norway" of a show on MGM+. The list's order on Watching already says which show was touched last. The fix is in the API, so Search loses the duplicates too. |
+| D218 | 2026-12-22 | TMDB's episode counts include episodes not yet aired (M3 step 9, from the developer's real calls). So the aired episodes of a season come from `last_episode_to_air`: all of a season before it, up to its episode in its own season, none after it. A season's `episode_count` stays its length, for the season rollover in step 11 – after E10 of a ten-episode season comes the next season's E01 – and "3 left in season 2  7 in all" (D214) counts aired episodes only. Season 0, the specials, is left out everywhere. | Dexter: Resurrection (259909) on 2026-12-22: season 2 has `episode_count` 10, `last_episode_to_air` is S02 E08 on 2026-12-20 and `next_episode_to_air` S02 E09 on 2026-12-27, and `number_of_episodes` is 20 – both seasons' ten. Game of Thrones (1399): `episode_count` 272 for "Specials", season 0, while `number_of_episodes` is 73, seasons 1–8 only; `next_episode_to_air` is `null` for an ended show, and `type` is "Scripted" ("Miniseries" is another value). Counting `episode_count` as aired would say two episodes are left that can't be watched yet. The details are cached for 6 hours (D211), so `last_episode_to_air` can lag an episode that aired a few hours ago; a `next_episode_to_air` whose date has passed can count as aired, as D214 already hides its date then. |
+| D219 | 2026-12-22 | What is left to watch on the show page (amends D214 and D218), agreed with the developer: Your show counts the aired episodes left in the season you're on – the season of the next episode to watch, so after S01 E10 of ten it is season 2 ("10 left in season 2"), and season 1 before you start – and no longer how many are left in all. When every aired episode is watched: "You're caught up", with the next episode and its date when TMDB has one ("S02 E09 airs Sat 27 Dec"), else alone. The next episode and its date stay among the show's facts (D214). | The developer doubted "in all", as a show may have a season planned but not made. Under D218 such a season counts no aired episodes, so that alone wouldn't make it wrong, but "in all" is seldom needed: for a show on air it is usually the season's number, and when you are seasons behind, the Seasons list ("You're at E07 of 10") shows what is left season by season. One number less is a shorter line and less to go wrong on TMDB's messier long-running shows. The season of the next episode to watch is the one you open next; the season you last watched would say "0 left" after its last episode. Step 9's data is unchanged: the seasons with their lengths, and the last and next episode to air. |
 
 ## 7. Open questions
 

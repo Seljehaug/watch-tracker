@@ -196,19 +196,82 @@ public class TmdbEndpointsTests : IClassFixture<ApiFactory>, IAsyncLifetime
 
         var json = await client.GetStringAsync("/api/tmdb/shows/112306", TestContext.Current.CancellationToken);
 
+        var show = JsonNode.Parse(json)!;
+        AssertJsonEquals("""["Comedy", "Talk"]""", show["genres"]!.ToJsonString());
+        AssertJsonEquals("""
+            [
+              { "name": "Netflix", "type": "subscription" },
+              { "name": "TV 2 Play", "type": "ads" },
+              { "name": "NRK TV", "type": "free" },
+              { "name": "Strim", "type": "subscription" }
+            ]
+            """, show["streamingServices"]!.ToJsonString());
+    }
+
+    // The show page's fields from the same call, TMDB's names become the API's: the specials,
+    // season 0, are left out, and an original title the same as the title too.
+    [Fact]
+    public async Task GetShow_ReturnsWhatTheShowPageNeeds()
+    {
+        factory.Tmdb.ResponseJson = """
+            {
+              "id": 259909, "name": "Dexter: Resurrection", "original_name": "Dexter: Resurrection",
+              "overview": "Dexter Morgan chases a missing Harrison to New York City.",
+              "poster_path": "/o2Oyi3boT100bY5kCP4MBiTeetO.jpg", "backdrop_path": "/vcpj6rRDS93ImHCLPY8bwBuFGjR.jpg",
+              "type": "Scripted", "vote_average": 8.542, "vote_count": 840,
+              "first_air_date": "2025-07-13", "last_air_date": "2026-12-20", "status": "Returning Series",
+              "genres": [{ "id": 80, "name": "Crime" }, { "id": 18, "name": "Drama" }],
+              "number_of_seasons": 2, "number_of_episodes": 20,
+              "seasons": [
+                { "air_date": "2026-02-17", "episode_count": 3, "name": "Specials", "season_number": 0 },
+                { "air_date": "2025-07-13", "episode_count": 10, "name": "Season 1", "season_number": 1 },
+                { "air_date": "2026-11-01", "episode_count": 10, "name": "Season 2", "season_number": 2 }
+              ],
+              "last_episode_to_air": { "name": "Rule Number One", "air_date": "2026-12-20", "episode_number": 8, "season_number": 2 },
+              "next_episode_to_air": { "name": "Credit Where Credit is Due", "air_date": "2026-12-27", "episode_number": 9, "season_number": 2 },
+              "watch/providers": {
+                "results": { "NO": { "flatrate": [{ "provider_name": "SkyShowtime", "display_priority": 5 }] } }
+              }
+            }
+            """;
+        var client = await factory.CreateLoggedInClientAsync();
+
+        var json = await client.GetStringAsync("/api/tmdb/shows/259909", TestContext.Current.CancellationToken);
+
         AssertJsonEquals("""
             {
-              "tmdbId": 112306, "firstAirDate": "2019-01-04", "genres": ["Comedy", "Talk"],
-              "numberOfSeasons": 4, "numberOfEpisodes": 17,
-              "lastAirDate": "2026-10-30", "status": "Returning Series",
-              "streamingServices": [
-                { "name": "Netflix", "type": "subscription" },
-                { "name": "TV 2 Play", "type": "ads" },
-                { "name": "NRK TV", "type": "free" },
-                { "name": "Strim", "type": "subscription" }
-              ]
+              "tmdbId": 259909, "title": "Dexter: Resurrection",
+              "overview": "Dexter Morgan chases a missing Harrison to New York City.",
+              "posterPath": "/o2Oyi3boT100bY5kCP4MBiTeetO.jpg", "backdropPath": "/vcpj6rRDS93ImHCLPY8bwBuFGjR.jpg",
+              "type": "Scripted", "voteAverage": 8.542, "voteCount": 840,
+              "firstAirDate": "2025-07-13", "lastAirDate": "2026-12-20", "status": "Returning Series",
+              "genres": ["Crime", "Drama"], "numberOfSeasons": 2, "numberOfEpisodes": 20,
+              "seasons": [
+                { "number": 1, "episodeCount": 10, "airDate": "2025-07-13" },
+                { "number": 2, "episodeCount": 10, "airDate": "2026-11-01" }
+              ],
+              "lastEpisodeToAir": { "season": 2, "episode": 8, "airDate": "2026-12-20" },
+              "nextEpisodeToAir": { "season": 2, "episode": 9, "airDate": "2026-12-27" },
+              "streamingServices": [{ "name": "SkyShowtime", "type": "subscription" }]
             }
             """, json);
+    }
+
+    // The show page shows the original title under the English one when it differs.
+    [Fact]
+    public async Task GetShow_ReturnsTheOriginalTitle_WhenItDiffers()
+    {
+        factory.Tmdb.ResponseJson = """
+            {
+              "id": 93405, "name": "Squid Game", "original_name": "오징어 게임", "type": "Scripted",
+              "genres": [], "status": "Ended", "watch/providers": { "results": {} }
+            }
+            """;
+        var client = await factory.CreateLoggedInClientAsync();
+
+        var json = await client.GetStringAsync("/api/tmdb/shows/93405", TestContext.Current.CancellationToken);
+
+        Assert.Equal("오징어 게임", JsonNode.Parse(json)!["originalTitle"]?.GetValue<string>());
     }
 
     // Every search result fetches its show's details; one seen again within the hour comes from the
@@ -227,15 +290,20 @@ public class TmdbEndpointsTests : IClassFixture<ApiFactory>, IAsyncLifetime
         Assert.Equal(TimeSpan.FromHours(1), cacheControl?.MaxAge);
     }
 
-    // A show not streaming in Norway gets an empty list, not an error, and one that hasn't aired
-    // has no first or last air date.
+    // A show not streaming in Norway gets an empty list, not an error. One that hasn't aired has no
+    // dates, overview, images or episodes, and what TMDB sends as "" or null is left out.
     [Fact]
-    public async Task GetShow_WithoutServicesInNorway_ReturnsAnEmptyList()
+    public async Task GetShow_NotAiredYet_LeavesOutWhatTmdbLacks()
     {
         factory.Tmdb.ResponseJson = """
             {
-              "id": 300001, "first_air_date": "", "genres": [], "number_of_seasons": 1, "number_of_episodes": 0,
+              "id": 300001, "name": "Untitled Severance Spin-off", "original_name": "Untitled Severance Spin-off",
+              "overview": "", "poster_path": null, "backdrop_path": null, "type": "Scripted",
+              "vote_average": 0.0, "vote_count": 0,
+              "first_air_date": "", "genres": [], "number_of_seasons": 1, "number_of_episodes": 0,
               "last_air_date": "", "status": "Planned",
+              "seasons": [{ "air_date": null, "episode_count": 0, "name": "Season 1", "season_number": 1 }],
+              "last_episode_to_air": null, "next_episode_to_air": null,
               "watch/providers": {
                 "results": { "SE": { "flatrate": [{ "provider_name": "SVT Play", "display_priority": 2 }] } }
               }
@@ -246,7 +314,11 @@ public class TmdbEndpointsTests : IClassFixture<ApiFactory>, IAsyncLifetime
         var json = await client.GetStringAsync("/api/tmdb/shows/300001", TestContext.Current.CancellationToken);
 
         AssertJsonEquals("""
-            { "tmdbId": 300001, "genres": [], "numberOfSeasons": 1, "numberOfEpisodes": 0, "status": "Planned", "streamingServices": [] }
+            {
+              "tmdbId": 300001, "title": "Untitled Severance Spin-off", "type": "Scripted",
+              "voteAverage": 0, "voteCount": 0, "genres": [], "numberOfSeasons": 1, "numberOfEpisodes": 0,
+              "status": "Planned", "seasons": [{ "number": 1, "episodeCount": 0 }], "streamingServices": []
+            }
             """, json);
     }
 

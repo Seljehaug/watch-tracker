@@ -59,14 +59,29 @@ public record TmdbSearchResult(
 
 public record TmdbShowDetails(
     int Id,
+    string Name,
+    string OriginalName,
+    string? Overview,
+    string? PosterPath,
+    string? BackdropPath,
+    string Type,
+    double VoteAverage,
+    int VoteCount,
     string? FirstAirDate,
     List<TmdbGenre> Genres,
     int NumberOfSeasons,
     int NumberOfEpisodes,
     string Status,
     string? LastAirDate,
+    List<TmdbSeason>? Seasons,
+    TmdbEpisode? LastEpisodeToAir,
+    TmdbEpisode? NextEpisodeToAir,
     [property: JsonPropertyName("watch/providers")] TmdbWatchProviders WatchProviders
 );
+
+public record TmdbSeason(int SeasonNumber, int EpisodeCount, string? AirDate);
+
+public record TmdbEpisode(int SeasonNumber, int EpisodeNumber, string? AirDate);
 
 // TMDB sends each genre's name too, but the app names them from its own list, as in the search.
 public record TmdbGenre(int Id);
