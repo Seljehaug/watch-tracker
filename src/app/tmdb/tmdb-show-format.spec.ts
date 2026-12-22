@@ -1,5 +1,6 @@
 import { TmdbShowDetails, TmdbShowStatus, TmdbStreamingService } from './tmdb-show-details';
 import {
+  toAirCountry,
   toNextEpisode,
   toScore,
   toSeasons,
@@ -131,5 +132,17 @@ describe('toServiceItems', () => {
       { name: 'NRK TV', note: 'Free' },
       { name: 'Pluto TV', note: 'With ads' },
     ]);
+  });
+});
+
+describe('toAirCountry', () => {
+  it.each<[string, string | undefined, string]>([
+    ['"the" before the US', 'US', 'in the US'],
+    ['the short name', 'GB', 'in the UK'],
+    ['a name without "the"', 'KR', 'in South Korea'],
+    ["nothing for Norway, whose dates they are", 'NO', ''],
+    ['nothing for a service the same everywhere', undefined, ''],
+  ])('%s', (_, networkCountry, text) => {
+    expect(toAirCountry(details({ ...(networkCountry && { networkCountry }) }))).toBe(text);
   });
 });

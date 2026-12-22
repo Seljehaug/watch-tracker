@@ -69,3 +69,21 @@ const SERVICE_NOTES: Record<TmdbStreamingService['type'], string | undefined> = 
 export function toServiceItems(details: TmdbShowDetails): StreamingServiceItem[] {
   return details.streamingServices.map(({name, type}) => ({name, note: SERVICE_NOTES[type]}));
 }
+
+const COUNTRY_NAMES = new Intl.DisplayNames(['en'], {type: 'region', style: 'short'});
+
+// The countries whose English name takes "the": in the plural, islands, republics and emirates.
+// "in the US", "in the Netherlands", "in the Faroe Islands".
+const NAMES_WITH_THE = new Set([
+  'US', 'GB', 'NL', 'PH', 'AE', 'DO', 'CF', 'BS', 'GM', 'MV', 'SC', 'KM',
+  'FO', 'AX', 'IM', 'KY', 'FK', 'VG', 'VI', 'TC', 'CK', 'MH', 'MP', 'SB',
+]);
+
+// Where the next episode's date is from: "in the US". Empty for Norway, as the date is then our
+// own, and for a channel that is the same everywhere, as Netflix.
+export function toAirCountry(details: TmdbShowDetails): string {
+  const code = details.networkCountry;
+  if (!code || code === 'NO') return '';
+  const name = COUNTRY_NAMES.of(code) ?? code;
+  return NAMES_WITH_THE.has(code) ? `in the ${name}` : `in ${name}`;
+}

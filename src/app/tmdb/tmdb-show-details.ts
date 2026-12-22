@@ -19,6 +19,9 @@ export interface TmdbShowDetails {
   readonly seasons: TmdbSeason[];
   readonly lastEpisodeToAir?: TmdbEpisode;
   readonly nextEpisodeToAir?: TmdbEpisode;
+  // The country code of the show's first channel ("US"), as its air dates are that country's.
+  // Left out when the channel is the same everywhere, as Netflix.
+  readonly networkCountry?: string;
   readonly streamingServices: TmdbStreamingService[];
 }
 

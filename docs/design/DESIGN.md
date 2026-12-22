@@ -601,7 +601,10 @@ The not-found guard (D53) moves here from the edit route. The page has two parts
   The facts are small, in two tones (D189, D214, D223): the next episode, "Next episode (S02 E09)
   airs Sun 27 Dec" – the episode in the text colour, the date muted, "season 2, episode 9" for
   screen readers – hidden once the date has passed, as the details are cached for 6 hours (D211),
-  and "Next episode (S02 E09)" alone when TMDB has no date (D225); the genres; and TMDB's score –
+  and "Next episode (S02 E09)" alone when TMDB has no date (D225). The date is the network's, so
+  it says where: "airs Sun 27 Dec in the US", from the first network's country in English short
+  names, and nothing for Norway or a network TMDB gives no country, as Netflix (D229). Then the
+  genres, in the text colour; and TMDB's score –
   "TMDB 8.4" with its number of votes, from 1 to 10 with one decimal, hidden under 50 votes
   (D225). The votes have a space between thousands, as in Norway ("2 345 votes"), where a comma
   reads as a decimal. After that come About (the overview, ending with a "More on

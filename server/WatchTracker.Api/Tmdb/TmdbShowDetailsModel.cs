@@ -24,6 +24,7 @@ public sealed record TmdbShowDetailsModel(
     IReadOnlyList<TmdbSeasonModel> Seasons,
     TmdbEpisodeModel? LastEpisodeToAir,
     TmdbEpisodeModel? NextEpisodeToAir,
+    string? NetworkCountry,
     IReadOnlyList<StreamingService> StreamingServices)
 {
     public static TmdbShowDetailsModel MapFrom(TmdbShowDetails details)
@@ -63,6 +64,9 @@ public sealed record TmdbShowDetailsModel(
                 .ToList(),
             LastEpisodeToAir: TmdbEpisodeModel.MapFrom(details.LastEpisodeToAir),
             NextEpisodeToAir: TmdbEpisodeModel.MapFrom(details.NextEpisodeToAir),
+            // The country code of the show's first channel, whose schedule TMDB's air dates follow;
+            // null when the channel is the same everywhere, as Netflix.
+            NetworkCountry: details.Networks?.FirstOrDefault()?.OriginCountry is { Length: > 0 } country ? country : null,
             StreamingServices: WithoutAmazonDuplicates(services)
         );
     }

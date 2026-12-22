@@ -76,12 +76,17 @@ public record TmdbShowDetails(
     List<TmdbSeason>? Seasons,
     TmdbEpisode? LastEpisodeToAir,
     TmdbEpisode? NextEpisodeToAir,
+    List<TmdbNetwork>? Networks,
     [property: JsonPropertyName("watch/providers")] TmdbWatchProviders WatchProviders
 );
 
 public record TmdbSeason(int SeasonNumber, int EpisodeCount, string? AirDate);
 
 public record TmdbEpisode(int SeasonNumber, int EpisodeNumber, string? AirDate);
+
+// A channel or streaming service the show is on, TMDB's "network". OriginCountry is its country
+// code ("US"), or "" when it is the same everywhere, as Netflix.
+public record TmdbNetwork(string? OriginCountry);
 
 // TMDB sends each genre's name too, but the app names them from its own list, as in the search.
 public record TmdbGenre(int Id);

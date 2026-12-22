@@ -1,27 +1,78 @@
-import {Component, computed, ElementRef, inject, input, viewChild} from '@angular/core';
+import {Component, computed, ElementRef, inject, input, LOCALE_ID, viewChild} from '@angular/core';
 import {HttpErrorResponse} from '@angular/common/http';
+import {DatePipe, formatDate, NgOptimizedImage} from '@angular/common';
 import {RouterLink} from '@angular/router';
 import {ShowStore} from '../show-store';
 import {ShowListEmpty} from '../show-list-empty/show-list-empty';
 import {TmdbApi} from '../../tmdb/tmdb-api';
+import {provideTmdbPosterLoader} from '../../tmdb/tmdb-poster-loader';
+import {toAirCountry, toNextEpisode, toScore, toSeasons, toYears} from '../../tmdb/tmdb-show-format';
+import {toSeasonAndEpisode, toSpokenSeasonAndEpisode} from '../progress-pipe';
 import {toOptionalNumber} from '../../shared/to-optional-number';
 
 @Component({
-  imports: [RouterLink, ShowListEmpty],
+  imports: [DatePipe, NgOptimizedImage, RouterLink, ShowListEmpty],
   selector: 'app-show-page',
+  providers: [provideTmdbPosterLoader()],
   styles: `
-    .title-placeholder {
+    .placeholder-bar {
       display: inline-block;
       vertical-align: middle;
-      width: min(16rem, 70%);
-      height: var(--font-size-big);
+      height: 1em;
       border-radius: 999px;
       background: var(--color-placeholder);
+    }
+
+    .title-placeholder {
+      width: min(16rem, 70%);
+    }
+
+    .years-placeholder {
+      width: 6rem;
+    }
+
+    .fact-placeholder {
+      width: 9rem;
     }
 
     .original-title {
       font-size: var(--font-size-small);
       color: var(--color-text-muted);
+    }
+
+    .hero {
+      display: flex;
+      gap: var(--spacing-1);
+      margin-top: var(--spacing-1);
+    }
+
+    .poster {
+      position: relative;
+      flex: none;
+      width: 6rem;
+      aspect-ratio: 2 / 3;
+      overflow: hidden;
+      border-radius: var(--border-radius);
+      background: var(--color-placeholder);
+
+      img {
+        object-fit: cover;
+      }
+    }
+
+    .summary {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-half);
+      min-width: 0;
+      font-size: var(--font-size-small);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: var(--spacing-half);
     }
 
     .page-message {
@@ -38,13 +89,62 @@ import {toOptionalNumber} from '../../shared/to-optional-number';
       @if (title(); as title) {
         {{ title }}
       } @else {
-        <span class="title-placeholder" aria-hidden="true"></span>
+        <span class="placeholder-bar title-placeholder" aria-hidden="true"></span>
         <span class="visually-hidden">Loading…</span>
       }
     </h1>
 
     @if (originalTitle(); as originalTitle) {
       <p class="original-title">{{ originalTitle }}</p>
+    }
+
+    @if (showsHero()) {
+      <div class="hero">
+        <div class="poster">
+          @if (posterPath(); as path) {
+            <img [ngSrc]="path" fill sizes="6rem" priority alt="" />
+          }
+        </div>
+
+        <div class="summary">
+          @if (details(); as details) {
+            @if (years() || seasons()) {
+              <p class="meta">
+                <time [dateTime]="details.firstAirDate">{{ years() }}</time>
+                @if (seasons(); as seasons) {
+                  {{ ' ' }}<span class="text-muted">{{ seasons }}</span>
+                }
+                @if (isMiniseries()) {
+                  {{ ' ' }}<span class="text-muted">Miniseries</span>
+                }
+              </p>
+            }
+
+            @if (nextEpisode(); as next) {
+              <p class="meta">
+                <span>Next episode (<span aria-hidden="true">{{ next.shown }}</span><span class="visually-hidden">{{ next.spoken }}</span>)</span>
+                @if (next.airDate; as airDate) {
+                  {{ ' ' }}<span class="text-muted">airs <time [dateTime]="airDate">{{ airDate | date: 'EEE d MMM' }}</time> {{ next.country }}</span>
+                }
+              </p>
+            }
+
+            @if (genreLine(); as genres) {
+              <p>{{ genres }}</p>
+            }
+
+            @if (score(); as score) {
+              <p class="meta">
+                <span>{{ score.score }}</span>{{ ' ' }}<span class="text-muted">{{ score.votes }}</span>
+              </p>
+            }
+          } @else {
+            <p aria-hidden="true"><span class="placeholder-bar years-placeholder"></span></p>
+            <p aria-hidden="true"><span class="placeholder-bar fact-placeholder"></span></p>
+            <p aria-hidden="true"><span class="placeholder-bar fact-placeholder"></span></p>
+          }
+        </div>
+      </div>
     }
 
     @if (show()) {
@@ -100,6 +200,10 @@ export class ShowPage {
 
   protected readonly detailsResource = this.tmdbApi.details(this.detailsTmdbId);
 
+  protected readonly details = computed(() =>
+    this.detailsResource.hasValue() ? this.detailsResource.value() : undefined
+  );
+
   protected readonly notFound = computed(() => {
     const error = this.detailsResource.error();
     return error instanceof HttpErrorResponse && error.status === 404;
@@ -109,15 +213,49 @@ export class ShowPage {
   protected readonly title = computed(() => {
     const show = this.show();
     if (show) return show.title;
-    if (this.detailsResource.hasValue()) return this.detailsResource.value().title;
+    const details = this.details();
+    if (details) return details.title;
     if (this.notFound()) return 'Show not found';
     if (this.detailsResource.error()) return "Couldn't load the show";
     return undefined;
   });
 
-  protected readonly originalTitle = computed(() =>
-    this.detailsResource.hasValue() ? this.detailsResource.value().originalTitle : undefined,
+  protected readonly originalTitle = computed(() => this.details()?.originalTitle);
+
+  // A show added by hand has no images and no TMDB parts; after a failure the error stands there.
+  protected readonly showsHero = computed(
+    () => this.detailsTmdbId() !== undefined && !this.detailsResource.error(),
   );
+
+  // Own show has the poster available immediately, for a TMDB show we must wait for the details
+  protected readonly posterPath = computed(
+    () => this.show()?.posterPath ?? this.details()?.posterPath
+  );
+
+  protected readonly years = computed(() => toYears(this.details()?.firstAirDate, this.details()));
+  protected readonly seasons = computed(() => toSeasons(this.details()));
+  protected readonly isMiniseries = computed(() => this.details()?.type === 'Miniseries');
+  protected readonly genreLine = computed(() => this.details()?.genres.join(', ') ?? '');
+
+  // Written is the same format as TMDB writes its dates.
+  private readonly today = formatDate(new Date(), 'yyyy-MM-dd', inject(LOCALE_ID));
+
+  protected readonly nextEpisode = computed(() => {
+    const details = this.details();
+    const next = details && toNextEpisode(details, this.today);
+    if (!next) return undefined;
+    return {
+      shown: toSeasonAndEpisode(next),
+      spoken: toSpokenSeasonAndEpisode(next),
+      airDate: next.airDate,
+      country: toAirCountry(details),
+    };
+  });
+
+  protected readonly score = computed(() => {
+    const details = this.details();
+    return details && toScore(details);
+  });
 
   protected tryAgain(): void {
     this.detailsResource.reload();

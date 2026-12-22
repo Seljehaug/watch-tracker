@@ -14,6 +14,7 @@ const squidGame: TrackedShow = {
   title: 'Squid Game',
   status: 'watching',
   tmdbId: 93405,
+  posterPath: '/squid-game.jpg',
   addedAt: '2026-10-01T00:00:00+00:00',
   updatedAt: '2026-10-01T00:00:00+00:00',
 };
@@ -102,6 +103,14 @@ describe('ShowPage', () => {
     expect(root().textContent).toContain('오징어 게임');
   });
 
+  // On a phone the poster is the largest picture on the page, so it doesn't wait for TMDB.
+  it("shows your show's stored poster before TMDB answers", async () => {
+    await open('/shows/12');
+
+    expect(root().querySelector('img')?.getAttribute('src')).toContain('/squid-game.jpg');
+    await answer(93405, details());
+  });
+
   it("keeps your show's title when TMDB fails, with the error under it", async () => {
     await open('/shows/12');
     await fail(93405, 500, 'Internal Server Error');
@@ -142,5 +151,57 @@ describe('ShowPage', () => {
     await fail(1399, 404, 'Not Found');
 
     expect(headingText()).toBe('Show not found');
+  });
+
+  describe('the next episode', () => {
+    // Only Date, so the router's and the requests' timers still run.
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-22T12:00:00Z'));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    });
+
+    const nextEpisodeLine = () =>
+      Array.from(root().querySelectorAll('p')).find((line) =>
+        line.textContent?.includes('Next episode'),
+      );
+
+    // What a screen reader reads: the text without what is aria-hidden.
+    function spokenText(element: Element | undefined): string | undefined {
+      const copy = element?.cloneNode(true) as HTMLElement | undefined;
+      copy?.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
+      return copy?.textContent?.replace(/\s+/g, ' ').trim();
+    }
+
+    it('is read out in words, with its date and where it airs then', async () => {
+      await open('/shows/tmdb/1399');
+      await answer(
+        1399,
+        details({
+          nextEpisodeToAir: { season: 2, episode: 9, airDate: '2026-12-27' },
+          networkCountry: 'US',
+        }),
+      );
+
+      expect(spokenText(nextEpisodeLine())).toBe(
+        'Next episode (season 2, episode 9) airs Sun 27 Dec in the US',
+      );
+    });
+
+    // The day turns at midnight where you are. In Norway UTC's date, from toISOString(), is
+    // still yesterday until 01:00, or 02:00 in summer.
+    it('is hidden once its day has passed where you are', async () => {
+      vi.stubEnv('TZ', 'Europe/Oslo');
+      vi.setSystemTime(new Date('2026-12-27T23:30:00Z'));
+
+      await open('/shows/tmdb/1399');
+      await answer(1399, details({ nextEpisodeToAir: { season: 2, episode: 9, airDate: '2026-12-27' } }));
+
+      expect(nextEpisodeLine()).toBeUndefined();
+    });
   });
 });

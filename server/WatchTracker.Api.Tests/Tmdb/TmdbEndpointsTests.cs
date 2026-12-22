@@ -229,6 +229,7 @@ public class TmdbEndpointsTests : IClassFixture<ApiFactory>, IAsyncLifetime
               ],
               "last_episode_to_air": { "name": "Rule Number One", "air_date": "2026-12-20", "episode_number": 8, "season_number": 2 },
               "next_episode_to_air": { "name": "Credit Where Credit is Due", "air_date": "2026-12-27", "episode_number": 9, "season_number": 2 },
+              "networks": [{ "id": 6631, "name": "Paramount+ with Showtime", "origin_country": "US" }],
               "watch/providers": {
                 "results": { "NO": { "flatrate": [{ "provider_name": "SkyShowtime", "display_priority": 5 }] } }
               }
@@ -252,6 +253,7 @@ public class TmdbEndpointsTests : IClassFixture<ApiFactory>, IAsyncLifetime
               ],
               "lastEpisodeToAir": { "season": 2, "episode": 8, "airDate": "2026-12-20" },
               "nextEpisodeToAir": { "season": 2, "episode": 9, "airDate": "2026-12-27" },
+              "networkCountry": "US",
               "streamingServices": [{ "name": "SkyShowtime", "type": "subscription" }]
             }
             """, json);
@@ -291,7 +293,8 @@ public class TmdbEndpointsTests : IClassFixture<ApiFactory>, IAsyncLifetime
     }
 
     // A show not streaming in Norway gets an empty list, not an error. One that hasn't aired has no
-    // dates, overview, images or episodes, and what TMDB sends as "" or null is left out.
+    // dates, overview, images or episodes, and what TMDB sends as "" or null is left out – a
+    // network's country too, as Netflix's is "".
     [Fact]
     public async Task GetShow_NotAiredYet_LeavesOutWhatTmdbLacks()
     {
@@ -304,6 +307,7 @@ public class TmdbEndpointsTests : IClassFixture<ApiFactory>, IAsyncLifetime
               "last_air_date": "", "status": "Planned",
               "seasons": [{ "air_date": null, "episode_count": 0, "name": "Season 1", "season_number": 1 }],
               "last_episode_to_air": null, "next_episode_to_air": null,
+              "networks": [{ "id": 213, "name": "Netflix", "origin_country": "" }],
               "watch/providers": {
                 "results": { "SE": { "flatrate": [{ "provider_name": "SVT Play", "display_priority": 2 }] } }
               }
