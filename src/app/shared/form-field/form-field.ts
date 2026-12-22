@@ -16,12 +16,7 @@ import {FormFieldErrors} from './form-field-errors/form-field-errors';
   `,
   template: `
     <div class="form-field">
-      <label [for]="fieldId" [class.label-secondary]="labelSecondary()">
-        {{ label() }}
-        @if (optional()) {
-          <span class="text-muted">(optional)</span>
-        }
-      </label>
+      <label [for]="fieldId" [class.label-secondary]="labelSecondary()">{{ label() }}</label>
 
       <ng-content></ng-content>
 
@@ -39,7 +34,6 @@ export class FormFieldWrapper {
   // Inputs
   readonly label = input.required<string>();
   readonly labelSecondary = input(false, { transform: booleanAttribute });
-  readonly optional = input(false, { transform: booleanAttribute });
   readonly hint = input<string>();
   readonly showErrors = input.required<boolean>();
   readonly errorsRenderedExternally = input(false, { transform: booleanAttribute });

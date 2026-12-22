@@ -71,7 +71,7 @@ import {AlertError} from '../../shared/alert-error/alert-error';
         </app-form-field>
 
         <fieldset class="last-watched-episode">
-          <legend>Last watched episode <span class="text-muted">(optional)</span></legend>
+          <legend>Last watched episode</legend>
 
           <div class="season-and-episode-steppers">
             <app-form-field
