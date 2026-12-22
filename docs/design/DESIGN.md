@@ -661,6 +661,17 @@ right column stays in view (`position: sticky`). Three columns at 768px left the
 A manual show has no images and no TMDB parts. It says "Added manually, not linked to TMDB", with
 no link: "Find on TMDB" is in LATER (D213).
 
+**While TMDB answers, and when it fails (D228):** a show in your list shows its title, its stored
+poster and Your show at once, and TMDB's parts as placeholders (`--color-placeholder`,
+`aria-hidden`, "Loading…" for screen readers); when TMDB fails, Watching's error stands in their
+place – "Couldn't load the show's details", "Check your connection and try again." and an
+outlined "Try again", in `role="alert"` – and Your show keeps working. A TMDB show not in your
+list has only its id: the `<h1>` is a grey bar as tall as the title's text, with "Loading…"
+visually hidden; a failure makes it "Couldn't load the show", with the sentence and "Try again"
+under it; a `404` makes it "Show not found", with the not-found page's sentence and "Search for a
+show". The page keeps one `<h1>` element through every state, as App focuses it before TMDB
+answers, and "Try again" focuses it as the button goes.
+
 **Saving in Your show (D102):**
 
 - A select saves as soon as an option is picked.

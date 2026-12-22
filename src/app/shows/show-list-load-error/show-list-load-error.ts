@@ -27,7 +27,6 @@ export class ShowListLoadError {
   private readonly showStore = inject(ShowStore);
   private readonly document = inject(DOCUMENT);
 
-  // The button goes away while the list loads, and focus would go with it.
   protected tryAgain(): void {
     this.showStore.load();
     this.document.querySelector<HTMLElement>('main h1')?.focus();

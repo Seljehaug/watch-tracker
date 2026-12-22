@@ -14,9 +14,11 @@ export class TmdbApi {
     });
   }
 
-  details(tmdbId: Signal<number>) {
+  details(tmdbId: Signal<number | undefined>) {
     return httpResource<TmdbShowDetails>(() => {
-      return { url: `/api/tmdb/shows/${tmdbId()}` };
+      const id = tmdbId();
+      if (!id) return undefined; // A show added by hand has none
+      return { url: `/api/tmdb/shows/${id}` };
     });
   }
 }

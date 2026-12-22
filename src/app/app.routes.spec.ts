@@ -82,6 +82,9 @@ describe('routes', () => {
     ['/shows/12/edit', ShowEditor],
   ])('still opens the real page at %s', async (url, page) => {
     await harness.navigateByUrl(url, page);
+
+    // The show page asks TMDB for its show, which its own spec answers.
+    httpTesting.match((request) => request.url.startsWith('/api/tmdb/'));
   });
 
   it('opens Library on Want to watch at /library', async () => {

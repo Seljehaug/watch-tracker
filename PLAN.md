@@ -228,8 +228,7 @@ goal (D63): it should take as little time from Angular as possible.
   `shows/add` and
   `shows/:showId/edit` → `ShowEditor`, which gets the id through component input binding (D38),
   `shows/tmdb/:tmdbId` and `shows/:showId` → `ShowPage` (`src/app/shows/show-page/`, M3 step
-  10c; for now only the title of a show in your list, else "Show", and the title "Show - Watch
-  Tracker"); both pages read the id through `toOptionalNumber` (`src/app/shared/`), which keeps
+  10c and d; the title "Show - Watch Tracker" for now); both pages read the id through `toOptionalNumber` (`src/app/shared/`), which keeps
   an absent id `undefined`, where Angular's `numberAttribute` makes it `NaN`,
   and `**` last → `PageNotFound` (the router takes the first match). `login` must stay above the
   parent: the parent's `**` matches `/login` too, and the guard would send it to itself without
@@ -780,7 +779,8 @@ goal (D63): it should take as little time from Angular as possible.
 - `TmdbApi` (`src/app/tmdb/tmdb-api.ts`, `@Service()`, D181): the API's TMDB endpoints as
   `httpResource`s, as a page reads them rather than writes – `search(query)` on
   `/api/tmdb/shows?query=…`, which sends nothing while the query is empty, and
-  `details(tmdbId)` on `/api/tmdb/shows/{tmdbId}`. The answers are typed by hand, as `ShowApi`'s
+  `details(tmdbId)` on `/api/tmdb/shows/{tmdbId}`, which sends nothing without an id (a show
+  added by hand). The answers are typed by hand, as `ShowApi`'s
   are: `TmdbShow` (`tmdb-show.ts`), and `TmdbShowDetails` with TMDB's six statuses as
   `TmdbShowStatus`, its seven types as `TmdbShowType`, the seasons as `TmdbSeason`, the last and
   next episode to air as `TmdbEpisode` (an `EpisodeRef` with its date) and the services as
@@ -2680,6 +2680,20 @@ demo for the CV (D205), on 2026-12-18. The rest, in this order (agreed 2026-12-2
         `NgOptimizedImage` – the backdrop with widths of its own in the loader – then the facts,
         About with "More on TMDB", and Seasons with "You're at E05 of 10". A manual show says
         "Added manually, not linked to TMDB".
+        _Progress from 2026-12-22:_ built in bits, written by Claude and reviewed by the
+        developer, who writes what is new to learn. Bit 1, the data, the title and the states
+        (D228): `TmdbApi.details` sends nothing without an id; `ShowPage` asks for your show's
+        own TMDB id, or the address's, and keeps one `<h1>` for every state – your show's title
+        at once, a TMDB show's when it comes, a grey bar with hidden "Loading…" before, "Couldn't
+        load the show" or "Show not found" – with the original title under it; a TMDB failure
+        on your show is Watching's error in `ShowListEmpty`. Tests by Claude in
+        `show-page.spec.ts` (6, each seen failing on its own bug in a copy): no request for a
+        show added by hand, your show's own TMDB id and the original title, your title kept with
+        the error under it, focus kept on the heading as the title comes, "Try again" asking
+        again with focus on the heading, and a `404` as not found; `app.routes.spec.ts` sets the
+        page's TMDB request aside. 365 specs, lint and the build pass. Seen in the in-app
+        browser: Squid Game with 오징어 게임, the bar while TMDB answered and "Show not found" for
+        an id it lacks, and Silo asking for its own id.
       - (e) Streaming in Norway: the list, the credit, and the sentence when no service has the
         show.
       - (f) Your show: the rows, "Start watching", what is left, the date and "Delete show" with
@@ -3067,6 +3081,7 @@ reversed, mark it as superseded instead of deleting it.
 | D225 | 2026-12-22 | TMDB's score is hidden under 50 votes, not 25, and a next episode without a date is shown without "airs …": "Next episode (S02 E09)" alone (M3 step 10b; amends D214, D223 and DESIGN.md), the developer's choices. The votes have a space between thousands, as in Norway: "2 345 votes", a no-break space. | With few votes the average moves with each one, so 50 asks a little more before the page shows a number as TMDB's verdict. TMDB knowing the next episode says the show goes on, even before its date is set; only a date that has passed hides it, as the details are cached for 6 hours (D211). The UI is English (D13), but its readers are Norwegian, who read "2,345" as a decimal; a space is read the same in both, and the score keeps its point, as "8,4" would be Norwegian in an English sentence. |
 | D226 | 2026-12-22 | What is left counts the whole season you're on, aired or not (M3 step 10b; amends D218, D219, D221 and DESIGN.md), the developer's choice after reading `toEpisodesLeft`: at S02 E05 of a ten-episode season with eight aired, "5 episodes left in season 2". "You're caught up", with the next episode, still comes once every aired episode is watched, even with more to come in the season. A season's `episodeCount` that is lower than its last aired episode gives way to it. | "3 episodes left in season 2" for the aired ones only read as the season ending after three, which the developer found misleading. Counting the whole season for caught up too would say "2 episodes left" when none can be watched, and after a season's last episode "8 episodes left in season 3" for a season not aired yet, so caught up keeps to the aired ones (D218). Accepted: "5 left" when only 3 can be watched today, and the line goes from "3 episodes left" to caught up between E07 and E08; the next episode's date under caught up says more is coming. A gap in TMDB's episode numbers can put the last aired episode past its season's count, and "0" or "-1 episodes left" while not caught up would look broken – a guard Claude added, not seen in real data. Rejected: both numbers ("3 episodes left in season 2, 2 more to come"), longer while a season airs, and keeping the aired ones only (D219). |
 | D227 | 2026-12-22 | A TMDB address for a show in your list sends on to the show's own address without `replaceUrl` (M3 step 10c; amends D101 and DESIGN.md, which said "with `replaceUrl`"): `tmdbShowGuard` returns a plain `UrlTree`, and Angular's router replaces the TMDB address itself where it is in the history. An id that isn't a whole number from 1 gets the not-found page, and a list that failed to load sends to Home with the address kept, as for the show's own address (D53, D110). Adding from the page (step 10f) still navigates with `replaceUrl`, as the TMDB address is then the current entry. | Read in Angular's router: a guard's redirect gets `replaceUrl` when the navigation it ends had it – the app's first navigation always has – or came from Back or Forward, and the redirect's own options win. So a bookmark or a reload replaces the TMDB address, as does Back to it, and after an in-app link the TMDB address never entered the history, as the address bar changes only at the end. A `replaceUrl` in the guard would replace the page the link came from, and Back would skip it; the guard's spec checks Back. Tried in the in-app browser: `/shows/tmdb/125988` opened directly became `/shows/105`, and Back went to the page before. Home on a failed list, not the TMDB page: the show may be in your list, and adding it again would make a second one. |
+| D228 | 2026-12-22 | What the show page shows while TMDB answers and when it fails (M3 step 10d), chosen by the developer. A show in your list shows what it has at once – its title, its stored poster and Your show – with TMDB's parts as placeholders in `--color-placeholder`, `aria-hidden`, and "Loading…" for screen readers; when TMDB fails, Watching's error (`ShowListEmpty`, `alert-circle`, "Couldn't load the show's details", "Check your connection and try again.", an outlined "Try again", `role="alert"`) stands in their place, and Your show keeps working. A TMDB show not in your list knows only its id: the `<h1>` is a grey bar as tall as the title's text, with "Loading…" visually hidden; a failure makes it "Couldn't load the show", with the sentence and "Try again" under it; a `404` makes it "Show not found", with the not-found page's sentence and "Search for a show". One `<h1>` element for every state, and "Try again" focuses it as the button goes. | Your show needs nothing from TMDB, so making it wait would hold up what the page is mostly opened for. App focuses the page's `<h1>` right after the navigation, before TMDB answers, so a heading that changed element with the state would take the focus with it (checked in `show-page.spec.ts`). The placeholders and the error are the ones Watching and Search already have. Rejected: the whole page waiting for TMDB, and "Loading…" as the heading's visible text, big text that flashes on a fast answer. |
 
 ## 7. Open questions
 
