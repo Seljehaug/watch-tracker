@@ -37,7 +37,7 @@ public sealed record TmdbShowDetailsModel(
             .Concat(WithType(norway?.Flatrate, "subscription"))
             .OrderBy(service => service.Provider.DisplayPriority)
             .DistinctBy(service => service.Provider.ProviderName)
-            .Select(service => new StreamingService(service.Provider.ProviderName, service.Type))
+            .Select(service => new StreamingService(service.Provider.ProviderName, service.Type, service.Provider.LogoPath))
             .ToList();
 
         return new(
@@ -92,8 +92,8 @@ public sealed record TmdbShowDetailsModel(
     private static string Comparable(string name) => name.Replace(" ", "").ToLowerInvariant();
 }
 
-// Type is "subscription", "free" or "ads" (free with ads).
-public record StreamingService(string Name, string Type);
+// Type is "subscription", "free" or "ads" (free with ads). LogoPath is TMDB's image of the service.
+public record StreamingService(string Name, string Type, string? LogoPath);
 
 public record TmdbSeasonModel(int Number, int EpisodeCount, string? AirDate);
 

@@ -100,4 +100,4 @@ public record TmdbCountryProviders(
     List<TmdbProvider>? Ads
 );
 
-public record TmdbProvider(string ProviderName, int DisplayPriority);
+public record TmdbProvider(string ProviderName, int DisplayPriority, string? LogoPath);

@@ -5,15 +5,23 @@ import {RouterLink} from '@angular/router';
 import {ShowStore} from '../show-store';
 import {ShowListEmpty} from '../show-list-empty/show-list-empty';
 import {SvgIcon} from '../../shared/svg-icon/svg-icon';
+import {JustWatchCredit} from '../../tmdb/justwatch-credit';
 import {TmdbApi} from '../../tmdb/tmdb-api';
 import {provideTmdbPosterLoader} from '../../tmdb/tmdb-poster-loader';
-import {toAirCountry, toNextEpisode, toScore, toSeasons, toYears} from '../../tmdb/tmdb-show-format';
+import {
+  toAirCountry,
+  toNextEpisode,
+  toScore,
+  toSeasons,
+  toServiceItems,
+  toYears,
+} from '../../tmdb/tmdb-show-format';
 import {toSeasonAndEpisode, toSpokenSeasonAndEpisode} from '../progress-pipe';
 import {toOptionalNumber} from '../../shared/to-optional-number';
 import {Title} from '@angular/platform-browser';
 
 @Component({
-  imports: [DatePipe, NgOptimizedImage, RouterLink, ShowListEmpty, SvgIcon],
+  imports: [DatePipe, JustWatchCredit, NgOptimizedImage, RouterLink, ShowListEmpty, SvgIcon],
   selector: 'app-show-page',
   providers: [provideTmdbPosterLoader()],
   styles: `
@@ -85,6 +93,38 @@ import {Title} from '@angular/platform-browser';
         margin-bottom: var(--spacing-half);
         font-size: var(--font-size-medium);
       }
+    }
+
+    .services {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-half);
+      list-style: none;
+    }
+
+    .service {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-half);
+    }
+
+    .service-logo {
+      flex: none;
+      width: var(--icon-size-big);
+      height: var(--icon-size-big);
+      overflow: hidden;
+      border-radius: calc(var(--border-radius) * 0.75);
+      background: var(--color-placeholder);
+
+      img {
+        width: 100%;
+        height: 100%;
+      }
+    }
+
+    app-justwatch-credit {
+      margin-top: var(--spacing-half);
+      text-align: start;
     }
 
     .tmdb-link {
@@ -201,6 +241,33 @@ import {Title} from '@angular/platform-browser';
 
     @if (details(); as details) {
       <section class="show-section">
+        <h2 [class.visually-hidden]="serviceItems().length === 0">Streaming in Norway</h2>
+        @if (serviceItems().length > 0) {
+          <!-- role="list": Safari and VoiceOver drop list semantics when list-style is none. -->
+          <ul class="services" role="list">
+            @for (service of serviceItems(); track service.name) {
+              <li class="service">
+                <span class="service-logo">
+                  @if (service.logoPath; as logoPath) {
+                    <img [ngSrc]="logoPath" width="24" height="24" alt="" />
+                  }
+                </span>
+                <span class="meta">
+                  <span>{{ service.name }}</span>
+                  @if (service.note; as note) {
+                    {{ ' ' }}<span class="text-muted">{{ note }}</span>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p>Not available to stream in Norway right now.</p>
+        }
+        <app-justwatch-credit />
+      </section>
+
+      <section class="show-section">
         <h2>About</h2>
         @if (details.overview; as overview) {
           <p>{{ overview }}</p>
@@ -313,7 +380,11 @@ export class ShowPage {
     return undefined;
   });
 
-  protected readonly originalTitle = computed(() => this.details()?.originalTitle);
+  // Your show's title may be the original one already, as "Vikingane" for TMDB's "Norsemen".
+  protected readonly originalTitle = computed(() => {
+    const originalTitle = this.details()?.originalTitle;
+    return originalTitle !== this.title() ? originalTitle : undefined;
+  });
 
   // A show added manually has no images and no TMDB parts; after a failure the error stands there.
   protected readonly showsHero = computed(
@@ -348,6 +419,11 @@ export class ShowPage {
   protected readonly score = computed(() => {
     const details = this.details();
     return details && toScore(details);
+  });
+
+  protected readonly serviceItems = computed(() => {
+    const details = this.details();
+    return details ? toServiceItems(details) : [];
   });
 
   protected readonly tmdbUrl = computed(() => `https://www.themoviedb.org/tv/${this.details()?.tmdbId}`);

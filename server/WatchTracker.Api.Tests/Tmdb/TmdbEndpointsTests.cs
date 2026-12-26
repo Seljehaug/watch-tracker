@@ -231,7 +231,7 @@ public class TmdbEndpointsTests : IClassFixture<ApiFactory>, IAsyncLifetime
               "next_episode_to_air": { "name": "Credit Where Credit is Due", "air_date": "2026-12-27", "episode_number": 9, "season_number": 2 },
               "networks": [{ "id": 6631, "name": "Paramount+ with Showtime", "origin_country": "US" }],
               "watch/providers": {
-                "results": { "NO": { "flatrate": [{ "provider_name": "SkyShowtime", "display_priority": 5 }] } }
+                "results": { "NO": { "flatrate": [{ "provider_name": "SkyShowtime", "display_priority": 5, "logo_path": "/skyshowtime-logo.png" }] } }
               }
             }
             """;
@@ -254,7 +254,7 @@ public class TmdbEndpointsTests : IClassFixture<ApiFactory>, IAsyncLifetime
               "lastEpisodeToAir": { "season": 2, "episode": 8, "airDate": "2026-12-20" },
               "nextEpisodeToAir": { "season": 2, "episode": 9, "airDate": "2026-12-27" },
               "networkCountry": "US",
-              "streamingServices": [{ "name": "SkyShowtime", "type": "subscription" }]
+              "streamingServices": [{ "name": "SkyShowtime", "type": "subscription", "logoPath": "/skyshowtime-logo.png" }]
             }
             """, json);
     }

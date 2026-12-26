@@ -613,8 +613,9 @@ The not-found guard (D53) moves here from the edit route. The page has two parts
   left out – showing its episodes and year ("No episodes yet" for a season TMDB has only
   announced), and "You've watched 7 of 10" on yours, in the accent (D231). A season opens to its
   episodes in step 12 (D232).
-  - **Streaming in Norway** (D173, D214, D223): a list, one service per line, by name in the text
-    colour, with "Free" or "With ads" muted after it and nothing after a subscription, the usual
+  - **Streaming in Norway** (D173, D214, D223): a list, one service per line, TMDB's logo first
+    (24px, `--icon-size-big`, rounded, `alt=""`, a grey square where there is none, D233), then the
+    name in the text colour, with "Free" or "With ads" muted after it and nothing after a subscription, the usual
     case. Text, not chips: pills are the app's statuses and things to press. Under it JustWatch's
     credit in Search's sentence (`JustWatchCredit`), which TMDB requires. When no service has the
     show, the heading would say the same twice, so it is visually hidden and one sentence stands
@@ -947,8 +948,9 @@ share the same attributes, so a new icon must follow them too:
   icon sits, not on the icon. If icons on accent buttons should be heavier, the button sets it
   (e.g. a `--icon-stroke-width` custom property the icon reads, default 2.2) – decide in M1.
 
-Always `aria-hidden="true"`; the button or link carries the label. No emoji, no streaming-service
-logos – services are plain text.
+Always `aria-hidden="true"`; the button or link carries the label. No emoji. Streaming services are
+plain text on the card and in Search; only the show page's Streaming in Norway shows TMDB's logo
+before each name (D233).
 
 Sizes come from a fixed scale (D23) instead of the original mockups' 16–26px values:
 

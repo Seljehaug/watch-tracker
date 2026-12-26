@@ -57,6 +57,7 @@ export function toScore(details: TmdbShowDetails): TmdbScore | undefined {
 export interface StreamingServiceItem {
   readonly name: string;
   readonly note?: string;
+  readonly logoPath?: string;
 }
 
 // A subscription, the usual case, needs no note.
@@ -67,7 +68,11 @@ const SERVICE_NOTES: Record<TmdbStreamingService['type'], string | undefined> = 
 };
 
 export function toServiceItems(details: TmdbShowDetails): StreamingServiceItem[] {
-  return details.streamingServices.map(({name, type}) => ({name, note: SERVICE_NOTES[type]}));
+  return details.streamingServices.map(({name, type, logoPath}) => ({
+    name,
+    note: SERVICE_NOTES[type],
+    logoPath,
+  }));
 }
 
 const COUNTRY_NAMES = new Intl.DisplayNames(['en'], {type: 'region', style: 'short'});

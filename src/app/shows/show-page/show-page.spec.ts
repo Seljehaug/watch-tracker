@@ -21,6 +21,15 @@ const squidGame: TrackedShow = {
   updatedAt: '2026-10-01T00:00:00+00:00',
 };
 
+const vikingane: TrackedShow = {
+  id: 14,
+  title: 'Vikingane',
+  status: 'watching',
+  tmdbId: 68126,
+  addedAt: '2026-10-01T00:00:00+00:00',
+  updatedAt: '2026-10-01T00:00:00+00:00',
+};
+
 const addedManually: TrackedShow = {
   id: 13,
   title: 'Hjemme hos oss',
@@ -81,7 +90,7 @@ describe('ShowPage', () => {
     TestBed.inject(AuthStore);
     httpTesting.expectOne('/api/auth/user').flush({ email: 'test@example.com' });
     TestBed.inject(ShowStore);
-    httpTesting.expectOne('/api/shows').flush([squidGame, addedManually]);
+    httpTesting.expectOne('/api/shows').flush([squidGame, addedManually, vikingane]);
 
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl(url, ShowPage);
@@ -113,6 +122,13 @@ describe('ShowPage', () => {
   });
 
   // On a phone the poster is the largest picture on the page, so it doesn't wait for TMDB.
+  it("doesn't repeat your show's title when it is TMDB's original title", async () => {
+    await open('/shows/14');
+    await answer(68126, details({ title: 'Norsemen', originalTitle: 'Vikingane' }));
+
+    expect(root().querySelector('.original-title')).toBeNull();
+  });
+
   it("shows your show's stored poster before TMDB answers", async () => {
     await open('/shows/12');
 
@@ -140,6 +156,35 @@ describe('ShowPage', () => {
     expect(heading()).toBe(loadingHeading);
     expect(headingText()).toBe('Game of Thrones');
     expect(document.activeElement).toBe(loadingHeading);
+  });
+
+  it('lists the services in Norway, with Free or With ads after the name', async () => {
+    await open('/shows/tmdb/1399');
+    await answer(
+      1399,
+      details({
+        streamingServices: [
+          { name: 'Netflix', type: 'subscription' },
+          { name: 'NRK TV', type: 'free' },
+          { name: 'Pluto TV', type: 'ads' },
+        ],
+      }),
+    );
+
+    const services = Array.from(root().querySelectorAll('.services li'), (item) => spokenText(item));
+    expect(services).toEqual(['Netflix', 'NRK TV Free', 'Pluto TV With ads']);
+  });
+
+  // The heading would say the same as the sentence, so it is hidden but not gone.
+  it('says so when no service in Norway has the show, keeping the heading for screen readers', async () => {
+    await open('/shows/tmdb/1399');
+    await answer(1399, details({ streamingServices: [] }));
+
+    const heading = Array.from(root().querySelectorAll('h2')).find(
+      (h2) => h2.textContent?.trim() === 'Streaming in Norway',
+    );
+    expect(heading).toBeDefined();
+    expect(root().textContent).toContain('Not available to stream in Norway right now.');
   });
 
   it('marks the season you are on with how far you are', async () => {

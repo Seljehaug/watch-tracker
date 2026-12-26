@@ -82,7 +82,8 @@ through loading, failure and not found (D228); the poster beside the years, "Min
 next episode, the genres and the score; and the next episode's date says which country it is true
 for, the first network's, "airs Sun 27 Dec in the US" (D229). On 2026-12-26 the tab got the
 show's name (bit 1b, by the developer), and About and Seasons came (bit 4), "More on TMDB" opening
-in a new tab (D230), and a show added by hand got its line (bit 5). Next: the backdrop (bit 3).
+in a new tab (D230), and a show added by hand got its line (bit 5). Streaming in Norway (10e) is
+done the same day. Next: Your show (10f), then the backdrop (bit 3) with the columns (10g).
 Not deployed: steps 10 and 11 go together.
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
@@ -2757,8 +2758,24 @@ demo for the CV (D205), on 2026-12-18. The rest, in this order (agreed 2026-12-2
         title, small and muted as the original title, with no link (D213). No test: a line you
         see the first time you open such a show (D131). 375 specs, lint and the build pass;
         seen at 375px with a show added by hand on a local demo account.
-      - (e) Streaming in Norway: the list, the credit, and the sentence when no service has the
-        show.
+      - [x] (e) Streaming in Norway: the list, the credit, and the sentence when no service has
+        the show. Done 2026-12-26, written by Claude and reviewed by the developer, before bit 3:
+        the backdrop's place depends on the columns, so bit 3 goes with (g), after (f). Under
+        the facts and before About until Your show comes: a list (`role="list"`), a service per
+        line with `toServiceItems`' "Free" or "With ads" muted after it, `JustWatchCredit` under
+        it at the left; with no service the heading is visually hidden and "Not available to
+        stream in Norway right now." stands in its place. Seen in the browser, Vikingane – stored
+        under its Norwegian title, "Norsemen" on TMDB – showed "Vikingane" twice, so the
+        original title now shows only when it differs from the page's title. Tests by Claude:
+        the services as read out (the space before "Free"), the sentence with the heading kept,
+        and the original title not repeated; each seen failing on its own bug. 378 specs, lint
+        and the build pass. Then each service got TMDB's logo before its name, 24px
+        (`--icon-size-big`), chosen by the developer from a trial in the page at 24 and 32px
+        (D233): the API sends `logoPath` with each service (`TmdbProvider`, `StreamingService`;
+        `TmdbEndpointsTests`' show page test sends one, seen failing without it, 83 pass), and
+        the page shows it through `NgOptimizedImage` with the poster loader, whose `w92` covers
+        a 24px logo at 2x; a grey square stands in where TMDB has none. The card and Search keep
+        their text. No new Angular test: a picture seen at once (D131).
       - (f) Your show: the rows, "Start watching", what is left, the date and "Delete show" with
         the existing dialog; and for a show not in your list the two buttons with text, the page
         sent on to the show's own address after adding (`replaceUrl`).
@@ -3156,6 +3173,7 @@ reversed, mark it as superseded instead of deleting it.
 | D230 | 2026-12-26 | "More on TMDB" opens TMDB's page for the show in a new tab (M3 step 10d), the developer's choice: `target="_blank"` with `rel="noopener"`, the new `external` icon after it, and "(opens in a new tab)" for screen readers. | TMDB's page is somewhere else to read more, and the show page should still be there to come back to. A new tab that opens without warning surprises people, screen readers especially, so the link says so in both ways. The icon follows DESIGN's icon rules (24×24 grid, stroke 2.2, `aria-hidden`). |
 | D231 | 2026-12-26 | Your season's row in Seasons says "You've watched 5 of 10" (M3 step 10d; amends D214 and DESIGN.md, which had "You're at E07 of 10"), the developer's choice: the same words on screen and read out, in the accent. | The developer found "You're at E05 of 10" stiff and suggested "You're on episode 5 out of 10". `lastWatched` is the last episode watched, so "You're on episode 5" could read as watching it now, with 6 the next; "You've watched 5 of 10" says what the app knows. With words on screen, screen readers need no text of their own. Rejected: "You're on episode 5 of 10" and "Episode 5 of 10", which doesn't say whether 5 is watched. |
 | D232 | 2026-12-26 | A season in Seasons opens to its episodes – each one's title and air date, perhaps its score – fetched from the API when it is opened, which caches TMDB's season as it does the details (M3 step 12, after step 11), the developer's wish. | A list of seasons without their episodes felt half done to the developer. TMDB's details call sends the seasons only; each season's episodes are a call of their own (`/3/tv/{id}/season/{n}`), so fetching them when a row is opened costs one call per season looked at, cached. A step of its own after step 11, so steps 10 and 11 reach production no later. Appending every season to the details call was not chosen: long shows would make each cached show many times larger. |
+| D233 | 2026-12-26 | Streaming in Norway on the show page shows each service's logo before its name (M3 step 10e; amends D188's "no logos" and DESIGN.md for the show page), chosen by the developer from a trial in the real page at 375px: TMDB's `logo_path` from the same call, 24px (`--icon-size-big`) with rounded corners, decorative (`alt=""`), and a grey square where TMDB has none. The card and Search keep the services as text. | A logo is recognised before the name is read – Netflix's red N, Strim's yellow square – and the show page has a line per service with room for one, where the card and Search have one line for several. D188 had left logos as an idea for the show page. TMDB's logos are dark or plain squares, so they sat quietly on the dark page in the trial; at 32px they drew the eye more and made the list taller. The poster loader's smallest width, `w92`, is one of TMDB's logo widths too and covers a 24px logo at 2x, so logos need no loader of their own. |
 
 ## 7. Open questions
 

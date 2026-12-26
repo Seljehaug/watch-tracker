@@ -57,4 +57,6 @@ export interface TmdbEpisode extends EpisodeRef {
 export interface TmdbStreamingService {
   readonly name: string;
   readonly type: 'subscription' | 'free' | 'ads';
+  // TMDB's image of the service, shown on the show page only.
+  readonly logoPath?: string;
 }
