@@ -37,7 +37,8 @@ import {Title} from '@angular/platform-browser';
       width: 9rem;
     }
 
-    .original-title {
+    .original-title,
+    .added-manually {
       font-size: var(--font-size-small);
       color: var(--color-text-muted);
     }
@@ -143,6 +144,10 @@ import {Title} from '@angular/platform-browser';
 
     @if (originalTitle(); as originalTitle) {
       <p class="original-title">{{ originalTitle }}</p>
+    }
+
+    @if (isAddedManually()) {
+      <p class="added-manually">Added manually, not linked to TMDB</p>
     }
 
     @if (showsHero()) {
@@ -281,10 +286,12 @@ export class ShowPage {
     return showId ? this.showStore.getShowById(showId) : null;
   });
 
-  // Either the show's own TMDB id, or the address's. A show added by hand has none.
+  // Either the show's own TMDB id, or the address's. A show added manually has none.
   private readonly detailsTmdbId = computed(() => this.show()?.tmdbId ?? this.tmdbId());
 
   protected readonly detailsResource = this.tmdbApi.details(this.detailsTmdbId);
+
+  protected readonly isAddedManually = computed(() => this.show() !== null && this.detailsTmdbId() === undefined);
 
   protected readonly details = computed(() =>
     this.detailsResource.hasValue() ? this.detailsResource.value() : undefined
@@ -308,7 +315,7 @@ export class ShowPage {
 
   protected readonly originalTitle = computed(() => this.details()?.originalTitle);
 
-  // A show added by hand has no images and no TMDB parts; after a failure the error stands there.
+  // A show added manually has no images and no TMDB parts; after a failure the error stands there.
   protected readonly showsHero = computed(
     () => this.detailsTmdbId() !== undefined && !this.detailsResource.error(),
   );

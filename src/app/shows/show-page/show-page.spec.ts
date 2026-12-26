@@ -21,7 +21,7 @@ const squidGame: TrackedShow = {
   updatedAt: '2026-10-01T00:00:00+00:00',
 };
 
-const addedByHand: TrackedShow = {
+const addedManually: TrackedShow = {
   id: 13,
   title: 'Hjemme hos oss',
   status: 'watching',
@@ -81,7 +81,7 @@ describe('ShowPage', () => {
     TestBed.inject(AuthStore);
     httpTesting.expectOne('/api/auth/user').flush({ email: 'test@example.com' });
     TestBed.inject(ShowStore);
-    httpTesting.expectOne('/api/shows').flush([squidGame, addedByHand]);
+    httpTesting.expectOne('/api/shows').flush([squidGame, addedManually]);
 
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl(url, ShowPage);
@@ -99,7 +99,7 @@ describe('ShowPage', () => {
   }
 
   // verify() fails on any request, so this also checks that TMDB isn't asked.
-  it('asks TMDB nothing for a show added by hand', async () => {
+  it('asks TMDB nothing for a show added manually', async () => {
     await open('/shows/13');
 
     expect(headingText()).toBe('Hjemme hos oss');

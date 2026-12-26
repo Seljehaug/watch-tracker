@@ -82,7 +82,7 @@ through loading, failure and not found (D228); the poster beside the years, "Min
 next episode, the genres and the score; and the next episode's date says which country it is true
 for, the first network's, "airs Sun 27 Dec in the US" (D229). On 2026-12-26 the tab got the
 show's name (bit 1b, by the developer), and About and Seasons came (bit 4), "More on TMDB" opening
-in a new tab (D230). Next: a manual show's line (bit 5) and the backdrop (bit 3).
+in a new tab (D230), and a show added by hand got its line (bit 5). Next: the backdrop (bit 3).
 Not deployed: steps 10 and 11 go together.
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
@@ -2752,7 +2752,11 @@ demo for the CV (D205), on 2026-12-18. The rest, in this order (agreed 2026-12-2
         season without episodes, added to the test. Then, at the developer's review: your
         season says "You've watched 5 of 10", the same on screen and read out (D231); opening a
         season to its episodes is a step of its own after step 11 (step 12, D232); and About's
-        long line on a wide screen waits for (g), where the middle column narrows it.
+        long line on a wide screen waits for (g), where the middle column narrows it. Bit 5
+        the same day: a show added by hand says "Added manually, not linked to TMDB" under its
+        title, small and muted as the original title, with no link (D213). No test: a line you
+        see the first time you open such a show (D131). 375 specs, lint and the build pass;
+        seen at 375px with a show added by hand on a local demo account.
       - (e) Streaming in Norway: the list, the credit, and the sentence when no service has the
         show.
       - (f) Your show: the rows, "Start watching", what is left, the date and "Delete show" with

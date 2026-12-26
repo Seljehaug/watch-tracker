@@ -17,7 +17,7 @@ export class TmdbApi {
   details(tmdbId: Signal<number | undefined>) {
     return httpResource<TmdbShowDetails>(() => {
       const id = tmdbId();
-      if (!id) return undefined; // A show added by hand has none
+      if (!id) return undefined; // A show added manually has none
       return { url: `/api/tmdb/shows/${id}` };
     });
   }
