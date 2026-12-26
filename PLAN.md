@@ -80,8 +80,9 @@ show's own without `replaceUrl`, as the router replaces it where it is in the hi
 Step 10d, the show's part, is built in bits the same day: the page asks TMDB and keeps one heading
 through loading, failure and not found (D228); the poster beside the years, "Miniseries", the
 next episode, the genres and the score; and the next episode's date says which country it is true
-for, the first network's, "airs Sun 27 Dec in the US" (D229). Next: the tab's title (bit 1b, by
-the developer), About and Seasons (bit 4), a manual show's line (bit 5) and the backdrop (bit 3).
+for, the first network's, "airs Sun 27 Dec in the US" (D229). On 2026-12-26 the tab got the
+show's name (bit 1b, by the developer). Next: About and Seasons (bit 4), a manual show's line (bit
+5) and the backdrop (bit 3).
 Not deployed: steps 10 and 11 go together.
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
@@ -2732,7 +2733,12 @@ demo for the CV (D205), on 2026-12-18. The rest, in this order (agreed 2026-12-2
         leaves out Netflix's `""` (each seen failing on its own bug; 83 pass);
         `toAirCountry`'s five cases and the spoken line with "in the US" (each seen failing).
         373 specs, lint and the build pass. Measured in the page: the country adds no line at
-        375 or 412px, as the muted part has a line of its own there already.
+        375 or 412px, as the muted part has a line of its own there already. Bit 1b, by the
+        developer on 2026-12-26: the tab's title is the show's, "Squid Game - Watch Tracker",
+        through `Title` in an `effect` on `title()`; the route's "Show - Watch Tracker" stands
+        while a TMDB show loads, as the router sets it before the effect runs. One test by
+        Claude: the route's title while TMDB answers, then the show's (seen failing without the
+        check for `undefined` and without the effect); 374 specs and lint pass.
       - (e) Streaming in Norway: the list, the credit, and the sentence when no service has the
         show.
       - (f) Your show: the rows, "Start watching", what is left, the date and "Delete show" with

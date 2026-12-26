@@ -1,4 +1,4 @@
-import {Component, computed, ElementRef, inject, input, LOCALE_ID, viewChild} from '@angular/core';
+import {Component, computed, effect, ElementRef, inject, input, LOCALE_ID, viewChild} from '@angular/core';
 import {HttpErrorResponse} from '@angular/common/http';
 import {DatePipe, formatDate, NgOptimizedImage} from '@angular/common';
 import {RouterLink} from '@angular/router';
@@ -9,6 +9,7 @@ import {provideTmdbPosterLoader} from '../../tmdb/tmdb-poster-loader';
 import {toAirCountry, toNextEpisode, toScore, toSeasons, toYears} from '../../tmdb/tmdb-show-format';
 import {toSeasonAndEpisode, toSpokenSeasonAndEpisode} from '../progress-pipe';
 import {toOptionalNumber} from '../../shared/to-optional-number';
+import {Title} from '@angular/platform-browser';
 
 @Component({
   imports: [DatePipe, NgOptimizedImage, RouterLink, ShowListEmpty],
@@ -184,6 +185,8 @@ import {toOptionalNumber} from '../../shared/to-optional-number';
 export class ShowPage {
   private readonly showStore = inject(ShowStore);
   private readonly tmdbApi = inject(TmdbApi);
+  private readonly titleService = inject(Title);
+
   private readonly pageHeading = viewChild.required<ElementRef<HTMLElement>>('pageHeading');
 
   // One of the two, from the address.
@@ -237,7 +240,7 @@ export class ShowPage {
   protected readonly isMiniseries = computed(() => this.details()?.type === 'Miniseries');
   protected readonly genreLine = computed(() => this.details()?.genres.join(', ') ?? '');
 
-  // Written is the same format as TMDB writes its dates.
+  // Written in the same format as TMDB writes its dates.
   private readonly today = formatDate(new Date(), 'yyyy-MM-dd', inject(LOCALE_ID));
 
   protected readonly nextEpisode = computed(() => {
@@ -256,6 +259,14 @@ export class ShowPage {
     const details = this.details();
     return details && toScore(details);
   });
+
+  constructor() {
+    effect(() => {
+      const title = this.title();
+      if (title === undefined) return; // TMDB show is still loading
+      this.titleService.setTitle(`${title} - Watch Tracker`);
+    })
+  }
 
   protected tryAgain(): void {
     this.detailsResource.reload();

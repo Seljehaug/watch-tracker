@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Title } from '@angular/platform-browser';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
@@ -131,6 +132,16 @@ describe('ShowPage', () => {
     expect(heading()).toBe(loadingHeading);
     expect(headingText()).toBe('Game of Thrones');
     expect(document.activeElement).toBe(loadingHeading);
+  });
+
+  // The route's title stands while TMDB answers; then the show's name.
+  it("names the tab after a TMDB show once its title comes", async () => {
+    await open('/shows/tmdb/1399');
+    expect(TestBed.inject(Title).getTitle()).toBe('Show - Watch Tracker');
+
+    await answer(1399, details());
+
+    expect(TestBed.inject(Title).getTitle()).toBe('Game of Thrones - Watch Tracker');
   });
 
   it('asks TMDB again on "Try again", with focus on the heading as the button goes', async () => {
