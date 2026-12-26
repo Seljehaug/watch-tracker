@@ -142,6 +142,10 @@ export class ShowEditor {
   readonly showId = input(undefined, { transform: toOptionalNumber });
   readonly title = input<string>();
 
+  // Queries
+  private readonly deleteShowDialog = viewChild<DeleteShowDialog>('deleteShowDialog');
+  private readonly alertError = viewChild<AlertError, ElementRef<HTMLElement>>(AlertError, { read: ElementRef });
+
   // State
   protected readonly isNewShow = computed(() => !this.showId());
 
@@ -206,10 +210,6 @@ export class ShowEditor {
 
   // Constants
   protected readonly SHOW_STATUSES = SHOW_STATUSES;
-
-  // Queries
-  private readonly deleteShowDialog = viewChild<DeleteShowDialog>('deleteShowDialog');
-  private readonly alertError = viewChild<AlertError, ElementRef<HTMLElement>>(AlertError, { read: ElementRef });
 
   // Methods
   protected openDeleteShowDialog() {

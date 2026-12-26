@@ -118,6 +118,8 @@ export class Login {
 
   protected readonly returnUrl = input<string>();
 
+  private readonly alertError = viewChild<AlertError, ElementRef<HTMLElement>>(AlertError, { read: ElementRef });
+
   protected readonly hasTriedToLogin = signal(false);
   protected readonly loginError = signal<LoginError>(null);
   protected readonly hasWrongCredentials = computed(() => this.loginError() === 'wrongCredentials');
@@ -172,8 +174,6 @@ export class Login {
       }
     }
   });
-
-  private readonly alertError = viewChild<AlertError, ElementRef<HTMLElement>>(AlertError, { read: ElementRef });
 
   private createEmptyPostModel(): LoginPostModel {
     return {

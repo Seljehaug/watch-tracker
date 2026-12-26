@@ -98,6 +98,10 @@ export class DeleteShowDialog {
   readonly show = input.required<TrackedShow>();
   readonly deleted = output<void>();
 
+  // Queries
+  private readonly dialogElement = viewChild.required<ElementRef<HTMLDialogElement>>('dialogElement');
+  private readonly alertError = viewChild<AlertError, ElementRef<HTMLElement>>(AlertError, { read: ElementRef });
+
   // State
   protected readonly headerText = computed(() => `Delete ${this.show().title}?`);
   protected readonly isDeleting = signal(false);
@@ -107,10 +111,6 @@ export class DeleteShowDialog {
   private readonly dialogId = crypto.randomUUID();
   protected readonly headingId = `${this.dialogId}-heading`;
   protected readonly descriptionId = `${this.dialogId}-description`;
-
-  // Queries
-  private readonly dialogElement = viewChild.required<ElementRef<HTMLDialogElement>>('dialogElement');
-  private readonly alertError = viewChild<AlertError, ElementRef<HTMLElement>>(AlertError, { read: ElementRef });
 
   // Methods
   open() {

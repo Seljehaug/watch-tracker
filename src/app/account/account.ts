@@ -86,6 +86,8 @@ export class Account {
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
 
+  private readonly alertError = viewChild<AlertError, ElementRef<HTMLElement>>(AlertError, { read: ElementRef });
+
   private readonly loggedInUser = computed(() => this.authStore.getLoggedInUserOrNull());
   protected readonly email = computed(() => this.loggedInUser()?.email ?? null);
   protected readonly demoExpiresAt = computed(() => this.loggedInUser()?.demoExpiresAt ?? null);
@@ -94,8 +96,6 @@ export class Account {
 
   protected readonly isLoggingOut = signal(false);
   protected readonly logoutHasFailed = signal(false);
-
-  private readonly alertError = viewChild<AlertError, ElementRef<HTMLElement>>(AlertError, { read: ElementRef });
 
   protected async logout() {
     if (this.isLoggingOut()) return;
