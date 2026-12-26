@@ -15,6 +15,7 @@ const squidGame: TrackedShow = {
   title: 'Squid Game',
   status: 'watching',
   tmdbId: 93405,
+  lastWatched: { season: 2, episode: 5 },
   posterPath: '/squid-game.jpg',
   addedAt: '2026-10-01T00:00:00+00:00',
   updatedAt: '2026-10-01T00:00:00+00:00',
@@ -62,6 +63,13 @@ describe('ShowPage', () => {
   const heading = () => root().querySelector('h1') as HTMLElement;
   const headingText = () => heading().textContent?.trim();
   const alert = () => root().querySelector('[role="alert"]');
+
+  // What a screen reader reads: the text without what is aria-hidden.
+  function spokenText(element: Element | undefined): string | undefined {
+    const copy = element?.cloneNode(true) as HTMLElement | undefined;
+    copy?.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
+    return copy?.textContent?.replace(/\s+/g, ' ').trim();
+  }
 
   async function open(url: string): Promise<void> {
     TestBed.configureTestingModule({
@@ -134,6 +142,29 @@ describe('ShowPage', () => {
     expect(document.activeElement).toBe(loadingHeading);
   });
 
+  it('marks the season you are on with how far you are', async () => {
+    await open('/shows/12');
+    await answer(
+      93405,
+      details({
+        seasons: [
+          { number: 1, episodeCount: 9, airDate: '2021-09-17' },
+          { number: 2, episodeCount: 7, airDate: '2024-12-26' },
+          { number: 3, episodeCount: 1 },
+          { number: 4, episodeCount: 0 },
+        ],
+      }),
+    );
+
+    const rows = Array.from(root().querySelectorAll('.seasons li'), (row) => spokenText(row));
+    expect(rows).toEqual([
+      'Season 1 9 episodes 2021',
+      "Season 2 You've watched 5 of 7",
+      'Season 3 1 episode',
+      'Season 4 No episodes yet',
+    ]);
+  });
+
   // The route's title stands while TMDB answers; then the show's name.
   it("names the tab after a TMDB show once its title comes", async () => {
     await open('/shows/tmdb/1399');
@@ -180,13 +211,6 @@ describe('ShowPage', () => {
       Array.from(root().querySelectorAll('p')).find((line) =>
         line.textContent?.includes('Next episode'),
       );
-
-    // What a screen reader reads: the text without what is aria-hidden.
-    function spokenText(element: Element | undefined): string | undefined {
-      const copy = element?.cloneNode(true) as HTMLElement | undefined;
-      copy?.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
-      return copy?.textContent?.replace(/\s+/g, ' ').trim();
-    }
 
     it('is read out in words, with its date and where it airs then', async () => {
       await open('/shows/tmdb/1399');

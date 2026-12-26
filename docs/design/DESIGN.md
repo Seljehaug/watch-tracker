@@ -608,8 +608,11 @@ The not-found guard (D53) moves here from the edit route. The page has two parts
   "TMDB 8.4" with its number of votes, from 1 to 10 with one decimal, hidden under 50 votes
   (D225). The votes have a space between thousands, as in Norway ("2 345 votes"), where a comma
   reads as a decimal. After that come About (the overview, ending with a "More on
-  TMDB" link to the show on TMDB) and Seasons, with one row per season – the specials, season 0,
-  left out – showing its episodes and year, and "You're at E07 of 10" on yours.
+  TMDB" link to the show on TMDB, which opens in a new tab with the `external` icon and "(opens in
+  a new tab)" for screen readers, D230) and Seasons, with one row per season – the specials, season 0,
+  left out – showing its episodes and year ("No episodes yet" for a season TMDB has only
+  announced), and "You've watched 7 of 10" on yours, in the accent (D231). A season opens to its
+  episodes in step 12 (D232).
   - **Streaming in Norway** (D173, D214, D223): a list, one service per line, by name in the text
     colour, with "Free" or "With ads" muted after it and nothing after a subscription, the usual
     case. Text, not chips: pills are the app's statuses and things to press. Under it JustWatch's
@@ -928,7 +931,8 @@ same tokens (D55).
 Simple inline stroke SVGs: logo (the header's TV with antennas, play and a progress bar, in
 [`app-icon/logo.svg`](app-icon/logo.svg); its play is filled and the bar's track is at 35 %
 opacity), TV, page-not-found (the TV with a cross), check, plus, minus,
-chevron-left, chevron-down, delete (a trash can), alert-circle, close (an x), and for navigation
+chevron-left, chevron-down, delete (a trash can), alert-circle, close (an x), external (an arrow
+out of a box, after a link that opens a new tab, D230), and for navigation
 and search (D98, D100) search (a magnifier), bookmark, account (a person in a circle) and library
 (books on a shelf) – one file each in
 [`icons/`](icons/). The close x is drawn 6–18, as Lucide and Tabler do, so it looks as big as
@@ -950,7 +954,7 @@ Sizes come from a fixed scale (D23) instead of the original mockups' 16–26px v
 
 | Size            | Used for                                                                          |
 | --------------- | --------------------------------------------------------------------------------- |
-| **small** 16px  | Beside small text: the check in "In your list" and "Saved", "Add manually", the icons in the first-visit tip |
+| **small** 16px  | Beside small text: the check in "In your list" and "Saved", "Add manually", "More on TMDB", the icons in the first-visit tip |
 | **medium** 20px | Default: the show page's stepper, the card stepper's − and + (D148), select chevron, alert icon next to error messages, close icon on the delete dialog's close button and the error alert's "Dismiss", the bottom navigation, the header's search and account icons, the search result's buttons |
 | **big** 24px    | TV icon in the empty state, search icon in Search's empty state, page-not-found icon on the not-found page |
 

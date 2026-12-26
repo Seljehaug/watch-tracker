@@ -81,8 +81,8 @@ Step 10d, the show's part, is built in bits the same day: the page asks TMDB and
 through loading, failure and not found (D228); the poster beside the years, "Miniseries", the
 next episode, the genres and the score; and the next episode's date says which country it is true
 for, the first network's, "airs Sun 27 Dec in the US" (D229). On 2026-12-26 the tab got the
-show's name (bit 1b, by the developer). Next: About and Seasons (bit 4), a manual show's line (bit
-5) and the backdrop (bit 3).
+show's name (bit 1b, by the developer), and About and Seasons came (bit 4), "More on TMDB" opening
+in a new tab (D230). Next: a manual show's line (bit 5) and the backdrop (bit 3).
 Not deployed: steps 10 and 11 go together.
 
 M2 – the app on my phone and laptop, with the rest of M1 woven in. Part A
@@ -2738,7 +2738,21 @@ demo for the CV (D205), on 2026-12-18. The rest, in this order (agreed 2026-12-2
         through `Title` in an `effect` on `title()`; the route's "Show - Watch Tracker" stands
         while a TMDB show loads, as the router sets it before the effect runs. One test by
         Claude: the route's title while TMDB answers, then the show's (seen failing without the
-        check for `undefined` and without the effect); 374 specs and lint pass.
+        check for `undefined` and without the effect); 374 specs and lint pass. Bit 4 the same
+        day, About and Seasons under the facts once TMDB has answered: About with the overview
+        and "More on TMDB", which opens TMDB's page in a new tab (D230) – accent and bold, a
+        touch target tall, as "Add manually", with a new `external` icon and "(opens in a new
+        tab)" for screen readers; Seasons as a list (`role="list"`), a row per season with its
+        episodes and year, muted, and "You're at E05 of 10" in the accent on your
+        `lastWatched`'s season, "You're at episode 5 of 10" for screen readers. One test by
+        Claude: the rows as read out, which found "Season 19 episodes" – the row is flex, so a
+        `{{ ' ' }}` now parts its two halves – and each of five bugs seen failing it. 375 specs,
+        lint and the build pass. Seen at 375px with a local demo account's Severance, whose
+        announced season 3 showed "0 episodes"; the developer chose "No episodes yet" for a
+        season without episodes, added to the test. Then, at the developer's review: your
+        season says "You've watched 5 of 10", the same on screen and read out (D231); opening a
+        season to its episodes is a step of its own after step 11 (step 12, D232); and About's
+        long line on a wide screen waits for (g), where the middle column narrows it.
       - (e) Streaming in Norway: the list, the credit, and the sentence when no service has the
         show.
       - (f) Your show: the rows, "Start watching", what is left, the date and "Delete show" with
@@ -2763,6 +2777,13 @@ demo for the CV (D205), on 2026-12-18. The rest, in this order (agreed 2026-12-2
       without a TMDB id keeps episode + 1 in the same season. The card's − can then go back to
       the earlier season's last episode (D114). Its fields follow step 10's sketches (D221). It
       goes to production together with step 10.
+- [ ] 12. A season on the show page opens to its episodes (D232): pressing a row in Seasons shows
+      the season's episodes – each one's title, air date and perhaps TMDB's score – fetched
+      when the row is opened, through a new endpoint the API caches as it does the details.
+      TMDB's details call sends only the seasons (number, episode count, date); each season's
+      episodes are a call of their own (`/3/tv/{id}/season/{n}`). Decided while building: the
+      row's control and its look, and whether an episode's score shows with as few votes as
+      most episodes have.
 - A backdrop on Watching (D115): if wanted, try one large card at the top for the most recently
   updated show, on the phone with real images, before deciding. The show page refreshes the
   stored image paths when it fetches the details, so they don't go stale (§8, TMDB's terms).
@@ -3128,6 +3149,9 @@ reversed, mark it as superseded instead of deleting it.
 | D227 | 2026-12-22 | A TMDB address for a show in your list sends on to the show's own address without `replaceUrl` (M3 step 10c; amends D101 and DESIGN.md, which said "with `replaceUrl`"): `tmdbShowGuard` returns a plain `UrlTree`, and Angular's router replaces the TMDB address itself where it is in the history. An id that isn't a whole number from 1 gets the not-found page, and a list that failed to load sends to Home with the address kept, as for the show's own address (D53, D110). Adding from the page (step 10f) still navigates with `replaceUrl`, as the TMDB address is then the current entry. | Read in Angular's router: a guard's redirect gets `replaceUrl` when the navigation it ends had it – the app's first navigation always has – or came from Back or Forward, and the redirect's own options win. So a bookmark or a reload replaces the TMDB address, as does Back to it, and after an in-app link the TMDB address never entered the history, as the address bar changes only at the end. A `replaceUrl` in the guard would replace the page the link came from, and Back would skip it; the guard's spec checks Back. Tried in the in-app browser: `/shows/tmdb/125988` opened directly became `/shows/105`, and Back went to the page before. Home on a failed list, not the TMDB page: the show may be in your list, and adding it again would make a second one. |
 | D228 | 2026-12-22 | What the show page shows while TMDB answers and when it fails (M3 step 10d), chosen by the developer. A show in your list shows what it has at once – its title, its stored poster and Your show – with TMDB's parts as placeholders in `--color-placeholder`, `aria-hidden`, and "Loading…" for screen readers; when TMDB fails, Watching's error (`ShowListEmpty`, `alert-circle`, "Couldn't load the show's details", "Check your connection and try again.", an outlined "Try again", `role="alert"`) stands in their place, and Your show keeps working. A TMDB show not in your list knows only its id: the `<h1>` is a grey bar as tall as the title's text, with "Loading…" visually hidden; a failure makes it "Couldn't load the show", with the sentence and "Try again" under it; a `404` makes it "Show not found", with the not-found page's sentence and "Search for a show". One `<h1>` element for every state, and "Try again" focuses it as the button goes. | Your show needs nothing from TMDB, so making it wait would hold up what the page is mostly opened for. App focuses the page's `<h1>` right after the navigation, before TMDB answers, so a heading that changed element with the state would take the focus with it (checked in `show-page.spec.ts`). The placeholders and the error are the ones Watching and Search already have. Rejected: the whole page waiting for TMDB, and "Loading…" as the heading's visible text, big text that flashes on a fast answer. |
 | D229 | 2026-12-22 | The next episode's date says which country it is true for (M3 step 10d; amends D223 and DESIGN.md), chosen by the developer: "Next episode (S02 E09) airs Sun 27 Dec in the US". The country is the first network's, from TMDB's `networks[].origin_country`, in English short names ("the US", "the UK", "South Korea"). None when it is Norway, whose date it then is, or when TMDB gives the network none, as for Netflix, which releases everywhere at once. | The developer found IMDb giving Germany 25 Dec for an episode the app said aired 27 Dec. TMDB keeps one date per episode, the day it first airs on its network – Paramount+ with Showtime's Sundays for Dexter: Resurrection – and has no dates per country for TV; IMDb has one per country it knows of; neither knows Norway's, nor does any free source for Norway's services. Saying whose date it is keeps the line true. The network's country, not the show's: the date is the network's, and Squid Game, Korean on Netflix, would have said "in South Korea" of a worldwide release. The developer's real calls in TMDB's "Try It!" on 2026-12-22: Netflix's `origin_country` is `""`, Paramount+ with Showtime's `"US"`. Measured with Inter at 375 and 412px: the muted part already has a line of its own, and "in the US", "in South Korea" and "in the Netherlands" fit on it. Rejected: the date alone, which looks like Norway's; no date. |
+| D230 | 2026-12-26 | "More on TMDB" opens TMDB's page for the show in a new tab (M3 step 10d), the developer's choice: `target="_blank"` with `rel="noopener"`, the new `external` icon after it, and "(opens in a new tab)" for screen readers. | TMDB's page is somewhere else to read more, and the show page should still be there to come back to. A new tab that opens without warning surprises people, screen readers especially, so the link says so in both ways. The icon follows DESIGN's icon rules (24×24 grid, stroke 2.2, `aria-hidden`). |
+| D231 | 2026-12-26 | Your season's row in Seasons says "You've watched 5 of 10" (M3 step 10d; amends D214 and DESIGN.md, which had "You're at E07 of 10"), the developer's choice: the same words on screen and read out, in the accent. | The developer found "You're at E05 of 10" stiff and suggested "You're on episode 5 out of 10". `lastWatched` is the last episode watched, so "You're on episode 5" could read as watching it now, with 6 the next; "You've watched 5 of 10" says what the app knows. With words on screen, screen readers need no text of their own. Rejected: "You're on episode 5 of 10" and "Episode 5 of 10", which doesn't say whether 5 is watched. |
+| D232 | 2026-12-26 | A season in Seasons opens to its episodes – each one's title and air date, perhaps its score – fetched from the API when it is opened, which caches TMDB's season as it does the details (M3 step 12, after step 11), the developer's wish. | A list of seasons without their episodes felt half done to the developer. TMDB's details call sends the seasons only; each season's episodes are a call of their own (`/3/tv/{id}/season/{n}`), so fetching them when a row is opened costs one call per season looked at, cached. A step of its own after step 11, so steps 10 and 11 reach production no later. Appending every season to the details call was not chosen: long shows would make each cached show many times larger. |
 
 ## 7. Open questions
 

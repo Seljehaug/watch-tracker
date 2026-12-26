@@ -4,6 +4,7 @@ import {DatePipe, formatDate, NgOptimizedImage} from '@angular/common';
 import {RouterLink} from '@angular/router';
 import {ShowStore} from '../show-store';
 import {ShowListEmpty} from '../show-list-empty/show-list-empty';
+import {SvgIcon} from '../../shared/svg-icon/svg-icon';
 import {TmdbApi} from '../../tmdb/tmdb-api';
 import {provideTmdbPosterLoader} from '../../tmdb/tmdb-poster-loader';
 import {toAirCountry, toNextEpisode, toScore, toSeasons, toYears} from '../../tmdb/tmdb-show-format';
@@ -12,7 +13,7 @@ import {toOptionalNumber} from '../../shared/to-optional-number';
 import {Title} from '@angular/platform-browser';
 
 @Component({
-  imports: [DatePipe, NgOptimizedImage, RouterLink, ShowListEmpty],
+  imports: [DatePipe, NgOptimizedImage, RouterLink, ShowListEmpty, SvgIcon],
   selector: 'app-show-page',
   providers: [provideTmdbPosterLoader()],
   styles: `
@@ -74,6 +75,51 @@ import {Title} from '@angular/platform-browser';
       display: flex;
       flex-wrap: wrap;
       column-gap: var(--spacing-half);
+    }
+
+    .show-section {
+      margin-top: var(--spacing-2);
+
+      h2 {
+        margin-bottom: var(--spacing-half);
+        font-size: var(--font-size-medium);
+      }
+    }
+
+    .tmdb-link {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--spacing-half);
+      min-height: var(--touch-target);
+      font-size: var(--font-size-small);
+      font-weight: 600;
+      color: var(--color-accent);
+    }
+
+    .seasons {
+      list-style: none;
+    }
+
+    .season {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--spacing-1);
+      padding-block: var(--spacing-half);
+    }
+
+    .season + .season {
+      border-top: 1px solid var(--color-divider);
+    }
+
+    .season-details {
+      font-size: var(--font-size-small);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .season-progress {
+      color: var(--color-accent);
+      font-weight: 600;
     }
 
     .page-message {
@@ -146,6 +192,43 @@ import {Title} from '@angular/platform-browser';
           }
         </div>
       </div>
+    }
+
+    @if (details(); as details) {
+      <section class="show-section">
+        <h2>About</h2>
+        @if (details.overview; as overview) {
+          <p>{{ overview }}</p>
+        }
+        <a class="tmdb-link" [href]="tmdbUrl()" target="_blank" rel="noopener">
+          More on TMDB<span class="visually-hidden"> (opens in a new tab)</span>
+          <app-svg-icon name="external" size="small" />
+        </a>
+      </section>
+
+      @if (seasonRows().length > 0) {
+        <section class="show-section">
+          <h2>Seasons</h2>
+          <!-- role="list": Safari and VoiceOver drop list semantics when list-style is none. -->
+          <ul class="seasons" role="list">
+            @for (row of seasonRows(); track row.number) {
+              <li class="season">
+                <span>Season {{ row.number }}</span>{{ ' ' }}
+                @if (row.progress; as progress) {
+                  <span class="season-details season-progress">{{ progress }}</span>
+                } @else {
+                  <span class="season-details meta text-muted">
+                    <span>{{ row.episodes }}</span>
+                    @if (row.year; as year) {
+                      {{ ' ' }}<span>{{ year }}</span>
+                    }
+                  </span>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
     }
 
     @if (show()) {
@@ -260,6 +343,21 @@ export class ShowPage {
     return details && toScore(details);
   });
 
+  protected readonly tmdbUrl = computed(() => `https://www.themoviedb.org/tv/${this.details()?.tmdbId}`);
+
+  protected readonly seasonRows = computed(() => {
+    const lastWatched = this.show()?.lastWatched;
+    return (this.details()?.seasons ?? []).map((season) => ({
+      number: season.number,
+      episodes: toEpisodeCount(season.episodeCount),
+      year: season.airDate?.slice(0, 4),
+      progress:
+        lastWatched?.season === season.number
+          ? `You've watched ${lastWatched.episode} of ${season.episodeCount}`
+          : undefined,
+    }));
+  });
+
   constructor() {
     effect(() => {
       const title = this.title();
@@ -272,4 +370,10 @@ export class ShowPage {
     this.detailsResource.reload();
     this.pageHeading().nativeElement.focus();
   }
+}
+
+// A season TMDB has announced has no episodes yet.
+function toEpisodeCount(count: number): string {
+  if (count === 0) return 'No episodes yet';
+  return `${count} ${count === 1 ? 'episode' : 'episodes'}`;
 }
